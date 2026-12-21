@@ -41,6 +41,7 @@ def train(
     reward_config: RewardConfig | None = None,
     eval_episodes: int = 20,
     resume_from: str | None = None,
+    publish: bool = False,
 ) -> dict:
     torch.set_num_threads(1)
     reward_config = reward_config or RewardConfig()
@@ -103,6 +104,18 @@ def train(
     }
     with open(os.path.join(path, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
+    if publish:
+        from .results import _today, save_run
+
+        keep = ("timesteps", "train_seconds", "seed", "n_envs", "hyperparameters", "reward_config", "resume_from")
+        save_run(
+            f"{_today()}-{name}",
+            name,
+            "ppo",
+            model_factory(model),
+            model_path=os.path.join(path, "model.zip"),
+            meta={k: meta[k] for k in keep},
+        )
     return meta
 
 
@@ -118,10 +131,14 @@ def main(argv=None):
     p.add_argument("--n-steps", type=int, default=512)
     p.add_argument("--gamma", type=float, default=0.99)
     p.add_argument("--ent-coef", type=float, default=0.0)
+    p.add_argument("--reward", action="append", default=[], metavar="KEY=VALUE",
+                   help="報酬の重みを変える。例: --reward speed=0.5（複数指定可）")
     p.add_argument("--resume-from", help="継続学習する既存モデル(zip)")
+    p.add_argument("--publish", action="store_true", help="固定コースで計測し、結果をapp/results/に保存する")
     args = p.parse_args(argv)
-    kw = {k: v for k, v in vars(args).items() if k != "out_dir"}
-    meta = train(out_dir=args.out_dir, **{k.replace("-", "_"): v for k, v in kw.items()})
+    reward = RewardConfig(**{k: float(v) for k, v in (kv.split("=", 1) for kv in args.reward)})
+    kw = {k: v for k, v in vars(args).items() if k not in ("out_dir", "reward")}
+    meta = train(out_dir=args.out_dir, reward_config=reward, **kw)
     print(json.dumps(meta, ensure_ascii=False, indent=2))
 
 
