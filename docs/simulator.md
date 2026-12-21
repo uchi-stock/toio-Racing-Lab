@@ -56,6 +56,52 @@
 - 終了条件: 一周の完走 / コースアウト（中心線から半幅を超える）。最大ステップ数で打ち切る
 - スタート位置はコース上のランダムな点で、横ずれと向きの揺らぎも加える（評価時は固定）
 
+## 固定コース（ベンチマーク）
+
+モデルのタイムを公平に比べるため、固定のコース5本で計測する（`toio_racer/benchmark.py`）。
+
+| ID | 表示名 | 難易度 |
+| --- | --- | --- |
+| easy-1 / easy-2 | 易しい1 / 2 | 易しい |
+| standard-1 / standard-2 | 標準1 / 2 | 標準 |
+| hard-1 | 難しい1 | 難しい |
+
+- 難易度の指標は「最小曲率半径 ÷ コース幅」。小さいほど難しい
+- Testのシード（20000以降）から選んだ。学習には一度も使わない
+- コースの形そのものを `app/results/benchmark_v1.json` に保存して固定している
+- 内容を変えるときは `v2` など新しい版にして、古い結果と混ぜない（テストで不変性を確認している）
+- 計測は固定スタート・決定的な方策で行う。何度走らせても同じタイムになる
+- 順位は「完走数が多い順、同数なら完走したコースの合計タイムが短い順」とする。未完走は「未完走」と表示する
+
+## 結果の保存と振り返り
+
+学習結果は `app/results/` に保存する。GitHub Pagesでそのまま公開され、スマホで振り返れる。
+
+```text
+app/results/
+├── index.json            実行の一覧（名前・日時・学習設定・コース別タイム）
+├── benchmark_v1.json     固定コース
+└── <run_id>/
+    ├── model.zip         学習済みモデル
+    └── laps.json         固定コース別の走行軌跡（アプリで再生する）
+```
+
+```bash
+# 学習して、固定コースで計測し、結果を保存する
+python -m toio_racer.learning.train --timesteps 200000 --name my_racer --publish
+# 報酬の重みを変えて学習する（複数指定可）
+python -m toio_racer.learning.train --timesteps 200000 --name my_speed --reward speed=0.5 --publish
+# 既存のモデルや、基準（Pure Pursuit）を登録する
+python -m toio_racer.learning.results --model models/my_racer/model.zip --name my_racer
+python -m toio_racer.learning.results --baseline
+```
+
+保存先は今のところリポジトリ内。AWSへの移行（#4）で、S3に変える。
+
+## マシンの見た目
+
+実物のtoioに合わせ、白い四角に、進行方向を示す小さな三角の印を付けている（アプリ・Pygameの両方）。
+
 ## Pure Pursuit（`controller/pure_pursuit.py`）
 
 コース上の少し先の点を追う従来方式。強化学習の比較基準に使う。
@@ -81,5 +127,6 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 ## 既知の制限
 
 - 物理は単純な差動二輪のみ。滑り・遅延・誤差は未実装（Phase 5以降のDomain Randomizationで追加する）
-- 手動運転・学習リプレイ用のUIは未実装。描画（`simulator/renderer.py`）は `render_mode` で使える
+- 手動運転用のUIは未実装。描画（`simulator/renderer.py`）は `render_mode` で使える
+- 行動は連続値のまま。実機に合わせた選択式の操作は #20 で扱う
 - 評価の完走率は、固定スタート位置からの一周で計測している

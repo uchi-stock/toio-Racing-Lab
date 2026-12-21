@@ -14,7 +14,8 @@ ROAD = (70, 75, 85)
 EDGE = (230, 230, 235)
 CENTER = (120, 125, 135)
 TRAIL = (80, 200, 255)
-CAR = (255, 190, 60)
+CAR = (255, 255, 255)
+CAR_MARK = (42, 47, 58)
 
 
 class Renderer:
@@ -63,11 +64,17 @@ class Renderer:
         pg.draw.lines(self.surface, CENTER, track.closed, [to_px(p) for p in pts], 1)
         if len(env._trail) > 1:
             pg.draw.lines(self.surface, TRAIL, False, [to_px(p) for p in env._trail], 2)
+        # マシン: toioのように白い四角。進行方向に小さな三角の印を付ける
         c, s = np.cos(veh.theta), np.sin(veh.theta)
-        r = max(veh.params.wheel_base * scale * 0.7, 6.0)
-        shape = [(1.0, 0.0), (-0.7, 0.6), (-0.7, -0.6)]
-        poly = [to_px(veh.pos) + r * np.array([c * x - s * y, s * x + c * y]) for x, y in shape]
-        pg.draw.polygon(self.surface, CAR, poly)
+        half = max(veh.params.wheel_base * scale * 0.55, 8.0)
+
+        def tf(x, y):
+            # 画面のy軸は下向きなので、ワールドのy成分は反転する
+            return to_px(veh.pos) + half * np.array([c * x - s * y, -(s * x + c * y)])
+
+        body = [tf(1, 1), tf(1, -1), tf(-1, -1), tf(-1, 1)]
+        pg.draw.polygon(self.surface, CAR, body)
+        pg.draw.polygon(self.surface, CAR_MARK, [tf(0.72, 0), tf(0.16, 0.4), tf(0.16, -0.4)])
         hud = (
             f"t={env._steps * env.dt:5.1f}s  v={veh.speed:5.1f}  "
             f"dev={env._lateral:+5.1f}  reward={env._last_reward:+6.2f}"

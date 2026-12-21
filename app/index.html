@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>toio AI Racing Lab - 最速周回</title>
+<title>toio AI Racing Lab</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
   body {
-    margin: 0; background: #1e2128; color: #e6e8ee;
+    margin: 0 auto; background: #1e2128; color: #e6e8ee; max-width: 640px;
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
-    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
-    max-width: 640px; margin-inline: auto;
+    padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
   }
   h1 { font-size: 1.05rem; margin: 14px 0 4px; }
-  .sub { font-size: .8rem; color: #9aa1b2; margin-bottom: 10px; }
-  canvas { width: 100%; aspect-ratio: 1; background: #1e2128; border-radius: 12px; display: block; touch-action: none; }
+  h2 { font-size: .95rem; margin: 22px 0 6px; }
+  .sub { font-size: .85rem; color: #9aa1b2; margin-bottom: 10px; min-height: 1.2em; }
+  canvas { width: 100%; aspect-ratio: 1; background: #1e2128; border-radius: 12px; display: block; }
   .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   button {
     flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 1rem;
@@ -25,16 +25,27 @@
   #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
   input[type=range] { width: 100%; margin: 12px 0 0; }
   .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .78rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2c313c; }
+  th:first-child, td:first-child { text-align: left; white-space: normal; width: 5.5em; line-height: 1.3; }
+  th { color: #9aa1b2; font-weight: 500; }
+  td.cell { cursor: pointer; }
+  td.sel { outline: 2px solid #3c7bff; outline-offset: -2px; border-radius: 4px; }
+  td.best { color: #ffbe3c; font-weight: 700; }
+  td.fail { color: #ff8a80; }
+  tr.cur td:first-child { color: #ffbe3c; font-weight: 700; }
+  .info { font-size: .82rem; color: #9aa1b2; line-height: 1.7; }
+  .info a { color: #7fb0ff; }
   #msg { color: #ff8a80; margin-top: 12px; }
 </style>
 </head>
 <body>
 <h1>toio AI Racing Lab</h1>
-<div class="sub" id="sub">最速周回を読み込み中…</div>
+<div class="sub" id="sub">読み込み中…</div>
 <canvas id="cv"></canvas>
 <input type="range" id="seek" min="0" max="0" value="0" aria-label="再生位置">
 <div class="stat"><span id="time">0.0 / 0.0 秒</span><span id="speed">速度 0</span></div>
-<div class="row" id="laps"></div>
 <div class="row">
   <button id="play">▶ 再生</button>
   <button data-rate="0.5">0.5x</button>
@@ -42,85 +53,76 @@
   <button data-rate="2">2x</button>
   <button data-rate="4">4x</button>
 </div>
+<h2>履歴（固定コースのタイム・秒）</h2>
+<div class="info">易=易しい 標=標準 難=難しい。数字をタップすると再生します。</div>
+<div class="tablewrap"><table id="table"></table></div>
+<div class="info" id="info"></div>
 <div id="msg"></div>
 <script>
 (() => {
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const $ = (id) => document.getElementById(id);
-  let data, lap, frame = 0, playing = false, rate = 1, last = 0, view;
+  let index, bench, runs = [], laps = {}, runId, courseId, lap, track, edges, view;
+  let frame = 0, playing = false, rate = 1, last = 0, dt = 0.05;
+
+  const fmt = (t) => t == null ? "未完走" : t.toFixed(2);
+  const run = () => runs.find(r => r.id === runId);
+  const course = () => bench.find(c => c.id === courseId);
 
   function fit() {
-    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
-    cv.width = cv.height = Math.round(w * dpr);
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = cv.height = Math.round(cv.clientWidth * dpr);
     draw();
   }
-
-  function makeView(track) {
-    const xs = track.centerline.map(p => p[0]), ys = track.centerline.map(p => p[1]);
-    const pad = track.width, minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
-    const size = Math.max(Math.max(...xs) + pad - minX, Math.max(...ys) + pad - minY);
-    // 画面は上がy+方向ではなく、数学座標のyを上向きにして描く
-    return { minX, minY, size };
+  function makeView(c) {
+    const xs = c.centerline.map(p => p[0]), ys = c.centerline.map(p => p[1]), pad = c.width;
+    const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
+    return { minX, minY, size: Math.max(Math.max(...xs) + pad - minX, Math.max(...ys) + pad - minY) };
   }
-  const px = (x, y) => {
-    const s = cv.width / view.size;
-    return [(x - view.minX) * s, cv.height - (y - view.minY) * s];
-  };
-
-  function edges(track) {
-    const c = track.centerline, n = c.length, h = track.width / 2, L = [], R = [];
+  const px = (x, y) => { const s = cv.width / view.size; return [(x - view.minX) * s, cv.height - (y - view.minY) * s]; };
+  function makeEdges(c) {
+    const p = c.centerline, n = p.length, h = c.width / 2, L = [], R = [];
     for (let i = 0; i < n; i++) {
-      const a = c[(i - 1 + n) % n], b = c[(i + 1) % n];
-      let tx = b[0] - a[0], ty = b[1] - a[1]; const m = Math.hypot(tx, ty) || 1;
-      tx /= m; ty /= m;
-      L.push([c[i][0] - ty * h, c[i][1] + tx * h]);
-      R.push([c[i][0] + ty * h, c[i][1] - tx * h]);
+      const a = p[(i - 1 + n) % n], b = p[(i + 1) % n];
+      let tx = b[0] - a[0], ty = b[1] - a[1]; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
+      L.push([p[i][0] - ty * h, p[i][1] + tx * h]); R.push([p[i][0] + ty * h, p[i][1] - tx * h]);
     }
     return { L, R };
   }
-
-  function path(points) {
-    points.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.closePath();
-  }
+  function path(pts) { pts.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
 
   function draw() {
     if (!lap) return;
-    const { L, R } = lap._edges, s = cv.width / view.size, fi = Math.floor(frame);
+    const { L, R } = edges, s = cv.width / view.size, fi = Math.floor(frame), f = lap.frames;
     ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.fillStyle = "#464b55"; ctx.beginPath(); path(L); ctx.fill();
     ctx.fillStyle = "#1e2128"; ctx.beginPath(); path(R); ctx.fill();
     ctx.lineWidth = Math.max(2, s * 1.5); ctx.strokeStyle = "#e6e6eb";
     ctx.beginPath(); path(L); ctx.stroke(); ctx.beginPath(); path(R); ctx.stroke();
-    // スタート線
     const [sx, sy] = px(L[0][0], L[0][1]), [ex, ey] = px(R[0][0], R[0][1]);
     ctx.strokeStyle = "#3c7bff"; ctx.lineWidth = Math.max(3, s * 2.5);
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    // 走行軌跡
     ctx.strokeStyle = "#50c8ff"; ctx.lineWidth = Math.max(2, s * 1.5); ctx.beginPath();
-    for (let i = 0; i <= fi; i++) { const [x, y] = px(lap.frames[i][0], lap.frames[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    for (let i = 0; i <= fi; i++) { const [x, y] = px(f[i][0], f[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke();
-    // 車
-    const [x, y, th] = lap.frames[fi], [cx, cy] = px(x, y), r = Math.max(8, s * 16);
-    const dx = Math.cos(th), dy = -Math.sin(th);
-    ctx.fillStyle = "#ffbe3c"; ctx.beginPath();
-    ctx.moveTo(cx + dx * r, cy + dy * r);
-    ctx.lineTo(cx - dx * r * .7 - dy * r * .6, cy - dy * r * .7 + dx * r * .6);
-    ctx.lineTo(cx - dx * r * .7 + dy * r * .6, cy - dy * r * .7 - dx * r * .6);
-    ctx.closePath(); ctx.fill();
-    // 表示
-    const dt = data.dt, total = (lap.frames.length - 1) * dt;
+    // マシン: toioのように、白い四角。進行方向に小さな三角の印
+    const [cx, cy] = px(f[fi][0], f[fi][1]), a = Math.max(16, s * 30);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-f[fi][2]);
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(-a / 2, -a / 2, a, a, a * 0.12); ctx.fill();
+    ctx.fillStyle = "#2a2f3a"; ctx.beginPath();
+    ctx.moveTo(a * 0.36, 0); ctx.lineTo(a * 0.08, -a * 0.2); ctx.lineTo(a * 0.08, a * 0.2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    const total = (f.length - 1) * dt;
     $("time").textContent = `${(fi * dt).toFixed(1)} / ${total.toFixed(1)} 秒`;
-    const f = lap.frames, v = fi ? Math.hypot(f[fi][0] - f[fi - 1][0], f[fi][1] - f[fi - 1][1]) / dt : 0;
+    const v = fi ? Math.hypot(f[fi][0] - f[fi - 1][0], f[fi][1] - f[fi - 1][1]) / dt : 0;
     $("speed").textContent = `速度 ${v.toFixed(0)}`;
     $("seek").value = fi;
   }
 
   function tick(now) {
     if (playing) {
-      const step = (now - last) / 1000 * rate / data.dt;
-      last = now;
-      frame += step;
+      // rAFの時刻は、setPlayingで記録した時刻より少し前になることがあるため、0以上に丸める
+      frame += Math.max(0, now - last) / 1000 * rate / dt; last = now;
       if (frame >= lap.frames.length - 1) { frame = lap.frames.length - 1; setPlaying(false); }
       draw();
     }
@@ -128,22 +130,56 @@
   }
   function setPlaying(on) {
     playing = on; last = performance.now();
-    $("play").textContent = on ? "⏸ 一時停止" : (frame >= lap.frames.length - 1 ? "↻ もう一度" : "▶ 再生");
+    $("play").textContent = on ? "⏸ 一時停止" : (lap && frame >= lap.frames.length - 1 ? "↻ もう一度" : "▶ 再生");
   }
 
-  function selectLap(i) {
-    lap = data.laps[i]; lap._edges = lap._edges || edges(lap.track);
-    view = makeView(lap.track); frame = 0;
+  async function select(rid, cid) {
+    runId = rid; courseId = cid;
+    if (!laps[rid]) {
+      laps[rid] = await fetch(`results/${rid}/laps.json`).then(r => r.json());
+    }
+    dt = laps[rid].dt; lap = laps[rid].laps[cid];
+    const c = course(); track = c; edges = makeEdges(c); view = makeView(c); frame = 0;
     $("seek").max = lap.frames.length - 1;
-    [...$("laps").children].forEach((b, j) => b.classList.toggle("on", j === i));
-    $("sub").textContent = `${lap.label}: 走行時間 ${lap.lap_time} 秒（コース ${lap.track.track_id}）`;
-    setPlaying(false); draw();
+    $("sub").textContent = `${run().name} ／ ${c.label}: ` + (lap.completed ? `${lap.lap_time.toFixed(2)} 秒` : "未完走（コースアウト等）");
+    renderTable(); renderInfo(); setPlaying(false); draw(); setPlaying(true);
   }
 
-  $("play").onclick = () => {
-    if (!playing && frame >= lap.frames.length - 1) frame = 0;
-    setPlaying(!playing);
-  };
+  function renderTable() {
+    const best = {};
+    bench.forEach(c => { const ts = runs.map(r => r.summary.lap_times[c.id]).filter(t => t != null); best[c.id] = ts.length ? Math.min(...ts) : null; });
+    const short = (c) => c.label.replace("易しい", "易").replace("標準", "標").replace("難しい", "難");
+    let h = "<tr><th>モデル</th>" + bench.map(c => `<th>${short(c)}</th>`).join("") + "<th>合計</th></tr>";
+    runs.forEach(r => {
+      h += `<tr class="${r.id === runId ? "cur" : ""}"><td>${r.name}</td>`;
+      bench.forEach(c => {
+        const t = r.summary.lap_times[c.id];
+        const cls = ["cell", t == null ? "fail" : "", t != null && t === best[c.id] ? "best" : "", r.id === runId && c.id === courseId ? "sel" : ""].join(" ");
+        h += `<td class="${cls}" data-run="${r.id}" data-course="${c.id}">${fmt(t)}</td>`;
+      });
+      const sm = r.summary, all = sm.completed === sm.courses;
+      h += `<td${all ? "" : ' class="fail"'}>${sm.total_time == null ? "-" : sm.total_time.toFixed(1)}${all ? "" : `<br>${sm.completed}/${sm.courses}完走`}</td></tr>`;
+    });
+    $("table").innerHTML = h;
+    document.querySelectorAll("td.cell").forEach(td => td.onclick = () => select(td.dataset.run, td.dataset.course));
+  }
+
+  function renderInfo() {
+    const r = run(), c = course(), rows = [];
+    rows.push(`コース: ${c.label}（幅 ${c.width}、全長 ${c.length}、難しさの指標 ${c.min_radius_ratio}）`);
+    rows.push(`登録日時: ${r.created.replace("T", " ").replace(/\+.*/, "")} (UTC)`);
+    if (r.kind === "ppo") {
+      rows.push(`学習: ${r.timesteps.toLocaleString()} ステップ、${r.train_seconds} 秒、シード ${r.seed}`);
+      const d = {progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1}, rw = r.reward_config || {};
+      rows.push("報酬の重み: " + Object.keys(d).map(k => `${k} ${rw[k] ?? d[k]}`).join(" / "));
+      if (r.model) rows.push(`<a href="${r.model}">モデルファイル（zip）</a>`);
+    } else {
+      rows.push("学習なしの従来制御。AIの比較基準です。");
+    }
+    $("info").innerHTML = rows.join("<br>");
+  }
+
+  $("play").onclick = () => { if (!playing && frame >= lap.frames.length - 1) frame = 0; setPlaying(!playing); };
   document.querySelectorAll("[data-rate]").forEach(b => b.onclick = () => {
     rate = +b.dataset.rate;
     document.querySelectorAll("[data-rate]").forEach(x => x.classList.toggle("on", x === b));
@@ -151,16 +187,16 @@
   $("seek").oninput = (e) => { setPlaying(false); frame = +e.target.value; draw(); };
   addEventListener("resize", fit);
 
-  fetch("data/best_lap.json").then(r => r.json()).then(d => {
-    data = d;
-    d.laps.forEach((l, i) => {
-      const b = document.createElement("button");
-      b.textContent = `${l.label} ${l.lap_time}秒`; b.onclick = () => selectLap(i);
-      $("laps").appendChild(b);
-    });
-    fit(); selectLap(0); setPlaying(true);
-    requestAnimationFrame(tick);
-  }).catch(() => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; });
+  Promise.all([fetch("results/index.json").then(r => r.json()), fetch("results/benchmark_v1.json").then(r => r.json())])
+    .then(([idx, b]) => {
+      index = idx; bench = b.courses; runs = idx.runs;
+      const ppo = runs.filter(r => r.kind === "ppo" && r.summary.total_time != null);
+      const top = ppo.sort((x, y) => x.summary.total_time - y.summary.total_time)[0] || runs[0];
+      fit();
+      requestAnimationFrame(tick);
+      select(top.id, bench[0].id);
+    })
+    .catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; console.error(e); });
 })();
 </script>
 </body>

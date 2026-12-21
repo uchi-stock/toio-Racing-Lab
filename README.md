@@ -11,6 +11,8 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 差動二輪シミュレーター、ランダムコース生成、Pure Pursuit、Gymnasium環境、PPO学習（ヘッドレス）
 - 学習に使っていないコースでも完走できることをテストで確認済み
 - 学習1回の計算時間・費用の見積もりは [docs/benchmark-phase1.md](docs/benchmark-phase1.md)
+- 固定コース5本での同条件のタイム計測と、結果の保存・振り返り（スマホアプリ）
+- アプリ（GitHub Pages）: https://uchi-stock.github.io/toio-Racing-Lab/
 - 仕様・使い方は [docs/simulator.md](docs/simulator.md)
 
 ```bash
