@@ -11,11 +11,12 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 - AWS DeepRacerのような機械学習の面白さを、手元の実物のtoioで体験できるようにする
 - ユーザーがAIを理解し、育て、競争させる場をつくる
 - 学習したAIを、実機のtoioに適用できることが最大の特徴
+- 学習はAWSクラウドで実行し、操作はスマートフォンだけで完結させる
 
 ### 2. エレベーターピッチ
 
 - 自分だけの走行AIを育てたい人向けの
-- 「toio AI Racing Lab」は
+- 「toio AI Racing Lab」は（スマホで操作し、学習はクラウドで走る）
 - 自律走行AIの開発・学習・競技プラットフォームである
 - DeepRacerと違い、学習したAIを手元のtoio実機で走らせられる
 - 単なる自動走行ではなく、報酬関数や学習条件を調整してAIを育てる体験を提供する
@@ -43,7 +44,8 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 
 - Racing Community（モデル・コース共有、ランキング、競技会）
 - 競技機能（Time Attack等）とAI Driver Profile
-- 実機接続（Phase 6まで着手しない）
+- GPU学習（CPUでのPPO学習を基本とする）
+- 実機接続（Phase 5まで着手しない）
 - コース境界や白線の認識（初期は「地図あり自律走行」）
 
 ### 6. 技術構成（ご近所さん）
@@ -53,9 +55,10 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 | 車体 | toio |
 | 位置情報 | toio Position ID |
 | 走行エリア | 独自toio IDマット |
-| 実行環境 | PC |
-| 開発言語 | Python |
-| シミュレーター | Pygame |
+| 学習の実行環境 | AWSクラウド（AWS Batch + Fargate Spot優先） |
+| 操作環境 | スマホ対応Webアプリ（PWA） |
+| 開発言語 | Python（学習）/ TypeScript（アプリ） |
+| シミュレーター | Python / NumPy（学習はヘッドレス。Pygameはデバッグ用の描画） |
 | 強化学習 | PPO |
 | 学習環境 | Gymnasium |
 | 学習ライブラリ | Stable-Baselines3 |
@@ -76,13 +79,81 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 
 ### 8. 最重要マイルストーン（MVP）
 
-ランダム生成された複数のコースでAIを学習させる。学習に使っていないコースでも自律走行できること。
+スマホから学習を依頼し、AWS上でPPO学習が実行され、学習済みモデルと評価結果がスマホに返ること。
+これを1回あたりの学習コンピュート費用 $0.10 未満で実現する。
+
+そのうえで、ランダム生成された複数のコースでAIを学習させる。学習に使っていないコースでも自律走行できること。
 
 その後、ユーザーによる報酬関数のカスタマイズと、実機toioへのモデル適用を実現する。
+
+## クラウド学習・スマホアプリ設計
+
+詳細は #2 を参照する。
+
+### 構成
+
+| 役割 | サービス |
+| --- | --- |
+| アプリ配信 | Amazon S3 + CloudFront |
+| 認証 | Amazon Cognito |
+| API・学習ジョブ受付 | API Gateway + Lambda |
+| ジョブ・設定・進捗・モデル情報 | DynamoDB |
+| ジョブのキュー・実行管理 | AWS Batch |
+| 学習実行 | Fargate Spot（不可なら通常Fargate） |
+| モデル・チェックポイント・結果・ログ | Amazon S3 |
+| 監視 | CloudWatch |
+| CI/CD | GitHub Actions（OIDC認証） |
+
+### 処理フロー
+
+1. スマホから報酬関数・学習パラメータ・コースを指定する
+2. API Gateway経由でLambdaへ学習リクエストを送る
+3. Lambdaが入力値と予算を検証する
+4. DynamoDBへ学習ジョブを登録する
+5. AWS Batchへジョブを投入する
+6. Fargate上でシミュレーターとPPO学習を実行する
+7. チェックポイントと最終モデルをS3へ保存する
+8. 評価結果とジョブ状態をDynamoDBへ反映する
+9. スマホから進捗・結果を確認する
+
+学習は非同期で実行する。アプリを閉じても処理は継続する。
+
+### コスト要件
+
+- 学習1回あたりの学習コンピュート費用を $0.10 未満とする
+- 初期リソースは 1 vCPU / 2 GB / GPUなし
+- 開始前に概算費用を算出し、予算超過の恐れがあれば開始させない
+- 実行時間の上限を設け、超過時は停止する
+- チェックポイントをS3へ保存し、Spot中断時は再実行する
+- 学習回数・実行時間・実費を記録する
+- API・DB・ストレージ・ログ・通信の共通費用は別途管理する
+
+### ジョブ状態
+
+`QUEUED` / `RUNNING` / `CHECKPOINTING` / `EVALUATING` / `COMPLETED` / `FAILED` / `CANCELLED` / `BUDGET_EXCEEDED`
+
+### 費用の最適化
+
+- 描画を止めたヘッドレス学習、NumPyによる物理演算
+- 並列実行数の制御
+- Quick / Standard / Deep の学習モード
+- 継続学習（毎回ゼロから学習しない）
+- ジョブ単位のCPU・メモリ・実行時間の制限
+- 低利用時はコンピュートを保持しない
+
+### GitHub Actionsの役割
+
+本番ユーザーの学習には使わない。開発・運用に使う。
+
+- Python・シミュレーター・Gymnasium環境のテスト
+- PPOの短時間スモークテスト
+- Dockerビルド、ECR登録、AWSデプロイ
+- AWS認証はOIDCとし、長期アクセスキーをSecretsに保存しない
 
 ## 機能領域
 
 3つの領域で構成する。初期はRacing SimulatorとAI Garageを優先する。
+学習の実行はAWSクラウド、操作はスマホで行う。
 
 | 領域 | 内容 |
 | --- | --- |
@@ -179,12 +250,12 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 
 | 項目 | 技術 |
 | --- | --- |
-| 描画 | Pygame |
-| 物理演算 | Python / NumPy |
+| 描画 | Pygame（デバッグ用。学習時は無効） |
+| 物理演算 | Python / NumPy（ヘッドレス実行） |
 | 車両モデル | Differential Drive |
 | コース生成 | Python / SciPy |
 | 強化学習環境 | Gymnasium |
-| 学習 | Stable-Baselines3 |
+| 学習 | Stable-Baselines3（CPU） |
 | 可視化 | Matplotlib |
 
 ### 車両物理モデル
@@ -461,7 +532,7 @@ class RobotInterface:
 
 | 項目 | MVP仕様 |
 | --- | --- |
-| シミュレーター | Pygame 2D |
+| シミュレーター | Python / NumPy（ヘッドレス）+ Pygame描画 |
 | 物理モデル | 差動二輪 |
 | コース | ランダム生成 |
 | 制御 | Pure Pursuit / PPO |
@@ -470,21 +541,22 @@ class RobotInterface:
 | Action | 左右モーター連続値 |
 | 報酬 | 前進・速度・偏差・滑らかさ |
 | カスタマイズ | 報酬関数の重み |
-| 学習の実行 | GUIまたは設定ファイル |
+| 学習の実行 | スマホアプリ（クラウド）または設定ファイル |
 | 評価 | 完走率・タイム・偏差 |
 | 保存 | モデル・設定・評価結果 |
 
 ## 開発ロードマップ
 
-| Phase | 内容 | 完了条件 |
+| Phase | 内容 | Issue |
 | --- | --- | --- |
-| 1 シミュレーター基盤 | Pygame 2D表示、差動二輪モデル、コース定義、手動操作、コースアウト判定 | 仮想toioを手動で走行させられる |
-| 2 コース生成と従来制御 | ランダムコース生成、形状検査、Pure Pursuit、自動走行、走行評価 | 複数コースでPure Pursuitが走行できる |
-| 3 強化学習 | Gymnasium環境、State/Action/Reward、PPO学習、結果の可視化、モデル保存 | シミュレーター上でAIが学習し、性能が改善する |
-| 4 AI Garage | 報酬関数カスタマイズ、学習パラメータ変更、学習実行UI、モデル保存、バージョン管理、A/B比較 | ユーザーが異なるAIを作り、性能を比較できる |
-| 5 未知コース対応 | 学習用・評価用コースの分離、未知コース評価、Domain Randomization、汎化性能の測定 | 学習に使っていないコースでも走行できる |
-| 6 実機接続 | BLE接続、Position ID取得、モーター制御、キャリブレーション、安全制御、学習済みモデルの推論 | ユーザーが育てたAIで実機toioが自律走行する |
-| 7 競技・共有 | タイムアタック、ランキング、モデル共有、コース共有、AI Driver Profile | - |
+| 1 ローカル開発 | Pygameシミュレーター、差動二輪モデル、コース生成、Pure Pursuit、PPO学習 | #3 |
+| 2 AWS学習基盤 | Docker、ECR、AWS Batch、Fargate Spot、S3、DynamoDB、学習費用計測 | #4 |
+| 3 スマホアプリ | React + TypeScript + PWA、Cognito認証、学習設定、ジョブ管理、進捗・結果表示、モデル履歴 | #5 |
+| 4 AI Garage | 報酬関数のカスタマイズ、学習パラメータ、継続学習、モデル比較、学習リプレイ | #6 |
+| 5 実機toio連携 | BLE接続、Position ID取得、モデル取得、実機推論、実機評価結果の保存 | #7 |
+| 6 コミュニティ | モデル・コース共有、ランキング、競技会 | #8 |
+
+初期の重要マイルストーンは、Phase 3までに「スマホから学習を依頼し、結果がスマホに返る」を実現すること。
 
 ## ディレクトリ構成（予定）
 
@@ -500,9 +572,14 @@ toio-racer/
 ├── competition/       time_attack / precision / leaderboard
 ├── controller/        policy / pure_pursuit / safety
 ├── hardware/          interface / toio_ble
+├── app/               スマホアプリ（React + TypeScript + PWA）
+├── api/               Lambda（学習ジョブ受付・予算検証）
+├── infra/             AWS構成（Batch / Fargate / S3 / DynamoDB / Cognito）
+├── docker/            学習用イメージ
 ├── models/
 ├── logs/
 ├── tests/
+├── .github/workflows/ CI/CD
 ├── requirements.txt
 ├── README.md
 └── pyproject.toml
