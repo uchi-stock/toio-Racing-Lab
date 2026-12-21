@@ -167,6 +167,7 @@
   function renderInfo() {
     const r = run(), c = course(), rows = [];
     rows.push(`コース: ${c.label}（幅 ${c.width}、全長 ${c.length}、難しさの指標 ${c.min_radius_ratio}）`);
+    rows.push(`操作: ${r.action_mode === "discrete" ? "選択式（実機相当の11種類）" : "連続値"}`);
     rows.push(`登録日時: ${r.created.replace("T", " ").replace(/\+.*/, "")} (UTC)`);
     if (r.kind === "ppo") {
       rows.push(`学習: ${r.timesteps.toLocaleString()} ステップ、${r.train_seconds} 秒、シード ${r.seed}`);

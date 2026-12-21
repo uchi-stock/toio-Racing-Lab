@@ -11,7 +11,7 @@ from typing import Callable
 
 import numpy as np
 
-from ..controller.pure_pursuit import PurePursuit
+from ..controller.pure_pursuit import DiscretePurePursuit, PurePursuit
 from ..environment.racing_env import RacingEnv
 from ..simulator.generator import TEST_SEEDS, TRAIN_SEEDS, VALIDATION_SEEDS
 
@@ -22,6 +22,15 @@ PolicyFactory = Callable[[RacingEnv], Callable[[np.ndarray], np.ndarray]]
 
 
 def pure_pursuit_factory(env: RacingEnv):
+    """環境の操作モードに合わせたPure Pursuit。"""
+    if env.discrete:
+        pp = DiscretePurePursuit(env.track, env.vehicle.params, env.action_set)
+
+        def act(_obs):
+            v = env.vehicle
+            return pp.action_index(v.x, v.y, v.theta, v.speed)
+
+        return act
     pp = PurePursuit(env.track, env.vehicle.params)
 
     def act(_obs):
@@ -38,12 +47,18 @@ def model_factory(model, deterministic: bool = True) -> PolicyFactory:
     return factory
 
 
-def evaluate(policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None) -> dict:
+def evaluate(
+    policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None, action_mode="continuous"
+) -> dict:
     """各シードのコースを、固定スタート位置から1周走らせて集計する。"""
     done_ok, lap_times, lat, speeds, deltas, off = [], [], [], [], [], 0
     for sd in seeds:
         env = RacingEnv(
-            seeds=[sd], randomize_start=False, reward_config=reward_config, vehicle_params=vehicle_params
+            seeds=[sd],
+            randomize_start=False,
+            reward_config=reward_config,
+            vehicle_params=vehicle_params,
+            action_mode=action_mode,
         )
         obs, _ = env.reset(seed=sd)
         act = policy_factory(env)
@@ -75,13 +90,14 @@ def main(argv=None):
     p.add_argument("--split", choices=SPLITS, default="test")
     p.add_argument("--n", type=int, default=50, help="評価するコース数")
     p.add_argument("--model", help="学習済みモデル(zip)。省略時はPure Pursuitのみ")
+    p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
     args = p.parse_args(argv)
     seeds = list(SPLITS[args.split])[: args.n]
-    result = {"pure_pursuit": evaluate(pure_pursuit_factory, seeds)}
+    result = {"pure_pursuit": evaluate(pure_pursuit_factory, seeds, action_mode=args.action_mode)}
     if args.model:
         from stable_baselines3 import PPO
 
-        result["ppo"] = evaluate(model_factory(PPO.load(args.model, device="cpu")), seeds)
+        result["ppo"] = evaluate(model_factory(PPO.load(args.model, device="cpu")), seeds, action_mode=args.action_mode)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

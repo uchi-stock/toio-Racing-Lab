@@ -76,7 +76,7 @@ class Renderer:
         pg.draw.polygon(self.surface, CAR, body)
         pg.draw.polygon(self.surface, CAR_MARK, [tf(0.72, 0), tf(0.16, 0.4), tf(0.16, -0.4)])
         hud = (
-            f"t={env._steps * env.dt:5.1f}s  v={veh.speed:5.1f}  "
+            f"t={env._elapsed:5.1f}s  v={veh.speed:5.1f}  "
             f"dev={env._lateral:+5.1f}  reward={env._last_reward:+6.2f}"
         )
         self.surface.blit(self.font.render(hud, True, EDGE), (10, 6))

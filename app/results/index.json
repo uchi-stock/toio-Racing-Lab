@@ -99,6 +99,67 @@
     "finish_bonus": 100.0
    },
    "resume_from": null
+  },
+  {
+   "id": "pure-pursuit-discrete",
+   "name": "Pure Pursuit（選択式）",
+   "kind": "pure_pursuit",
+   "action_mode": "discrete",
+   "created": "2026-12-21T23:45:17+00:00",
+   "model": null,
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 77.15,
+    "lap_times": {
+     "easy-1": 17.35,
+     "easy-2": 16.43,
+     "standard-1": 10.85,
+     "standard-2": 19.82,
+     "hard-1": 12.7
+    }
+   }
+  },
+  {
+   "id": "20261221-ppo-discrete-200k",
+   "name": "ppo-discrete-200k",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "created": "2026-12-21T23:45:20+00:00",
+   "model": "results/20261221-ppo-discrete-200k/model.zip",
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 76.4,
+    "lap_times": {
+     "easy-1": 17.52,
+     "easy-2": 16.77,
+     "standard-1": 10.9,
+     "standard-2": 19.43,
+     "hard-1": 11.78
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 335.9,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
   }
  ]
 }

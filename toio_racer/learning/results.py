@@ -32,18 +32,19 @@ def save_run(
     meta: dict | None = None,
     results_dir: Path = RESULTS_DIR,
     created: str | None = None,
+    action_mode: str = "continuous",
 ) -> dict:
     """固定コースで計測し、結果を保存して一覧に登録する。同じ ``run_id`` は上書きする。"""
     results_dir = Path(results_dir)
     run_dir = results_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    result = benchmark.run_benchmark(policy_factory)
+    result = benchmark.run_benchmark(policy_factory, action_mode=action_mode)
     laps = {
         cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "frames": lap["frames"]}
         for cid, lap in result["laps"].items()
     }
     (run_dir / "laps.json").write_text(
-        json.dumps({"dt": RacingEnv().dt, "laps": laps}, separators=(",", ":")), encoding="utf-8"
+        json.dumps({"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}, separators=(",", ":")), encoding="utf-8"
     )
     model_rel = None
     if model_path:
@@ -54,6 +55,7 @@ def save_run(
         "id": run_id,
         "name": name,
         "kind": kind,
+        "action_mode": action_mode,
         "created": created or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "model": model_rel,
         "summary": result["summary"],
@@ -82,9 +84,14 @@ def main(argv=None):
     p.add_argument("--model", help="登録する学習済みモデル(zip)。同じフォルダのmeta.jsonも取り込む")
     p.add_argument("--name", help="表示名")
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
+    p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
     args = p.parse_args(argv)
     if args.baseline:
-        entry = save_run("pure-pursuit", "Pure Pursuit（基準）", "pure_pursuit", pure_pursuit_factory)
+        if args.action_mode == "discrete":
+            entry = save_run("pure-pursuit-discrete", "Pure Pursuit（選択式）", "pure_pursuit",
+                             pure_pursuit_factory, action_mode="discrete")
+        else:
+            entry = save_run("pure-pursuit", "Pure Pursuit（基準）", "pure_pursuit", pure_pursuit_factory)
     elif args.model:
         from stable_baselines3 import PPO
 
@@ -95,7 +102,8 @@ def main(argv=None):
         meta = {k: train_meta[k] for k in keep if k in train_meta}
         model = PPO.load(args.model, device="cpu")
         entry = save_run(
-            args.id or f"{_today()}-{name}", name, "ppo", model_factory(model), model_path=args.model, meta=meta
+            args.id or f"{_today()}-{name}", name, "ppo", model_factory(model), model_path=args.model, meta=meta,
+            action_mode=args.action_mode,
         )
     else:
         p.error("--baseline か --model を指定してください")
