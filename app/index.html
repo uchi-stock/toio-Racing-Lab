@@ -106,7 +106,7 @@
     for (let i = 0; i <= fi; i++) { const [x, y] = px(f[i][0], f[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke();
     // マシン: toioのように、白い四角。進行方向に小さな三角の印
-    const [cx, cy] = px(f[fi][0], f[fi][1]), a = Math.max(16, s * 30);
+    const [cx, cy] = px(f[fi][0], f[fi][1]), a = Math.max(10, s * 18);
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-f[fi][2]);
     ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(-a / 2, -a / 2, a, a, a * 0.12); ctx.fill();
     ctx.fillStyle = "#2a2f3a"; ctx.beginPath();

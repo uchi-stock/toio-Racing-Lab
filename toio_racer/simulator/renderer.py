@@ -66,7 +66,7 @@ class Renderer:
             pg.draw.lines(self.surface, TRAIL, False, [to_px(p) for p in env._trail], 2)
         # マシン: toioのように白い四角。進行方向に小さな三角の印を付ける
         c, s = np.cos(veh.theta), np.sin(veh.theta)
-        half = max(veh.params.wheel_base * scale * 0.55, 8.0)
+        half = max(veh.params.wheel_base * scale * 0.35, 5.0)
 
         def tf(x, y):
             # 画面のy軸は下向きなので、ワールドのy成分は反転する
