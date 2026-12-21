@@ -1,0 +1,129 @@
+"""PPO学習（ヘッドレス・CPU）。
+
+``python -m toio_racer.learning.train --timesteps 200000 --name my_racer``
+
+出力: ``models/<name>/model.zip`` と ``meta.json``（再現に必要な設定・所要時間・評価結果）。
+学習はNumPyのシミュレーターだけで動き、描画しない。クラウド（Fargate 1 vCPU）を想定し、
+PyTorchのスレッド数は1にしている。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import time
+
+import torch
+from stable_baselines3 import PPO
+from stable_baselines3.common.callbacks import EvalCallback
+from stable_baselines3.common.env_util import make_vec_env
+from stable_baselines3.common.monitor import Monitor
+
+from ..environment.racing_env import RacingEnv
+from ..environment.reward import RewardConfig
+from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS
+from .evaluate import evaluate, model_factory, pure_pursuit_factory
+
+
+def train(
+    *,
+    timesteps: int,
+    name: str,
+    out_dir: str = "models",
+    seed: int = 0,
+    n_envs: int = 4,
+    learning_rate: float = 3e-4,
+    batch_size: int = 256,
+    n_steps: int = 512,
+    gamma: float = 0.99,
+    ent_coef: float = 0.0,
+    reward_config: RewardConfig | None = None,
+    eval_episodes: int = 20,
+    resume_from: str | None = None,
+) -> dict:
+    torch.set_num_threads(1)
+    reward_config = reward_config or RewardConfig()
+    path = os.path.join(out_dir, name)
+    os.makedirs(path, exist_ok=True)
+
+    env = make_vec_env(
+        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config}
+    )
+    eval_env = Monitor(RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config))
+    callback = EvalCallback(
+        eval_env,
+        eval_freq=max(timesteps // 10 // n_envs, 1),
+        n_eval_episodes=10,
+        log_path=path,
+        deterministic=True,
+        verbose=0,
+    )
+    if resume_from:
+        model = PPO.load(resume_from, env=env, device="cpu")
+    else:
+        model = PPO(
+            "MlpPolicy",
+            env,
+            learning_rate=learning_rate,
+            batch_size=batch_size,
+            n_steps=n_steps,
+            gamma=gamma,
+            ent_coef=ent_coef,
+            seed=seed,
+            device="cpu",
+            verbose=0,
+        )
+    t0 = time.time()
+    model.learn(total_timesteps=timesteps, callback=callback, reset_num_timesteps=not resume_from)
+    train_seconds = time.time() - t0
+    model.save(os.path.join(path, "model.zip"))
+
+    seeds = list(VALIDATION_SEEDS)[:eval_episodes]
+    meta = {
+        "name": name,
+        "timesteps": timesteps,
+        "train_seconds": round(train_seconds, 1),
+        "steps_per_second": round(timesteps / train_seconds, 1),
+        "seed": seed,
+        "n_envs": n_envs,
+        "hyperparameters": {
+            "learning_rate": learning_rate,
+            "batch_size": batch_size,
+            "n_steps": n_steps,
+            "gamma": gamma,
+            "ent_coef": ent_coef,
+        },
+        "reward_config": reward_config.to_dict(),
+        "resume_from": resume_from,
+        "validation": {
+            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config),
+            "pure_pursuit": evaluate(pure_pursuit_factory, seeds, reward_config=reward_config),
+        },
+    }
+    with open(os.path.join(path, "meta.json"), "w", encoding="utf-8") as f:
+        json.dump(meta, f, ensure_ascii=False, indent=2)
+    return meta
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--timesteps", type=int, default=100_000)
+    p.add_argument("--name", default="default")
+    p.add_argument("--out-dir", default="models")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--n-envs", type=int, default=4)
+    p.add_argument("--learning-rate", type=float, default=3e-4)
+    p.add_argument("--batch-size", type=int, default=256)
+    p.add_argument("--n-steps", type=int, default=512)
+    p.add_argument("--gamma", type=float, default=0.99)
+    p.add_argument("--ent-coef", type=float, default=0.0)
+    p.add_argument("--resume-from", help="継続学習する既存モデル(zip)")
+    args = p.parse_args(argv)
+    kw = {k: v for k, v in vars(args).items() if k != "out_dir"}
+    meta = train(out_dir=args.out_dir, **{k.replace("-", "_"): v for k, v in kw.items()})
+    print(json.dumps(meta, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

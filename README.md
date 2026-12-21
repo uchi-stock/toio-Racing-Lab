@@ -4,6 +4,22 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 
 > 自分で作ったAIが、現実の世界で走る。
 
+## 現在の状況
+
+Phase 1（ローカル開発, #3）を実装済み。
+
+- 差動二輪シミュレーター、ランダムコース生成、Pure Pursuit、Gymnasium環境、PPO学習（ヘッドレス）
+- 学習に使っていないコースでも完走できることをテストで確認済み
+- 学習1回の計算時間・費用の見積もりは [docs/benchmark-phase1.md](docs/benchmark-phase1.md)
+- 仕様・使い方は [docs/simulator.md](docs/simulator.md)
+
+```bash
+pip install -r requirements.txt
+pytest
+python -m toio_racer.learning.train --timesteps 200000 --name my_racer
+python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_racer/model.zip
+```
+
 ## インセプションデッキ
 
 ### 1. 我々はなぜここにいるのか
@@ -558,31 +574,30 @@ class RobotInterface:
 
 初期の重要マイルストーンは、Phase 3までに「スマホから学習を依頼し、結果がスマホに返る」を実現すること。
 
-## ディレクトリ構成（予定）
+## ディレクトリ構成
+
+実装済みの部分と、予定の部分を分けて示す。
 
 ```text
-toio-racer/
-├── config/            simulation.yaml / training.yaml / hardware.yaml
-├── tracks/            generated / training / validation / test
-├── simulator/         physics / vehicle / track / generator / renderer
-├── environment/       racing_env / observation / reward
-├── learning/          train / evaluate / callbacks
-├── customization/     presets / reward_config / reward_editor
-├── garage/            machine / model_registry / versioning
-├── competition/       time_attack / precision / leaderboard
-├── controller/        policy / pure_pursuit / safety
-├── hardware/          interface / toio_ble
-├── app/               スマホアプリ（React + TypeScript + PWA）
-├── api/               Lambda（学習ジョブ受付・予算検証）
-├── infra/             AWS構成（Batch / Fargate / S3 / DynamoDB / Cognito）
-├── docker/            学習用イメージ
-├── models/
-├── logs/
-├── tests/
-├── .github/workflows/ CI/CD
-├── requirements.txt
-├── README.md
-└── pyproject.toml
+toio-Racing-Lab/
+├── toio_racer/
+│   ├── simulator/     [済] track / generator / vehicle / renderer
+│   ├── environment/   [済] racing_env / observation / reward
+│   ├── learning/      [済] train / evaluate
+│   ├── controller/    [済] pure_pursuit    （予定: policy / safety）
+│   ├── customization/ （予定）presets / reward_editor
+│   ├── garage/        （予定）model_registry / versioning
+│   ├── competition/   （予定）time_attack / leaderboard
+│   └── hardware/      （予定）interface / toio_ble
+├── tests/             [済]
+├── docs/              [済] simulator / benchmark-phase1
+├── app/               （予定）スマホアプリ（React + TypeScript + PWA）
+├── api/               （予定）Lambda（学習ジョブ受付・予算検証）
+├── infra/             （予定）AWS構成
+├── docker/            （予定）学習用イメージ
+├── .github/workflows/ （予定）CI/CD
+├── pyproject.toml
+└── requirements.txt
 ```
 
 ## プロダクトの将来像

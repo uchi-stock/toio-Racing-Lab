@@ -1,0 +1,89 @@
+"""評価。完走率・走行時間・偏差・コースアウト回数などを計測する。
+
+``python -m toio_racer.learning.evaluate --split test --n 50 [--model models/x/model.zip]``
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from typing import Callable
+
+import numpy as np
+
+from ..controller.pure_pursuit import PurePursuit
+from ..environment.racing_env import RacingEnv
+from ..simulator.generator import TEST_SEEDS, TRAIN_SEEDS, VALIDATION_SEEDS
+
+SPLITS = {"train": TRAIN_SEEDS, "validation": VALIDATION_SEEDS, "test": TEST_SEEDS}
+
+# policy_factory(env) -> act(obs) -> action
+PolicyFactory = Callable[[RacingEnv], Callable[[np.ndarray], np.ndarray]]
+
+
+def pure_pursuit_factory(env: RacingEnv):
+    pp = PurePursuit(env.track, env.vehicle.params)
+
+    def act(_obs):
+        v = env.vehicle
+        return pp.action(v.x, v.y, v.theta, v.speed)
+
+    return act
+
+
+def model_factory(model, deterministic: bool = True) -> PolicyFactory:
+    def factory(_env):
+        return lambda obs: model.predict(obs, deterministic=deterministic)[0]
+
+    return factory
+
+
+def evaluate(policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None) -> dict:
+    """各シードのコースを、固定スタート位置から1周走らせて集計する。"""
+    done_ok, lap_times, lat, speeds, deltas, off = [], [], [], [], [], 0
+    for sd in seeds:
+        env = RacingEnv(
+            seeds=[sd], randomize_start=False, reward_config=reward_config, vehicle_params=vehicle_params
+        )
+        obs, _ = env.reset(seed=sd)
+        act = policy_factory(env)
+        term = trunc = False
+        info: dict = {}
+        while not (term or trunc):
+            obs, _, term, trunc, info = env.step(act(obs))
+            lat.append(abs(info["lateral"]))
+            speeds.append(info["speed"])
+            deltas.append(info["action_delta"])
+        done_ok.append(bool(info["is_success"]))
+        off += int(info["off_track"])
+        if info["is_success"]:
+            lap_times.append(info["lap_time"])
+    n = len(done_ok)
+    return {
+        "episodes": n,
+        "completion_rate": sum(done_ok) / n,
+        "mean_lap_time": float(np.mean(lap_times)) if lap_times else None,
+        "mean_abs_lateral": float(np.mean(lat)),
+        "off_track_count": off,
+        "max_speed": float(np.max(speeds)),
+        "mean_action_delta": float(np.mean(deltas)),
+    }
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--split", choices=SPLITS, default="test")
+    p.add_argument("--n", type=int, default=50, help="評価するコース数")
+    p.add_argument("--model", help="学習済みモデル(zip)。省略時はPure Pursuitのみ")
+    args = p.parse_args(argv)
+    seeds = list(SPLITS[args.split])[: args.n]
+    result = {"pure_pursuit": evaluate(pure_pursuit_factory, seeds)}
+    if args.model:
+        from stable_baselines3 import PPO
+
+        result["ppo"] = evaluate(model_factory(PPO.load(args.model, device="cpu")), seeds)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
