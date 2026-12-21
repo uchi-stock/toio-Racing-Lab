@@ -42,6 +42,7 @@ def train(
     eval_episodes: int = 20,
     resume_from: str | None = None,
     publish: bool = False,
+    action_mode: str = "continuous",
 ) -> dict:
     torch.set_num_threads(1)
     reward_config = reward_config or RewardConfig()
@@ -49,9 +50,11 @@ def train(
     os.makedirs(path, exist_ok=True)
 
     env = make_vec_env(
-        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config}
+        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode}
     )
-    eval_env = Monitor(RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config))
+    eval_env = Monitor(
+        RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode)
+    )
     callback = EvalCallback(
         eval_env,
         eval_freq=max(timesteps // 10 // n_envs, 1),
@@ -87,6 +90,7 @@ def train(
         "train_seconds": round(train_seconds, 1),
         "steps_per_second": round(timesteps / train_seconds, 1),
         "seed": seed,
+        "action_mode": action_mode,
         "n_envs": n_envs,
         "hyperparameters": {
             "learning_rate": learning_rate,
@@ -98,8 +102,10 @@ def train(
         "reward_config": reward_config.to_dict(),
         "resume_from": resume_from,
         "validation": {
-            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config),
-            "pure_pursuit": evaluate(pure_pursuit_factory, seeds, reward_config=reward_config),
+            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode),
+            "pure_pursuit": evaluate(
+                pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode
+            ),
         },
     }
     with open(os.path.join(path, "meta.json"), "w", encoding="utf-8") as f:
@@ -115,6 +121,7 @@ def train(
             model_factory(model),
             model_path=os.path.join(path, "model.zip"),
             meta={k: meta[k] for k in keep},
+            action_mode=action_mode,
         )
     return meta
 
@@ -133,6 +140,8 @@ def main(argv=None):
     p.add_argument("--ent-coef", type=float, default=0.0)
     p.add_argument("--reward", action="append", default=[], metavar="KEY=VALUE",
                    help="報酬の重みを変える。例: --reward speed=0.5（複数指定可）")
+    p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous",
+                   help="continuous=連続値 / discrete=実機に合わせた選択式の操作")
     p.add_argument("--resume-from", help="継続学習する既存モデル(zip)")
     p.add_argument("--publish", action="store_true", help="固定コースで計測し、結果をapp/results/に保存する")
     args = p.parse_args(argv)

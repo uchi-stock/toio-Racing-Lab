@@ -67,7 +67,9 @@ def load(path: Path = PATH) -> list[dict]:
     return out
 
 
-def run_benchmark(policy_factory: Callable[[RacingEnv], Callable], courses=None) -> dict:
+def run_benchmark(
+    policy_factory: Callable[[RacingEnv], Callable], courses=None, action_mode: str = "continuous"
+) -> dict:
     """全固定コースを、同じ条件（固定スタート・決定的な方策）で走らせる。
 
     戻り値の ``lap_times`` は完走したコースだけ秒数が入り、未完走は ``None``。
@@ -75,7 +77,7 @@ def run_benchmark(policy_factory: Callable[[RacingEnv], Callable], courses=None)
     from .learning.replay import run_lap
 
     courses = courses or load()
-    laps = {c["id"]: run_lap(policy_factory, c["track"]) for c in courses}
+    laps = {c["id"]: run_lap(policy_factory, c["track"], action_mode) for c in courses}
     times = {cid: (lap["lap_time"] if lap["completed"] else None) for cid, lap in laps.items()}
     done = [t for t in times.values() if t is not None]
     summary = {
