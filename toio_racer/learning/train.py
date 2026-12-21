@@ -20,6 +20,7 @@ from stable_baselines3.common.callbacks import EvalCallback
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
+from .. import flags, guard
 from ..environment.racing_env import RacingEnv
 from ..environment.reward import RewardConfig
 from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS
@@ -44,6 +45,11 @@ def train(
     publish: bool = False,
     action_mode: str = "continuous",
 ) -> dict:
+    # 学習を始める前に、フラグと1日の上限を確認する（無効・上限超過なら、ここで止まる）
+    remaining = guard.authorize_training()
+    print(f"学習を開始します（今日の残り {remaining}回）")
+    if publish and not flags.is_enabled("publish_results"):
+        raise guard.TrainingNotAllowed("結果の公開（publish_results）が無効です")
     torch.set_num_threads(1)
     reward_config = reward_config or RewardConfig()
     path = os.path.join(out_dir, name)

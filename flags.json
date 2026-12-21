@@ -1,0 +1,8 @@
+{
+  "flags": {
+    "training": true,
+    "discrete_actions": true,
+    "publish_results": true
+  },
+  "daily_training_limit": 5
+}

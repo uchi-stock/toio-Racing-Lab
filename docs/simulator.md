@@ -146,3 +146,16 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 - 手動運転用のUIは未実装。描画（`simulator/renderer.py`）は `render_mode` で使える
 - 選択式の操作の数値は仮置き。実機の1操作の時間・速度・旋回精度に合わせて決め直す（#7）
 - 評価の完走率は、固定スタート位置からの一周で計測している
+
+## フラグと1日の学習回数の上限（#27）
+
+学習の実行は費用がかかるため、仕組みで守る（#25）。
+
+- フラグは `flags.json` で管理する。`python -m toio_racer.flags` で状態を確認できる
+  - `training`（学習の実行）、`discrete_actions`（選択式の操作）、`publish_results`（結果の公開）
+  - 環境変数 `TOIO_FLAG_<名前>=on/off` で上書きできる
+- `training` は、pytestとCI上では強制的に無効になる。動かすときは `TOIO_FLAG_TRAINING=on` を明示する
+- 学習の開始時に、1日の回数（既定5回、日本時間0時で区切る）を数える。上限を超えると拒否する
+  - 回数は `~/.toio_racer/usage.json` に保存する（`TOIO_USAGE_FILE` で変更可）
+  - `python -m toio_racer.guard` で、今日の残り回数を確認できる
+  - クラウドでは、DynamoDBのカウンターに置き換える（#4）
