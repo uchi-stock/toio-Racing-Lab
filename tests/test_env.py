@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from gymnasium.utils.env_checker import check_env
 
 from toio_racer.controller.pure_pursuit import PurePursuit
@@ -82,6 +83,7 @@ def test_reward_weights_change_reward():
 
 
 def test_headless_render_returns_image():
+    pytest.importorskip("pygame")
     env = RacingEnv(seeds=[3], render_mode="rgb_array")
     env.reset(seed=0)
     env.step([1.0, 1.0])
