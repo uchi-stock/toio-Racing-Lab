@@ -1,0 +1,8 @@
+{
+  "name": "toio-racing-lab",
+  "private": true,
+  "description": "CIのpackage-testジョブからPythonのテストを実行するための入口",
+  "scripts": {
+    "test": "python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && python3 -m pytest -q"
+  }
+}

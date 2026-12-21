@@ -1,0 +1,60 @@
+# --- dev-standards managed: start ---
+# このマーカー区間はdev-standards側との完全一致チェック対象（scripts/bootstrap.js、issue #138）。
+# プロダクト固有の追加エントリは、この区間の外（後ろ）に追記すること。
+# Node dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+yarn.lock
+
+# Build outputs
+dist/
+build/
+out/
+# */coverage/では2階層下（app/<name>/coverage/等）を捕捉できないため、深さを問わない形にする
+**/coverage/
+# TypeScriptのincrementalビルド情報
+*.tsbuildinfo
+
+# Serverless Framework / OSLSのパッケージ生成物
+.serverless/
+
+# Playwright・monocart・jscpdのレポート生成物
+playwright-report/
+test-results/
+monocart-report/
+e2e-screenshots/
+jscpd-report/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.*
+
+# commit skill が下書きに使う一時ファイル
+commit_msg*.txt
+
+# semantic-release: CI実行時にdev-standardsからコピーされる一時ファイル
+release-config.cjs
+# --- dev-standards managed: end ---
+
+# --- このプロダクト固有 ---
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+models/
+logs/
+*.zip
+!docs/**/*.zip
