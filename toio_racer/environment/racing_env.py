@@ -17,6 +17,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
+from .. import flags
 from ..simulator.generator import TRAIN_SEEDS, generate_track
 from ..simulator.track import Track
 from ..simulator.vehicle import Vehicle, VehicleParams
@@ -58,6 +59,8 @@ class RacingEnv(gym.Env):
         self.render_mode = render_mode
         self.action_mode = action_mode
         self.discrete = action_mode == "discrete"
+        if self.discrete and not flags.is_enabled("discrete_actions"):
+            raise RuntimeError("選択式の操作（discrete_actions）は無効です")
         self.action_set = action_set or ActionSet()
         p = self.vehicle.params
         self.discrete_actions = self.action_set.build(p.wheel_base, p.max_speed) if self.discrete else []
