@@ -896,7 +896,86 @@
      "completion_rate": 0.05,
      "mean_lap_time": 16.35
     }
-   }
+   },
+   "archived": true
+  },
+  {
+   "id": "20261222-ppo-discrete13-fujilike2-200k",
+   "name": "PPO（選択式13種類・富士風コースで学習・さらに20万・累計40万・富士16.8秒）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T07:26:08+00:00",
+   "model": "results/20261222-ppo-discrete13-fujilike2-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 3,
+    "total_time": 21.6,
+    "lap_times": {
+     "oval": 4.78,
+     "fuji": 16.82,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 250.7,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-fujilike-200k/model.zip",
+   "course_conditions": {
+    "width": [
+     12.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "fuji_like",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.74
+    },
+    "same": {
+     "completion_rate": 0.15,
+     "mean_lap_time": 16.68
+    }
+   },
+   "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（制限時間は、以前の2.25倍の長さ＝#129）。固定コースの富士は16.82秒（前回18.98秒）で完走し、富士風の別コース20本の完走は、5%から15%に上がりました。基準（100%）には、まだ大きく及びません。教習所は、まだ完走できません。1回の学習結果で、再現は確認していません（#57・#123）。"
   }
  ]
 }
