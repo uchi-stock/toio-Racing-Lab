@@ -11,6 +11,12 @@ on:
       - "scripts/build_lambda.sh"
       - ".github/workflows/aws-deploy.yml"
   workflow_dispatch:
+    inputs:
+      training_start:
+        description: "学習の起動（アプリからの学習を、受け付けるか）。keep=今の設定のまま"
+        type: choice
+        options: [keep, "on", "off"]
+        default: keep
 
 permissions:
   contents: read
@@ -105,8 +111,14 @@ jobs:
       - name: スタックを作成・更新する
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+          TRAINING_START_INPUT: ${{ inputs.training_start }}
         run: |
           test -n "$GOOGLE_CLIENT_ID" || { echo "GOOGLE_OAUTH_CLIENT_ID が、Secretsにありません"; exit 1; }
+          # 学習の起動: 手動で on / off を選んだときだけ変える。それ以外（自動のデプロイ・keep）は、今の設定のまま（新規は off）
+          CURRENT=$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Parameters[?ParameterKey=='TrainingStart'].ParameterValue" --output text 2>/dev/null || true)
+          case "$CURRENT" in on|off) ;; *) CURRENT=off ;; esac
+          case "$TRAINING_START_INPUT" in on|off) START="$TRAINING_START_INPUT" ;; *) START="$CURRENT" ;; esac
+          echo "学習の起動: $START（前: $CURRENT）"
           for v in "$EXEC_ROLE" "$TASK_ROLE"; do echo "::add-mask::$v"; done
           aws cloudformation deploy \
             --stack-name "$STACK" \
@@ -115,7 +127,7 @@ jobs:
             --no-fail-on-empty-changeset \
             --parameter-overrides "GoogleClientId=$GOOGLE_CLIENT_ID" "CodeBucket=$BUCKET" "CodeKey=$KEY" \
               "JobTable=$JOB_TABLE" "ClusterName=$CLUSTER" "TaskFamily=$FAMILY" "ExecutionRoleArn=$EXEC_ROLE" "TaskRoleArn=$TASK_ROLE" \
-              "VpcId=$VPC" "SubnetIds=$SUBNETS"
+              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=$START"
       - name: 動作確認（ログイン前の呼び出しが、401で断られること）
         run: |
           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
