@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | プレビュー（`/`） | `frontend/src/Preview.tsx` | 移した |
 | コースとモデルの情報（`info.html`） | `frontend/src/Info.tsx` | 移した（プレビューの下から、別画面に分けた。#74） |
-| タイム表（`results.html`） | `app/results.html` | 手書きのまま（次に移す） |
+| タイム表（`results.html`） | `frontend/src/Results.tsx` | 移した（版の切り替え・強調・未完走の表示・プレビューへのリンクは、以前と同じ。#51） |
 | 手動運転（`play.html`） | `app/play.html` | 手書きのまま（最後に移す） |
 
 移していない画面は、そのまま動く。画面のあいだの移動は、通常のリンクで、アドレスの形（`?v=&course=&model=`）も、そのまま使える。

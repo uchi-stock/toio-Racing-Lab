@@ -1,0 +1,24 @@
+import type { Version } from './query'
+
+// タイム表の、版ごとの説明（以前の app/results.html と同じ文面）
+export const RESULTS_VERSION_INFO: Record<Version, string> = {
+  v5: 'オーバルなど・富士スピードウェイ・教習所の3コースです。富士と教習所は、利用者が提供した図（SVG）の形を、A4に収まるよう縮小して作りました（道幅は、約22mmと約19mm）。選択式の前進は、1回20ユニット（約28mm）までです。',
+  v4: '手で設計した3コース（オーバルなど・富士スピードウェイ・教習所）です。A4横1枚に、実寸で収まります。toio本体と速さは、公式の仕様どおり（実寸）です。印刷してそのまま実機で走らせられます。',
+  v3: 'ランダムに作った5コースです。A4横1枚に、実寸で収まります。toio本体と速さは、公式の仕様どおり（実寸）です。印刷してそのまま実機で走らせられます。',
+  v2: '公式プレイマットに収まる大きさのコースです。toio本体と速さは、仮置きの値で計測しました。実寸のv3とは比べられません。',
+  v1: '最初に作った固定コースです。公式プレイマットには載らない大きさのため、印刷用PDFはありません。比較のために残しています。',
+}
+
+export const formatTime = (t: number | null | undefined): string => (t == null ? '未完走' : t.toFixed(2))
+
+export const shortCourseLabel = (label: string): string => label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
+
+/** コースごとの、いちばん速いタイム（完走した結果が無ければ null）。 */
+export function bestTimes(courseIds: string[], runs: { summary: { lap_times?: Record<string, number | null> } }[]): Record<string, number | null> {
+  const best: Record<string, number | null> = {}
+  for (const id of courseIds) {
+    const ts = runs.map((r) => r.summary.lap_times?.[id]).filter((t): t is number => t != null)
+    best[id] = ts.length ? Math.min(...ts) : null
+  }
+  return best
+}
