@@ -8,6 +8,7 @@
 | 画面 | 場所 | 状態 |
 | --- | --- | --- |
 | プレビュー（`/`） | `frontend/src/Preview.tsx` | 移した |
+| コースとモデルの情報（`info.html`） | `frontend/src/Info.tsx` | 移した（プレビューの下から、別画面に分けた。#74） |
 | タイム表（`results.html`） | `app/results.html` | 手書きのまま（次に移す） |
 | 手動運転（`play.html`） | `app/play.html` | 手書きのまま（最後に移す） |
 
@@ -17,10 +18,16 @@
 
 ```text
 frontend/
-├── index.html            ルートの画面（React）の入口
+├── index.html            プレビュー（React）の入口
+├── info.html             コースとモデルの情報（React）の入口
 ├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン・移していない画面）
 └── src/
-    ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）
+    ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）。バージョンと更新日時（日本時間）を出す
+    ├── Info.tsx          コースとモデルの情報。プレビューで選んだコース・モデルを、アドレスで引き継ぐ
+    ├── Shell.tsx         見出しとタブ（画面共通）
+    ├── lib/data.ts       結果とコースの読み込み、アドレスから選択を決める
+    ├── lib/format.ts     日時を日本時間（JST）に固定して表す
+    ├── lib/version.ts    ビルド時に埋め込んだ、バージョンと更新日時
     ├── lib/course.ts     コースの描画（縁・路面・縁石・スタート線・マシン・軌跡）と、座標の変換
     ├── lib/query.ts      アドレスの形・版（v1〜v5）の扱い
     └── lib/types.ts      Pythonが書き出す結果データの型
@@ -28,6 +35,8 @@ frontend/
 
 - `app/` は、Pythonが結果（`results/`）と印刷PDF（`print/`）を書き出す場所でもある。ビルドは、`app/` を公開ディレクトリとして `frontend/dist/` へ、そのままコピーする
 - `vite.config.ts` は、dev-standards の共通設定（`createViteConfig.js`）と同じ内容を、直接書いている。共通CIのテストと配信workflowは、submodule を取得しないため、そこを読むと設定を読み込めない。共通設定が変わったら、見直す
+- バージョンは、ルートの `package.json` の `version`（semantic-release が更新する。#53）を、ビルド時に埋め込む。更新日時は、ビルドした時刻
+- 日時は、端末の設定に依らず、日本時間（JST）に固定して出す
 - ルートの画面は React なので、`app/index.html` は置かない（同名の出力と衝突するため。`tests/test_hosting.py` が守る）
 
 ## 開発・確認

@@ -1,38 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
-import { MM_PER_UNIT, VERSION_INFO, buildQuery, isRealScale, parseVersion, printDir } from './lib/query'
-import type { Benchmark, Course, Lap, Laps, Run } from './lib/types'
+import { getJson, loadCatalog, pickDefaultRun, resolveSelection, type Catalog } from './lib/data'
+import { formatJst } from './lib/format'
+import { MM_PER_UNIT, VERSION_INFO, buildQuery, isRealScale, parseVersion } from './lib/query'
+import type { Lap, Laps } from './lib/types'
+import { APP_VERSION, BUILD_TIME } from './lib/version'
 
 const RATES = [0.5, 1, 2, 4]
-const REACTION: Record<string, string> = {
-  none: '制限なし',
-  fast: '速い（判断0.1秒・遅れ0.1秒）',
-  human: '人間並み（判断0.25秒・遅れ0.3秒）',
-}
-const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
+const shortLabel = (c: { label: string }) => c.label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
 
-const shortLabel = (c: Course) => c.label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
-
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${res.status} ${url}`)
-  return res.json() as Promise<T>
-}
-
-/** 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）。 */
-export function pickDefaultRun(runs: Run[]): Run {
-  const ppo = runs
-    .filter((r) => r.kind === 'ppo' && r.summary.total_time != null)
-    .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))
-  return ppo[0] ?? runs[0]
-}
+// 以前は、ここに置いていた。画面のテストや、ほかの画面から使えるよう、lib/data.ts へ移した
+export { pickDefaultRun }
 
 export default function Preview() {
   const initial = useRef(new URLSearchParams(location.search)).current
   const version = parseVersion(initial.get('v'))
   const real = isRealScale(version)
 
-  const [data, setData] = useState<{ bench: Course[]; runs: Run[]; body: number } | null>(null)
+  const [data, setData] = useState<Catalog | null>(null)
   const [error, setError] = useState(false)
   const [runId, setRunId] = useState('')
   const [courseId, setCourseId] = useState('')
@@ -48,15 +33,13 @@ export default function Preview() {
   // 結果の一覧とコースを読む
   useEffect(() => {
     let alive = true
-    Promise.all([getJson<{ runs: Run[] }>(`results/index_${version}.json`), getJson<Benchmark>(`results/benchmark_${version}.json`)])
-      .then(([idx, b]) => {
+    loadCatalog(version)
+      .then((c) => {
         if (!alive) return
-        const runs = idx.runs
-        const rid = runs.some((r) => r.id === initial.get('model')) ? (initial.get('model') as string) : pickDefaultRun(runs).id
-        const cid = b.courses.some((c) => c.id === initial.get('course')) ? (initial.get('course') as string) : b.courses[0].id
-        setData({ bench: b.courses, runs, body: b.vehicle?.body ?? 18 })
-        setRunId(rid)
-        setCourseId(cid)
+        const sel = resolveSelection(initial, c)
+        setData(c)
+        setRunId(sel.runId)
+        setCourseId(sel.courseId)
       })
       .catch((e) => {
         console.error(e)
@@ -152,7 +135,6 @@ export default function Preview() {
   const speed = frames && fi ? Math.hypot(frames[fi][0] - frames[fi - 1][0], frames[fi][1] - frames[fi - 1][1]) / dt : 0
   const atEnd = !!frames && frame >= max
   const playLabel = playing ? '⏸ 一時停止' : atEnd ? '↻ もう一度' : '▶ 再生'
-  const mm = (u: number) => (real ? `（約${Math.round(u * MM_PER_UNIT)}mm）` : '')
 
   return (
     <>
@@ -189,46 +171,9 @@ export default function Preview() {
         ))}
       </select>
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{VERSION_INFO[version]}</div>
-      <h2>コースとモデルの情報</h2>
-      <div className="info" id="info">
-        {course && run && <Info course={course} run={run} version={version} mm={mm} />}
-      </div>
+      <a id="info-link" className="info-link" href={`info.html?${buildQuery(version, courseId, runId)}`}>コースとモデルの情報 →</a>
+      <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
       <div id="msg" />
-    </>
-  )
-}
-
-function Info({ course: c, run: r, version, mm }: { course: Course; run: Run; version: ReturnType<typeof parseVersion>; mm: (u: number) => string }) {
-  const dir = printDir(version)
-  const rw = r.reward_config ?? {}
-  return (
-    <>
-      <div>{`コース: ${c.label}（幅 ${c.width}${mm(c.width)}、全長 ${c.length}${mm(c.length)}、難しさの指標 ${c.min_radius_ratio}）`}</div>
-      {c.note && <div>{c.note}</div>}
-      {isRealScale(version) && (
-        <>
-          <div>
-            自宅のプリンター（A4横1枚・実寸。100%で印刷）: <a href={`${dir}${c.id}-a4.pdf`}>紙用</a> / <a href={`${dir}${c.id}-a4-film.pdf`}>透明フィルム用</a>
-          </div>
-          <div>
-            印刷サービスへの入稿用（A3横1枚・公式プレイマットの座標どおり）: <a href={`${dir}${c.id}-a3-mat.pdf`}>A3マット用PDF</a>
-          </div>
-          <div>どちらも、位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</div>
-        </>
-      )}
-      <div>反応の速さ: {REACTION[r.reaction ?? 'none']}</div>
-      <div>操作: {r.action_mode === 'discrete' ? '選択式（実機相当の11種類）' : '連続値'}</div>
-      {r.note && <div>{r.note}</div>}
-      <div>登録日時: {r.created.replace('T', ' ').replace(/\+.*/, '')} (UTC)</div>
-      {r.kind === 'ppo' ? (
-        <>
-          <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
-          <div>報酬の重み: {Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</div>
-          {r.model && <div><a href={r.model}>モデルファイル（zip）</a></div>}
-        </>
-      ) : (
-        <div>学習なしの従来制御。AIの比較基準です。</div>
-      )}
     </>
   )
 }

@@ -25,12 +25,26 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.inputValue("#model")) === "pure-pursuit", "プレビュー: モデルがアドレスの指定どおり");
   const active = await pg.locator("#courses button.on, #courses button.active, #courses button[aria-pressed=true]").first().getAttribute("data-id").catch(() => null);
   ok(active === "fuji" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
+  // コースと結果の一覧が出たあとに、走行のデータを読む。読み込みが終わるまで待つ
+  const loaded = await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 }).then(() => true, () => false);
   const sub = await pg.textContent("#sub");
-  ok(!/読み込み中/.test(sub), "プレビュー: 読み込みが終わった（" + sub.trim().slice(0, 40) + "）");
+  ok(loaded, "プレビュー: 読み込みが終わった（" + sub.trim().slice(0, 40) + "）");
   await pg.click("#play");
   await pg.waitForTimeout(800);
   ok(/\d/.test(await pg.textContent("#time")), "プレビュー: 再生できる");
-  ok((await pg.textContent("#info")).includes("a4.pdf") || (await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "プレビュー: 印刷リンクがある");
+  ok((await pg.locator("#info").count()) === 0, "プレビュー: コースとモデルの情報は、下に出さない");
+  const ver = await pg.textContent("#version");
+  ok(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/.test(ver), "プレビュー: バージョンと更新日時（日本時間）が出る（" + ver + "）");
+
+  // 1b) コースとモデルの情報: 別の画面。選択を引き継ぎ、印刷リンクと日本時間の登録日時がある
+  await pg.click("#info-link");
+  await pg.waitForFunction(() => document.querySelector("#info")?.textContent.includes("登録日時"), null, { timeout: 20000 });
+  ok(/info\.html\?.*course=fuji.*model=pure-pursuit/.test(pg.url()), "情報: 選んだコース・モデルを引き継ぐ（" + pg.url().split("?")[1] + "）");
+  ok((await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "情報: 印刷リンクがある");
+  ok(/登録日時: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/.test(await pg.textContent("#info")), "情報: 登録日時は日本時間");
+  await pg.click("#back");
+  await pg.waitForFunction(() => document.querySelector("#courses button"), null, { timeout: 20000 });
+  ok(/course=fuji/.test(pg.url()), "情報: プレビューへ戻っても、選択が残る");
 
   // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
   await pg.goto(`${base}/results.html?v=v5`);
