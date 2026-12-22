@@ -1,3 +1,10 @@
+# [1.9.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.8.0...v1.9.0) (2026-12-22)
+
+
+### Features
+
+* **benchmark:** 制限時間を1.5倍にし、全結果を計り直す ([#115](https://github.com/uchi-stock/toio-Racing-Lab/issues/115)) ([b63b249](https://github.com/uchi-stock/toio-Racing-Lab/commit/b63b249a3cafc7427a723970fbc5f730e5cef989)), closes [#112](https://github.com/uchi-stock/toio-Racing-Lab/issues/112)
+
 # [1.8.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.7.0...v1.8.0) (2026-12-22)
 
 
