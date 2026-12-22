@@ -1,3 +1,10 @@
+# [1.15.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.14.0...v1.15.0) (2026-12-22)
+
+
+### Features
+
+* **api:** ログインの認証（Googleのトークン検証・セッション）のコードを追加する ([#145](https://github.com/uchi-stock/toio-Racing-Lab/issues/145)) ([c1c8dc9](https://github.com/uchi-stock/toio-Racing-Lab/commit/c1c8dc9b5f995a09c845e62d1cbf610c5cfa1bf9)), closes [#55](https://github.com/uchi-stock/toio-Racing-Lab/issues/55)
+
 # [1.14.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.13.0...v1.14.0) (2026-12-22)
 
 
