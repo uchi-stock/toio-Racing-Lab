@@ -338,6 +338,50 @@
    },
    "resume_from": null,
    "note": "道幅10〜18の細い道で学習した結果です。学習ランダムの検証は完走率100%ですが、平均21.0秒と遅くなりました（道幅16〜28では9.6秒）。固定3コースは、オーバルだけ完走（8.80秒）。富士は、再開なしで時間切れ、教習所は再開2回のうえ未完走です。細い道だけで学習しても、富士・教習所は走れるようになりませんでした（#57）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-tight-200k",
+   "name": "PPO（選択式13種類・急な曲がりの細い道・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T05:12:23+00:00",
+   "model": "results/20261222-ppo-discrete13-tight-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 200.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": null,
+   "note": "道幅10〜18・曲がりの下限0.4・型を混ぜた道（富士・教習所に近い条件）で、最初から学習した結果です。動かないAIになり、完走0本です。急な曲がりでコースアウトの減点が続き、動かないほうが得になったと考えられます。段階的に学ぶ（易しい道から、継続学習で）必要があります（#99）。"
   }
  ]
 }

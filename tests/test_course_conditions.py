@@ -73,7 +73,7 @@ def test_env_generates_courses_within_conditions():
 from toio_racer.simulator.generator import SHAPES  # noqa: E402
 
 
-@pytest.mark.parametrize("shape", [s for s in SHAPES if s != "mixed"])
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "any")])  # any は型を混ぜる指定。別のテストで確かめる
 def test_each_shape_generates_valid_closed_courses(shape):
     cond = CourseConditions(shape=shape)
     for seed in range(20000, 20012):
