@@ -70,7 +70,7 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
         </>
       )}
       <div>反応の速さ: {REACTION[r.reaction ?? 'none']}</div>
-      <div>操作: {r.action_mode === 'discrete' ? '選択式（実機相当の11種類）' : '連続値'}</div>
+      <div>操作: {r.action_mode === 'discrete' ? '選択式（実機相当の13種類）' : '連続値'}</div>
       {r.note && <div>{r.note}</div>}
       <div>登録日時: {formatJst(r.created)}</div>
       {r.kind === 'ppo' ? (

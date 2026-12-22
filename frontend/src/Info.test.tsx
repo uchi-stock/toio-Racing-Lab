@@ -26,7 +26,7 @@ describe('InfoScreen', () => {
     const text = document.querySelector('#info')?.textContent ?? ''
     expect(text).toContain('登録日時: 2026-12-22 10:35:50 (JST)')
     expect(text).toContain('人間並み（判断0.25秒・遅れ0.3秒）')
-    expect(text).toContain('選択式（実機相当の11種類）')
+    expect(text).toContain('選択式（実機相当の13種類）')
     expect(text).toContain('学習: 200,000 ステップ、30 秒、シード 7')
     expect(text).toContain('speed 0.3') // 指定した重み
     expect(text).toContain('progress 1') // 指定が無い重みは、既定値
