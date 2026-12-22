@@ -1,9 +1,12 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: toio AI Racing Lab - アプリから呼ぶAPI（Lambda + HTTP API。ログイン #55・API #141）
+Description: toio AI Racing Lab - アプリから呼ぶAPI（Lambdaの関数URL。ログイン #55・API #141）
 
 # 注意: このファイルは公開リポジトリに置く。アカウントIDなどは書かず、疑似パラメータで参照する。
-# 使っていない間は、費用がほぼ発生しない（Lambda・HTTP APIは、呼ばれた分だけ）。
-# セッションの署名鍵は、Secrets Managerが、ランダムに作る（利用者も、リポジトリも、値を知らない）。
+# 使っていない間は、費用がほぼ発生しない（Lambdaは、呼ばれた分だけ。関数URLに、追加の費用は無い）。
+#
+# 構成の理由: デプロイ用のAWSユーザーには、API GatewayとSecrets Managerの権限が無い。
+# 権限のある範囲で作るため、入口は「Lambdaの関数URL」、署名鍵は「専用のDynamoDBテーブル」にした。
+# （API Gateway・Secrets Managerが使えるようになれば、載せ替えられる）
 
 Parameters:
   Prefix:
@@ -28,14 +31,20 @@ Parameters:
     Default: 14
 
 Resources:
-  SessionSecret:
-    Type: AWS::SecretsManager::Secret
+  # セッションの署名鍵を入れる、専用の小さなテーブル。鍵は、Lambdaが初回にランダムに作る（値は、誰も知らない）。
+  # 名前は付けない（スタックを作り直しても、名前が重ならない）。消さない（鍵が変わると、全員がログアウトになる）
+  SecretTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
-      Name: !Sub "${Prefix}-session-secret"
-      Description: ログインのセッショントークンの署名鍵（ランダム。値は、誰も見ない）
-      GenerateSecretString:
-        PasswordLength: 64
-        ExcludePunctuation: true
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -57,13 +66,15 @@ Resources:
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
       Policies:
-        - PolicyName: read-session-secret
+        - PolicyName: session-secret-table
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
               - Effect: Allow
-                Action: secretsmanager:GetSecretValue
-                Resource: !Ref SessionSecret
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                Resource: !GetAtt SecretTable.Arn
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -81,57 +92,39 @@ Resources:
       Environment:
         Variables:
           GOOGLE_CLIENT_ID: !Ref GoogleClientId
-          SESSION_SECRET_ARN: !Ref SessionSecret
+          SESSION_SECRET_TABLE: !Ref SecretTable
 
-  HttpApi:
-    Type: AWS::ApiGatewayV2::Api
+  # 公開のURL。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）。CORSは、画面のURLとローカル開発だけ
+  ApiUrl:
+    Type: AWS::Lambda::Url
     Properties:
-      Name: !Sub "${Prefix}-api"
-      ProtocolType: HTTP
-      CorsConfiguration:
+      TargetFunctionArn: !GetAtt ApiFunction.Arn
+      AuthType: NONE
+      Cors:
         AllowOrigins:
           - !Ref AllowedOrigin
           - http://localhost:5173
-        AllowMethods: [GET, POST, OPTIONS]
+        AllowMethods: [GET, POST]
         AllowHeaders: [authorization, content-type]
         MaxAge: 3600
 
-  ApiIntegration:
-    Type: AWS::ApiGatewayV2::Integration
+  UrlPermission:
+    Type: AWS::Lambda::Permission
     Properties:
-      ApiId: !Ref HttpApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !GetAtt ApiFunction.Arn
-      PayloadFormatVersion: "2.0"
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
 
-  DefaultRoute:
-    Type: AWS::ApiGatewayV2::Route
-    Properties:
-      ApiId: !Ref HttpApi
-      RouteKey: $default
-      Target: !Sub "integrations/${ApiIntegration}"
-
-  DefaultStage:
-    Type: AWS::ApiGatewayV2::Stage
-    Properties:
-      ApiId: !Ref HttpApi
-      StageName: $default
-      AutoDeploy: true
-      # 呼び出しの回数に、上限を付ける（費用・悪用の防止。学習の依頼の上限は、別に、サーバー側で数える）
-      DefaultRouteSettings:
-        ThrottlingBurstLimit: 20
-        ThrottlingRateLimit: 10
-
-  InvokePermission:
+  # 関数URL経由の呼び出しだけを許す（Lambdaを直接呼ぶことは、許さない）
+  UrlInvokePermission:
     Type: AWS::Lambda::Permission
     Properties:
       FunctionName: !Ref ApiFunction
       Action: lambda:InvokeFunction
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*"
+      Principal: "*"
+      InvokedViaFunctionUrl: true
 
 Outputs:
   ApiUrl:
-    Value: !GetAtt HttpApi.ApiEndpoint
-  SessionSecretArn:
-    Value: !Ref SessionSecret
+    Value: !GetAtt ApiUrl.FunctionUrl

@@ -109,17 +109,16 @@ def test_handler_accepts_lowercase_authorization_header():
     assert handle(event, CONFIG)["statusCode"] == 200
 
 
-def test_config_reads_the_session_secret_from_secrets_manager_when_arn_is_given():
+def test_config_reads_the_session_secret_from_the_table_when_given():
     calls = []
 
-    def fake_fetch(arn):
-        calls.append(arn)
-        return "secret-from-manager"
+    def fake_fetch(table):
+        calls.append(table)
+        return "secret-from-table"
 
-    env = {"SESSION_SECRET_ARN": "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:x", "SESSION_SECRET": "ignored",
-           "GOOGLE_CLIENT_ID": "client-id"}
+    env = {"SESSION_SECRET_TABLE": "my-table", "SESSION_SECRET": "ignored", "GOOGLE_CLIENT_ID": "client-id"}
     config = config_from_env(env, fetch_secret=fake_fetch)
-    assert config.session_secret == "secret-from-manager" and calls == [env["SESSION_SECRET_ARN"]]  # ARNがあれば、ARNを使う
+    assert config.session_secret == "secret-from-table" and calls == ["my-table"]  # テーブルがあれば、テーブルを使う
 
 
 def test_config_falls_back_to_the_plain_secret_for_local_use():

@@ -39,10 +39,11 @@
 
 ## AWSでの構成（`infra/api.yml`）
 
-- Lambda（Python 3.12）+ HTTP API。呼ばれた分だけ費用がかかる（使っていない間は、ほぼ0）
-- 署名鍵（`SESSION_SECRET`）は、Secrets Managerが**ランダムに作る**。利用者もリポジトリも、値を知らない。Lambdaの環境変数には、ARNだけを置き、起動時に1回読む。Lambdaが読める秘密は、この1つだけ
+- **Lambdaの関数URL**（Python 3.12）。呼ばれた分だけ費用がかかる（使っていない間は、ほぼ0。関数URLに、追加の費用は無い）。Lambdaを直接呼ぶことは許さず、関数URL経由だけにする
+- **デプロイ用のAWSユーザーの権限に合わせた構成**: このユーザーには、API Gateway・Secrets Manager・SSMの権限が無い（権限を確認済み。Lambda・IAM・DynamoDB・ログは、使える）。そのため、入口はAPI Gatewayではなく関数URL、署名鍵はSecrets Managerではなく専用のDynamoDBテーブルにした。権限が使えるようになれば、載せ替えられる
+- 署名鍵（`SESSION_SECRET`）は、専用の小さなテーブルに置く。**Lambdaが、初回に、ランダムな鍵を1回だけ作る**（条件つきの書き込み。同時に作られても、1つに決まる）。利用者もリポジトリも、値を知らない。環境変数には、テーブル名だけを置く。LambdaがテーブルでできるのはGetItemとPutItemだけで、ほかのテーブルは触れない。テーブルは、消さない設定（鍵が変わると、全員がログアウトになる）
 - GoogleのクライアントIDは、GitHubのSecrets（`GOOGLE_OAUTH_CLIENT_ID`）から、デプロイ時にパラメータで渡す（公開の値）。リポジトリには、書かない
-- CORSは、画面のURLとローカル開発（`localhost:5173`）だけ許す。APIには、呼び出し回数の上限を付けた（毎秒10回・瞬間20回）
+- CORSは、画面のURLとローカル開発（`localhost:5173`）だけ許す。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）
 - 配布物（`build/api.zip`）は、`scripts/build_lambda.sh` が作る。`toio_racer/api` と `google-auth` だけを入れる（純Python）。版ごとのキー（コミットのid）で、土台のS3バケットに置く
-- デプロイの最後に、動作確認をする: ログインなしの `GET /me` と、不正なトークンの `POST /auth/session` が、401で断られること
-
+- デプロイの最後に、動作確認をする: ログインなしの `GET /me` と、不正なトークンの `POST /auth/session` が、401で断られること。画面のURLからの、CORSの事前確認も表示する
+- 作成に失敗して空のまま残ったスタック（`ROLLBACK_COMPLETE`）は、次のデプロイの前に、自動で片付ける（中身は、何も無い）
