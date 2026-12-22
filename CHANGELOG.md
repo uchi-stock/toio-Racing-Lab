@@ -1,3 +1,10 @@
+# [1.1.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.0.0...v1.1.0) (2026-12-22)
+
+
+### Features
+
+* **benchmark:** アプリの計測・再生は、コースアウトでその場に1回転して再開し、制限時間を長くする ([#83](https://github.com/uchi-stock/toio-Racing-Lab/issues/83)) ([c8dd769](https://github.com/uchi-stock/toio-Racing-Lab/commit/c8dd76975b5fbd2d241482d77a7a493d217618d9)), closes [#82](https://github.com/uchi-stock/toio-Racing-Lab/issues/82) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57)
+
 # 1.0.0 (2026-12-22)
 
 
