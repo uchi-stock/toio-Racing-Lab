@@ -2,7 +2,9 @@
 
 ここは、AWSのSDKに依存しない（テストできる）。環境変数から、設定を読む:
 - ``GOOGLE_CLIENT_ID``: GoogleのクライアントID（公開の値）
-- ``SESSION_SECRET``: セッショントークンの署名鍵（秘密。Secrets Managerなどから渡す）
+- ``SESSION_SECRET_ARN``: セッショントークンの署名鍵（秘密）を入れた、Secrets ManagerのARN。起動時に1回だけ読む。
+  鍵の値を、Lambdaの環境変数（コンソールで見える場所）には、置かない
+- ``SESSION_SECRET``: 署名鍵を直接渡す（テスト・ローカル用。ARNがあれば、ARNを使う）
 """
 
 from __future__ import annotations
@@ -21,10 +23,18 @@ class Config:
     verify_google: Callable[[str], dict]
 
 
-def config_from_env(env: dict | None = None) -> Config:
+def fetch_secret_string(arn: str) -> str:
+    """Secrets Managerから、秘密の文字列を読む（boto3は、使うときだけ読み込む。Lambdaには、標準で入っている）。"""
+    import boto3  # noqa: PLC0415
+
+    return boto3.client("secretsmanager").get_secret_value(SecretId=arn)["SecretString"]
+
+
+def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] = fetch_secret_string) -> Config:
     env = os.environ if env is None else env
-    return Config(session_secret=env.get("SESSION_SECRET", ""),
-                  verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")))
+    arn = env.get("SESSION_SECRET_ARN", "")
+    secret = fetch_secret(arn) if arn else env.get("SESSION_SECRET", "")
+    return Config(session_secret=secret, verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")))
 
 
 def _response(status: int, body: dict) -> dict:
@@ -58,5 +68,11 @@ def handle(event: dict, config: Config) -> dict:
         return _response(401, {"error": str(e)})
 
 
+_CONFIG: Config | None = None
+
+
 def lambda_handler(event, context):  # noqa: ARG001
-    return handle(event, config_from_env())
+    global _CONFIG  # noqa: PLW0603  起動ごとに、1回だけ読む（Secrets Managerへの問い合わせを減らす）
+    if _CONFIG is None:
+        _CONFIG = config_from_env()
+    return handle(event, _CONFIG)

@@ -1,0 +1,137 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: toio AI Racing Lab - アプリから呼ぶAPI（Lambda + HTTP API。ログイン #55・API #141）
+
+# 注意: このファイルは公開リポジトリに置く。アカウントIDなどは書かず、疑似パラメータで参照する。
+# 使っていない間は、費用がほぼ発生しない（Lambda・HTTP APIは、呼ばれた分だけ）。
+# セッションの署名鍵は、Secrets Managerが、ランダムに作る（利用者も、リポジトリも、値を知らない）。
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: toio-lab
+    Description: 各リソース名の先頭
+  GoogleClientId:
+    Type: String
+    Description: GoogleのクライアントID（公開の値。GitHubのSecretsから渡す）
+  AllowedOrigin:
+    Type: String
+    Default: https://d30ikm157go1ne.cloudfront.net
+    Description: 画面のURL（CORSで、呼び出しを許す）
+  CodeBucket:
+    Type: String
+    Description: Lambdaの配布物を置くS3バケット（土台のスタックの ModelBucketName）
+  CodeKey:
+    Type: String
+    Description: 配布物のS3キー（版ごとに変える。変えないと、Lambdaのコードが更新されない）
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+
+Resources:
+  SessionSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub "${Prefix}-session-secret"
+      Description: ログインのセッショントークンの署名鍵（ランダム。値は、誰も見ない）
+      GenerateSecretString:
+        PasswordLength: 64
+        ExcludePunctuation: true
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Prefix}-api"
+      RetentionInDays: !Ref LogRetentionDays
+
+  ApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Prefix}-api-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-session-secret
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref SessionSecret
+
+  ApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: ApiLogGroup
+    Properties:
+      FunctionName: !Sub "${Prefix}-api"
+      Runtime: python3.12
+      Handler: toio_racer.api.handler.lambda_handler
+      Role: !GetAtt ApiRole.Arn
+      MemorySize: 256
+      Timeout: 10
+      Code:
+        S3Bucket: !Ref CodeBucket
+        S3Key: !Ref CodeKey
+      Environment:
+        Variables:
+          GOOGLE_CLIENT_ID: !Ref GoogleClientId
+          SESSION_SECRET_ARN: !Ref SessionSecret
+
+  HttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "${Prefix}-api"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+          - http://localhost:5173
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+        MaxAge: 3600
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref HttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt ApiFunction.Arn
+      PayloadFormatVersion: "2.0"
+
+  DefaultRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref HttpApi
+      RouteKey: $default
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  DefaultStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref HttpApi
+      StageName: $default
+      AutoDeploy: true
+      # 呼び出しの回数に、上限を付ける（費用・悪用の防止。学習の依頼の上限は、別に、サーバー側で数える）
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  InvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref ApiFunction
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${HttpApi}/*"
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt HttpApi.ApiEndpoint
+  SessionSecretArn:
+    Value: !Ref SessionSecret

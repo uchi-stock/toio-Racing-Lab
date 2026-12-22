@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths:
       - "infra/**"
+      - "toio_racer/api/**"
+      - "scripts/build_lambda.sh"
       - ".github/workflows/aws-deploy.yml"
   workflow_dispatch:
 
@@ -44,6 +46,61 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset
       - name: 結果（リソースの状態だけ表示する）
+        if: always()
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
+
+  api:
+    name: AWS API のデプロイ（Lambda + HTTP API）
+    needs: foundation
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: Lambdaの配布物を作り、S3へ置く（版ごとのキー）
+        run: |
+          ./scripts/build_lambda.sh
+          BUCKET=$(aws cloudformation describe-stacks --stack-name toio-lab-foundation \
+            --query "Stacks[0].Outputs[?OutputKey=='ModelBucketName'].OutputValue" --output text)
+          echo "::add-mask::$BUCKET"
+          KEY="lambda/api-${GITHUB_SHA}.zip"
+          aws s3 cp build/api.zip "s3://$BUCKET/$KEY" --only-show-errors
+          echo "BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          echo "KEY=$KEY" >> "$GITHUB_ENV"
+      - name: スタックを作成・更新する
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+        run: |
+          test -n "$GOOGLE_CLIENT_ID" || { echo "GOOGLE_OAUTH_CLIENT_ID が、Secretsにありません"; exit 1; }
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/api.yml \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "GoogleClientId=$GOOGLE_CLIENT_ID" "CodeBucket=$BUCKET" "CodeKey=$KEY"
+      - name: 動作確認（ログイン前の呼び出しが、401で断られること）
+        run: |
+          URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          echo "GET /me（ログインなし）: $(curl -s -o /dev/null -w '%{http_code}' "$URL/me")（401が正しい）"
+          echo "POST /auth/session（不正なトークン）: $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")（401が正しい）"
+          echo "GET /unknown: $(curl -s -o /dev/null -w '%{http_code}' "$URL/unknown")（404が正しい）"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/me")" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
+      - name: 結果（失敗した項目だけ表示する）
         if: always()
         run: |
           aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
