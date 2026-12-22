@@ -35,3 +35,19 @@
 - LambdaのロールがDynamoDBで使えるのは、取得・保存・検索だけ。起動できるのは、学習のタスクだけ（決まったクラスター）。S3は `results/` の読み出しだけ
 - Lambdaの配布物は、`scripts/lambda_files.txt` の部品とnumpyだけ（学習・描画の重い部品は入れない）。足りないとLambdaが起動できないので、`tests/test_lambda_package.py` が、その一覧だけで読み込めることを確かめる
 - 学習のタスクは、既定のVPCのサブネットに、公開IPつきで置く（入ってくる通信は、受けない）
+
+## 学習の実行（コンテナ。#142）
+依頼を受け付けたあと、ECS Fargate Spot のコンテナが、`python -m toio_racer.jobs worker --training-id <ID>` で動く。
+
+1. ジョブ（DynamoDB）を読む。依頼の内容は、コンテナへは渡さない（ジョブIDだけを渡す）
+2. 学習する。元のモデル（`parent_model_id`）があれば、S3の `models/<元のID>/model.zip` から続きを学習する
+3. モデルを、S3の `models/<ID>/model.zip` へ置く
+4. 固定コース（今の版）と、検証用のコースで計測する。学習の画面と、トップページの再生は、同じ計測（`measure_fixed`）を使う
+5. 走行データを、S3の `results/<ID>/laps.json` へ置く（`GET /trainings/{id}/laps` がここを読む）
+6. 成績（固定コースのタイム・検証）を、ジョブへ書いて、`COMPLETED` にする
+
+- 進み具合は、学習の分が95%まで。計測と保存が終わるまで、100%にしない
+- 制限時間（`max_seconds`）に達したときは、`BUDGET_EXCEEDED` で終わる。走行データは置かない
+- Spotの中断（SIGTERM）は、`FAILED`（「もう一度、学習を始めてください」）で終わる。自動の再実行は、まだ無い
+- 学習のイメージは、`.github/workflows/train-image.yml` が、mainへ入ったときに、ECR（`toio-lab-train:latest`）へ登録する
+- 学習の起動（`TrainingStart`）は、**初回の実際の学習を、利用者が承認するまで、オフのまま**にする（#25）

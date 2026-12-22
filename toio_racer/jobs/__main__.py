@@ -2,6 +2,7 @@
 
     python -m toio_racer.jobs estimate --mode standard --action-mode discrete
     python -m toio_racer.jobs run --request request.json --store-dir jobs --out-dir models
+    python -m toio_racer.jobs worker --training-id <ID>   # クラウド（ECS Fargate）の入口。環境変数 JOB_TABLE・MODEL_BUCKET
 
 ``run`` は、依頼（JSON）を受け付けて、予算を確認し、学習する。学習は1日の上限（#27）の対象。
 """
@@ -32,7 +33,15 @@ def main(argv=None) -> int:
     r.add_argument("--store-dir", default="jobs")
     r.add_argument("--out-dir", default="models")
     r.add_argument("--budget", type=float, default=cost.DEFAULT_BUDGET)
+    w = sub.add_parser("worker", help="クラウドの学習ジョブを、1つ実行する（保存先は、環境変数 JOB_TABLE・MODEL_BUCKET）")
+    w.add_argument("--training-id", required=True)
+    w.add_argument("--work-dir", default="/tmp/work")
     args = p.parse_args(argv)
+
+    if args.cmd == "worker":
+        from .worker import main_worker
+
+        return main_worker(args.training_id, args.work_dir)
 
     if args.cmd == "estimate":
         tc = {"mode": args.mode} if args.mode else {}

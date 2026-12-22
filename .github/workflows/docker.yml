@@ -26,6 +26,10 @@ jobs:
         run: docker build -t toio-racer-train .
       - name: 概算の表示（学習は実行しない）
         run: docker run --rm toio-racer-train estimate --mode standard
+      - name: クラウドの入口（worker）が読み込めること
+        run: |
+          docker run --rm toio-racer-train worker --help
+          docker run --rm --entrypoint python toio-racer-train -c "import boto3; import toio_racer.jobs.worker"
       - name: CPU版のPyTorchで、フラグを読めること
         run: |
           docker run --rm --entrypoint python toio-racer-train -c "import torch; assert not torch.cuda.is_available(); print('torch', torch.__version__)"
