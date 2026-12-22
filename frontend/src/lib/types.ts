@@ -26,6 +26,14 @@ export interface Run {
   reward_config?: Record<string, number>
   model?: string
   note?: string
+  course_conditions?: string | { shape?: string; width?: number[]; fit_a4?: boolean }
+  // 学習に使っていないシードのコースでの検証（#123）。wide=広いランダムな道、same=学習と同じ条件（学習の条件が分かるときだけ）
+  validation?: { episodes: number; wide: Validation; same?: Validation }
+}
+
+export interface Validation {
+  completion_rate: number
+  mean_lap_time: number | null
 }
 
 export interface Benchmark {

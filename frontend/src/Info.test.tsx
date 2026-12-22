@@ -1,6 +1,6 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import InfoScreen from './Info'
+import InfoScreen, { validationText } from './Info'
 import type { Run } from './lib/types'
 
 const course = (id: string, label: string) => ({ id, label, width: 20, length: 300, min_radius_ratio: 1.2, note: `${label}の説明`, centerline: [[0, 0], [100, 0], [100, 40]] })
@@ -71,5 +71,22 @@ describe('InfoScreen', () => {
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
     render(<InfoScreen />)
     await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウト: その場でスピンし、道路中央へ移動して再開'))
+  })
+
+  it('検証の成績が、広い道と、学習と同じ条件の2つ出る（#123）', async () => {
+    const run = { ...pp, validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9.58 }, same: { completion_rate: 0.95, mean_lap_time: 7.03 } } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('index_') ? { runs: [run] } : { courses: [course('oval', 'オーバルなど')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('広いランダムな道 20本）: 完走 100%・平均 9.58秒'))
+    expect(document.querySelector('#info')?.textContent).toContain('学習と同じ条件の、別のコース 20本）: 完走 95%・平均 7.03秒')
+  })
+
+  it('完走できなかった検証は、タイムを出さない。同じ条件が無ければ、1つだけ出る', () => {
+    expect(validationText({ completion_rate: 0, mean_lap_time: null })).toBe('完走 0%')
+    expect(validationText({ completion_rate: 0.5, mean_lap_time: 12.345 })).toBe('完走 50%・平均 12.35秒')
   })
 })

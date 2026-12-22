@@ -57,9 +57,9 @@ def model_factory(model, deterministic: bool = True) -> PolicyFactory:
 
 def evaluate(
     policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None, action_mode="continuous",
-    reaction="none", offtrack_mode="respawn", time_limit_ratio=None,
+    reaction="none", offtrack_mode="respawn", time_limit_ratio=None, conditions=None,
 ) -> dict:
-    """各シードのコースを、固定スタート位置から1周走らせて集計する。"""
+    """各シードのコースを、固定スタート位置から1周走らせて集計する。``conditions`` で、コースの条件を指定できる（既定は広い道）。"""
     done_ok, lap_times, lat, speeds, deltas, off = [], [], [], [], [], 0
     for sd in seeds:
         env = RacingEnv(
@@ -70,6 +70,7 @@ def evaluate(
             action_mode=action_mode,
             reaction=reaction,
             offtrack_mode=offtrack_mode,
+            conditions=conditions,
             **({} if time_limit_ratio is None else {"time_limit_ratio": time_limit_ratio}),
         )
         obs, _ = env.reset(seed=sd)

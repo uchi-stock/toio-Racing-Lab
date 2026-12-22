@@ -186,7 +186,7 @@ def train(
     if publish:
         from .results import _today, save_run
 
-        keep = ("timesteps", "train_seconds", "seed", "n_envs", "hyperparameters", "reward_config", "resume_from")
+        keep = ("timesteps", "train_seconds", "seed", "n_envs", "hyperparameters", "reward_config", "resume_from", "course_conditions")
         save_run(
             f"{_today()}-{name}",
             name,
