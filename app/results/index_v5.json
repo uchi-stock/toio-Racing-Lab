@@ -976,6 +976,85 @@
     }
    },
    "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（制限時間は、以前の2.25倍の長さ＝#129）。固定コースの富士は16.82秒（前回18.98秒）で完走し、富士風の別コース20本の完走は、5%から15%に上がりました。基準（100%）には、まだ大きく及びません。教習所は、まだ完走できません。1回の学習結果で、再現は確認していません（#57・#123）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-fujilike3-200k",
+   "name": "PPO（選択式13種類・富士風コースで学習・さらに20万・累計60万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T07:42:51+00:00",
+   "model": "results/20261222-ppo-discrete13-fujilike3-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 3,
+    "total_time": 23.81,
+    "lap_times": {
+     "oval": 4.88,
+     "fuji": 18.93,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 247.5,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-fujilike2-200k/model.zip",
+   "course_conditions": {
+    "width": [
+     12.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "fuji_like",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 10.2
+    },
+    "same": {
+     "completion_rate": 0.2,
+     "mean_lap_time": 18.7
+    }
+   },
+   "archived": true,
+   "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（3回目、累計60万）。富士風の別コース20本の完走は、15%から20%に上がりました。一方、固定コースの富士は18.93秒（前回16.82秒）と少し遅くなり、オーバルも4.88秒（前回4.78秒）でした。基準（100%）には、まだ大きく及びません。固定コースの成績（完走数・合計タイム）では前回のモデルのほうが良いため、プレビューのメインには、前回のモデルを残しています（#57・#123）。"
   }
  ]
 }
