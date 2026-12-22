@@ -159,7 +159,7 @@ def test_training_and_evaluation_default_to_respawn():
 def test_standing_still_costs_reward_through_the_time_cost():
     """その場で回り続けても、時間がかかるぶん損をする（#93）。動かない方策が得にならない。"""
     def idle_reward(time_cost: float) -> float:
-        env = RacingEnv(seeds=[3], randomize_start=False, action_mode="discrete", reward_config=RewardConfig(time_cost=time_cost))
+        env = RacingEnv(seeds=[3], randomize_start=False, action_mode="discrete", reward_config=RewardConfig(time_cost=time_cost, idle_turn=0.0))  # 旋回の減点（#108）は、別のテストで見る
         env.reset(seed=0)
         total = 0.0
         for k in range(10):
