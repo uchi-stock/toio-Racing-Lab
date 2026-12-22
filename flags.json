@@ -4,5 +4,5 @@
     "discrete_actions": true,
     "publish_results": true
   },
-  "daily_training_limit": 20
+  "daily_training_limit": 50
 }

@@ -214,7 +214,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
   - `training`（学習の実行）、`discrete_actions`（選択式の操作）、`publish_results`（結果の公開）
   - 環境変数 `TOIO_FLAG_<名前>=on/off` で上書きできる
 - `training` は、pytestとCI上では強制的に無効になる。動かすときは `TOIO_FLAG_TRAINING=on` を明示する
-- 学習の開始時に、1日の回数（既定20回。#91で5回から変更。日本時間0時で区切る）を数える。上限を超えると拒否する
+- 学習の開始時に、1日の回数（既定50回。#91で5回から20回に、#119で50回に変更。日本時間0時で区切る）を数える。上限を超えると拒否する
   - 回数は `~/.toio_racer/usage.json` に保存する（`TOIO_USAGE_FILE` で変更可）
   - `python -m toio_racer.guard` で、今日の残り回数を確認できる
   - クラウドでは、DynamoDBのカウンターに置き換える（#4）
