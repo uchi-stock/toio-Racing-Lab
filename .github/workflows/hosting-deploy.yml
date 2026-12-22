@@ -1,16 +1,17 @@
 name: Hosting deploy
 
 # 画面を、S3 + CloudFront へ配信する（#50）。frontend/ をビルドし、その出力（frontend/dist）を送る（#51）。
-# frontend/dist には、app/（結果のデータ・印刷PDF・アイコン・まだ移していない画面）も、そのまま含まれる。GitHub Pages の配信（pages.yml）は、移行が済むまで残す。
+# frontend/dist には、app/（結果のデータ・印刷PDF・アイコン・まだ移していない画面）も、そのまま含まれる。旧URL（GitHub Pages）の案内ページは、pages.yml が配信する。
 # このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクする。
 on:
-  push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - "frontend/**"
-      - "infra/hosting.yml"
-      - ".github/workflows/hosting-deploy.yml"
+  # 通常は、CD（cd.yml）が、リリースのあとに呼び出す（#53）。リリースで更新されたバージョンを含む、コミットを配信する
+  workflow_call:
+    inputs:
+      ref:
+        description: "配信するコミット（空なら、呼び出し元のコミット）"
+        type: string
+        default: ""
+  # 手動で、最新のmainを配信し直す
   workflow_dispatch:
 
 permissions:
@@ -32,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
