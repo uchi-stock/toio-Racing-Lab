@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.5.0...v1.6.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** 手動運転をReactの画面に移す ([#105](https://github.com/uchi-stock/toio-Racing-Lab/issues/105)) ([7ab2410](https://github.com/uchi-stock/toio-Racing-Lab/commit/7ab2410d09336484e3c013ecc1e26e24e2103f09)), closes [#51](https://github.com/uchi-stock/toio-Racing-Lab/issues/51)
+
 # [1.5.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.4.0...v1.5.0) (2026-12-22)
 
 
