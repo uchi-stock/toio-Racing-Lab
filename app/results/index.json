@@ -160,6 +160,48 @@
     "finish_bonus": 100.0
    },
    "resume_from": null
+  },
+  {
+   "id": "20261222-ppo-human-400k",
+   "name": "ppo-human-400k",
+   "kind": "ppo",
+   "action_mode": "continuous",
+   "reaction": "human",
+   "created": "2026-12-22T00:02:50+00:00",
+   "model": "results/20261222-ppo-human-400k/model.zip",
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 155.5,
+    "lap_times": {
+     "easy-1": 34.9,
+     "easy-2": 32.9,
+     "standard-1": 21.5,
+     "standard-2": 40.4,
+     "hard-1": 25.8
+    }
+   },
+   "timesteps": 400000,
+   "train_seconds": 195.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models/ppo-human-200k/model.zip"
   }
  ]
 }

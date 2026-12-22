@@ -10,9 +10,9 @@ from ..simulator.track import Track
 from .evaluate import PolicyFactory
 
 
-def run_lap(policy_factory: PolicyFactory, track: Track, action_mode: str = "continuous") -> dict:
+def run_lap(policy_factory: PolicyFactory, track: Track, action_mode: str = "continuous", reaction: str = "none") -> dict:
     """固定スタートで1周走らせる。完走しなくても、そこまでの軌跡を返す。"""
-    env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode)
+    env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode, reaction=reaction)
     obs, _ = env.reset(seed=0)
     act = policy_factory(env)
     term = trunc = False

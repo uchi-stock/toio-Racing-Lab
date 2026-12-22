@@ -48,7 +48,8 @@ def model_factory(model, deterministic: bool = True) -> PolicyFactory:
 
 
 def evaluate(
-    policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None, action_mode="continuous"
+    policy_factory: PolicyFactory, seeds, *, reward_config=None, vehicle_params=None, action_mode="continuous",
+    reaction="none",
 ) -> dict:
     """各シードのコースを、固定スタート位置から1周走らせて集計する。"""
     done_ok, lap_times, lat, speeds, deltas, off = [], [], [], [], [], 0
@@ -59,6 +60,7 @@ def evaluate(
             reward_config=reward_config,
             vehicle_params=vehicle_params,
             action_mode=action_mode,
+            reaction=reaction,
         )
         obs, _ = env.reset(seed=sd)
         act = policy_factory(env)
@@ -91,13 +93,14 @@ def main(argv=None):
     p.add_argument("--n", type=int, default=50, help="評価するコース数")
     p.add_argument("--model", help="学習済みモデル(zip)。省略時はPure Pursuitのみ")
     p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
+    p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     args = p.parse_args(argv)
     seeds = list(SPLITS[args.split])[: args.n]
-    result = {"pure_pursuit": evaluate(pure_pursuit_factory, seeds, action_mode=args.action_mode)}
+    result = {"pure_pursuit": evaluate(pure_pursuit_factory, seeds, action_mode=args.action_mode, reaction=args.reaction)}
     if args.model:
         from stable_baselines3 import PPO
 
-        result["ppo"] = evaluate(model_factory(PPO.load(args.model, device="cpu")), seeds, action_mode=args.action_mode)
+        result["ppo"] = evaluate(model_factory(PPO.load(args.model, device="cpu")), seeds, action_mode=args.action_mode, reaction=args.reaction)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

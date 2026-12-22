@@ -44,6 +44,7 @@ def train(
     resume_from: str | None = None,
     publish: bool = False,
     action_mode: str = "continuous",
+    reaction: str = "none",
 ) -> dict:
     # 学習を始める前に、フラグと1日の上限を確認する（無効・上限超過なら、ここで止まる）
     remaining = guard.authorize_training()
@@ -56,10 +57,10 @@ def train(
     os.makedirs(path, exist_ok=True)
 
     env = make_vec_env(
-        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode}
+        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction}
     )
     eval_env = Monitor(
-        RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode)
+        RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction)
     )
     callback = EvalCallback(
         eval_env,
@@ -97,6 +98,7 @@ def train(
         "steps_per_second": round(timesteps / train_seconds, 1),
         "seed": seed,
         "action_mode": action_mode,
+        "reaction": reaction,
         "n_envs": n_envs,
         "hyperparameters": {
             "learning_rate": learning_rate,
@@ -108,9 +110,9 @@ def train(
         "reward_config": reward_config.to_dict(),
         "resume_from": resume_from,
         "validation": {
-            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode),
+            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction),
             "pure_pursuit": evaluate(
-                pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode
+                pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction
             ),
         },
     }
@@ -128,6 +130,7 @@ def train(
             model_path=os.path.join(path, "model.zip"),
             meta={k: meta[k] for k in keep},
             action_mode=action_mode,
+            reaction=reaction,
         )
     return meta
 
@@ -148,6 +151,8 @@ def main(argv=None):
                    help="報酬の重みを変える。例: --reward speed=0.5（複数指定可）")
     p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous",
                    help="continuous=連続値 / discrete=実機に合わせた選択式の操作")
+    p.add_argument("--reaction", choices=["none", "fast", "human"], default="none",
+                   help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
     p.add_argument("--resume-from", help="継続学習する既存モデル(zip)")
     p.add_argument("--publish", action="store_true", help="固定コースで計測し、結果をapp/results/に保存する")
     args = p.parse_args(argv)
