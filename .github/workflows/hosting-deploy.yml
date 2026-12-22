@@ -77,7 +77,7 @@ jobs:
         run: |
           # 反映には少し時間がかかる。最大2分、待ちながら確かめる
           check() {
-            for p in "" results.html play.html results/benchmark_v4.json results/index_v4.json print/fuji-a4.pdf print/fuji-a3-mat.pdf manifest.webmanifest sw.js; do
+            for p in "" results.html play.html results/benchmark_v5.json results/index_v5.json print/v5/fuji-a4.pdf print/v5/fuji-a3-mat.pdf manifest.webmanifest sw.js; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/$p")
               echo "$code /$p"
               [ "$code" = "200" ] || return 1

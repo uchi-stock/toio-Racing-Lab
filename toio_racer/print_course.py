@@ -56,9 +56,15 @@ def course_extent(track: Track, mm_per_unit: float = MM_PER_UNIT) -> tuple[np.nd
 
 
 def road_warning(road_mm: float) -> str | None:
-    """道幅が toio 本体より狭いときの警告文（走れる幅なら ``None``）。"""
+    """道幅が toio 本体より狭いときの注意書き（広ければ ``None``）。
+
+    v5の富士・教習所は、A4に収めるため、わざと本体より狭い。位置情報は車の中心で見るので、走れる。
+    """
     if road_mm and road_mm < TOIO_WIDTH_MM:
-        return f"WARNING: road ({road_mm:.0f} mm) is narrower than toio ({TOIO_WIDTH_MM:.0f} mm)."
+        return (
+            f"Note: road ({road_mm:.0f} mm) is narrower than toio ({TOIO_WIDTH_MM:.0f} mm). "
+            "Position is tracked by the center of the toio."
+        )
     return None
 
 
@@ -196,9 +202,14 @@ def _draw_course(c, track: Track, center, left, right, style: str, s: float) -> 
     c.setLineJoin(1)
     c.setLineCap(0)
     if style == "paper":
-        c.setStrokeGray(0.82)
+        c.setStrokeGray(0.75)  # サーキットのグレー（#bfc1c1）
         c.setLineWidth(track.width * s)
         c.drawPath(_poly(c, center, track.closed), stroke=1, fill=0)
+        c.setStrokeGray(1.0)  # 白い破線の中央線
+        c.setLineWidth(max(0.6, 0.45 * s))
+        c.setDash(3.2 * s * 1.4, 3.2 * s * 1.8)
+        c.drawPath(_poly(c, center, track.closed), stroke=1, fill=0)
+        c.setDash()
     else:  # フィルム: 路面は塗らず、縁を細い黒線で描く（公式マットに重ねる）
         c.setStrokeGray(0.0)
         c.setLineWidth(0.7)
@@ -253,8 +264,8 @@ def _draw_page_furniture(c, title: str, style: str, road_mm: float) -> None:
     )
     warning = road_warning(road_mm)
     if warning:
-        c.setFillColorRGB(0.8, 0.0, 0.0)
-        c.setFont("Helvetica-Bold", 8)
+        c.setFillGray(0.35)
+        c.setFont("Helvetica", 7)
         c.drawString((m + 8) * mm, (m + area_h + 3.5) * mm, warning)
     # 縮尺の確認用の物差し（100mm）。印刷が縮小されていないか確かめる
     x0, y0 = m + area_w - 100, m - 7
@@ -268,11 +279,14 @@ def _draw_page_furniture(c, title: str, style: str, road_mm: float) -> None:
     c.drawString((x0 + 30) * mm, (y0 - 3.2) * mm, "100 mm")
 
 
-def build_all(out_dir: Path = PRINT_DIR) -> list[dict]:
-    """固定コース（現在の版）を、``out_dir`` に出力する。1コースあたり、A4（紙・フィルム）とA3マットの3ファイル。"""
+def build_all(out_dir: Path | None = None) -> list[dict]:
+    """固定コース（現在の版）を、``out_dir`` に出力する。1コースあたり、A4（紙・フィルム）とA3マットの3ファイル。
+
+    ``out_dir`` を省略すると、``app/print/<版>/``（例: ``app/print/v5/``）。v4以前は、``app/print/`` の直下に残る。
+    """
     from . import benchmark
 
-    out_dir = Path(out_dir)
+    out_dir = Path(out_dir) if out_dir is not None else PRINT_DIR / benchmark.VERSION
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     for course in benchmark.load():

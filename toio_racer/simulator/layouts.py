@@ -15,6 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from ..mat import MAT_CENTER
+from . import svg_layouts
 from .track import Track
 
 ROAD_WIDTH = 26.0  # 約36mm。toio本体（31.8mm）の約1.13倍。これより狭いと、toioが通れない
@@ -164,11 +165,23 @@ def _driving_school() -> np.ndarray:
 LAYOUTS = {"oval": _oval, "fuji": _fuji, "driving_school": _driving_school}
 
 
+def layout_names() -> list[str]:
+    return list(LAYOUTS) + list(svg_layouts.SVG_LAYOUTS)
+
+
+def layout_width(name: str) -> float:
+    """形ごとの道幅。SVGから作った形は、それぞれ決めた値。"""
+    if name in svg_layouts.SVG_LAYOUTS:
+        return svg_layouts.SVG_LAYOUTS[name][1]
+    return ROAD_WIDTH
+
+
 def layout_points(name: str) -> np.ndarray:
-    """形の中心線を、マットの中心に置いて返す（まだ大きさは調整しない）。"""
-    pts = LAYOUTS[name]()
+    """形の中心線を、マットの中心に置いて返す。"""
+    pts = svg_layouts.build(name)[0] if name in svg_layouts.SVG_LAYOUTS else LAYOUTS[name]()
     return pts - (pts.max(axis=0) + pts.min(axis=0)) / 2.0 + np.array(MAT_CENTER)
 
 
-def layout_track(name: str, width: float = ROAD_WIDTH, spacing: float = 5.0) -> Track:
+def layout_track(name: str, width: float | None = None, spacing: float = 5.0) -> Track:
+    width = layout_width(name) if width is None else width
     return Track(layout_points(name), width, closed=True, spacing=spacing, track_id=name, name=name)

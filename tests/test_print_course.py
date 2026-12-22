@@ -75,10 +75,10 @@ def test_fixed_courses_are_centered_on_the_mat_center():
 
 
 def test_fixed_course_roads_are_a_little_wider_than_toio():
-    """道幅は、toio本体（31.8mm）の1.05〜1.8倍（広すぎず、走れる）。v4は、実物に近づけるため狭い（#62）。"""
+    """道幅は、toio本体（31.8mm）の0.5〜1.8倍。v5の富士・教習所は、A4に収めるため、本体より狭い（#65）。"""
     for course in benchmark.load():
         ratio = course["track"].width * mat.MM_PER_UNIT / mat.CUBE_BODY_MM
-        assert 1.05 <= ratio <= 1.8, (course["id"], ratio)
+        assert 0.5 <= ratio <= 1.8, (course["id"], ratio)
 
 
 def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
@@ -93,7 +93,7 @@ def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
     assert not list(tmp_path.glob("*1page*")) and not list(tmp_path.glob("*a4-paper*"))  # 旧い複数枚版は出さない
 
 
-def test_road_warning_only_when_narrower_than_toio():
+def test_road_note_only_when_narrower_than_toio():
     assert "narrower than toio" in pc.road_warning(20.0)
     assert pc.road_warning(45.0) is None
 
