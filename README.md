@@ -19,6 +19,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 仕様・使い方は [docs/simulator.md](docs/simulator.md)
 - AWS学習基盤（作成中）は [docs/aws-infra.md](docs/aws-infra.md)
 - toio の実寸・仕様（出典つき）は [docs/toio-specs.md](docs/toio-specs.md)
+- 画面の配信（S3 + CloudFront）は [docs/hosting.md](docs/hosting.md)
 
 ```bash
 pip install -r requirements.txt

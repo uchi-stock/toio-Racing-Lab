@@ -1,0 +1,78 @@
+name: Hosting deploy
+
+# 画面（app/）を、S3 + CloudFront へ配信する（#50）。GitHub Pages の配信（pages.yml）は、移行が済むまで残す。
+# このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクする。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "infra/hosting.yml"
+      - ".github/workflows/hosting-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosting-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 配信 S3 + CloudFront
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-hosting
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: テンプレートを検証する
+        run: |
+          aws cloudformation validate-template --template-body file://infra/hosting.yml > /dev/null
+          echo "テンプレート: OK"
+      - name: スタックを作成・更新する
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/hosting.yml \
+            --no-fail-on-empty-changeset
+      - name: 出力を読む
+        id: out
+        run: |
+          q() { aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "bucket=$(q BucketName)" >> "$GITHUB_OUTPUT"
+          echo "dist=$(q DistributionId)" >> "$GITHUB_OUTPUT"
+          echo "domain=$(q DomainName)" >> "$GITHUB_OUTPUT"
+      - name: 画面をS3へ送る
+        env:
+          BUCKET: ${{ steps.out.outputs.bucket }}
+        run: |
+          aws s3 sync app "s3://$BUCKET" --delete --only-show-errors
+          aws s3 cp app/manifest.webmanifest "s3://$BUCKET/manifest.webmanifest" \
+            --content-type application/manifest+json --only-show-errors
+      - name: キャッシュを無効化する
+        env:
+          DIST: ${{ steps.out.outputs.dist }}
+        run: |
+          aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" --query 'Invalidation.Status' --output text
+      - name: 公開URL
+        env:
+          DOMAIN: ${{ steps.out.outputs.domain }}
+        run: |
+          echo "公開URL: https://$DOMAIN/"
+          echo "### 公開URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://$DOMAIN/" >> "$GITHUB_STEP_SUMMARY"
+      - name: 結果（失敗したリソースだけ表示する）
+        if: failure()
+        run: |
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
