@@ -8,6 +8,7 @@ from toio_racer.jobs import cost
 from toio_racer.jobs.__main__ import main as cli_main
 from toio_racer.jobs.model import TERMINAL, TRANSITIONS, InvalidTransition, JobStatus, TrainingJob
 from toio_racer.jobs.runner import (
+    FAILURE_MESSAGE,
     JobRequestError,
     SpotInterrupted,
     cancel_job,
@@ -181,7 +182,8 @@ def test_failure_is_recorded(store):
         raise RuntimeError("メモリ不足")
 
     job = run_job(store, "job1", boom)
-    assert job.status == S.FAILED and "メモリ不足" in job.error
+    assert job.status == S.FAILED and job.error == FAILURE_MESSAGE
+    assert "メモリ不足" not in job.error  # 例外の文面（内部の情報を含みうる）は、利用者へ出さない（#165）
 
 
 def test_spot_interruption_requeues_then_resumes_from_checkpoint(store):

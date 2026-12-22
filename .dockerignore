@@ -1,7 +1,11 @@
 .git
 dev-standards
 node_modules
-app
+# app は、固定コースのデータ（benchmark_*.json）だけを入れる。結果・動画・印刷物は入れない（#165）
+app/*
+!app/results
+app/results/*
+!app/results/benchmark_*.json
 docs
 tests
 models
