@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from 'react'
+import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
+import { formatJst } from './lib/format'
+import { MM_PER_UNIT, buildQuery, isRealScale, parseVersion, printDir, type Version } from './lib/query'
+import type { Course, Run } from './lib/types'
+import Shell from './Shell'
+
+const REACTION: Record<string, string> = {
+  none: '制限なし',
+  fast: '速い（判断0.1秒・遅れ0.1秒）',
+  human: '人間並み（判断0.25秒・遅れ0.3秒）',
+}
+const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
+
+/** 「コースとモデルの情報」の画面。プレビューで選んでいたコース・モデルを、アドレスで引き継ぐ。 */
+export default function InfoScreen() {
+  const params = useRef(new URLSearchParams(location.search)).current
+  const version = parseVersion(params.get('v'))
+  const [catalog, setCatalog] = useState<Catalog | null>(null)
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    loadCatalog(version)
+      .then((c) => alive && setCatalog(c))
+      .catch((e) => {
+        console.error(e)
+        if (alive) setError(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [version])
+
+  const sel = catalog ? resolveSelection(params, catalog) : null
+  const course = catalog?.bench.find((c) => c.id === sel?.courseId)
+  const run = catalog?.runs.find((r) => r.id === sel?.runId)
+  const back = sel ? `./?${buildQuery(version, sel.courseId, sel.runId)}` : './'
+
+  return (
+    <Shell>
+      <div className="sub">
+        <a id="back" href={back}>← プレビューへ戻る</a>
+      </div>
+      <h2 style={{ marginTop: 6 }}>コースとモデルの情報</h2>
+      <div className="info" id="info">
+        {error ? '読み込めませんでした。' : course && run ? <Details course={course} run={run} version={version} /> : '読み込み中…'}
+      </div>
+    </Shell>
+  )
+}
+
+export function Details({ course: c, run: r, version }: { course: Course; run: Run; version: Version }) {
+  const dir = printDir(version)
+  const rw = r.reward_config ?? {}
+  const mm = (u: number) => (isRealScale(version) ? `（約${Math.round(u * MM_PER_UNIT)}mm）` : '')
+  return (
+    <>
+      <div>{`コース: ${c.label}（幅 ${c.width}${mm(c.width)}、全長 ${c.length}${mm(c.length)}、難しさの指標 ${c.min_radius_ratio}）`}</div>
+      {c.note && <div>{c.note}</div>}
+      {isRealScale(version) && (
+        <>
+          <div>
+            自宅のプリンター（A4横1枚・実寸。100%で印刷）: <a href={`${dir}${c.id}-a4.pdf`}>紙用</a> / <a href={`${dir}${c.id}-a4-film.pdf`}>透明フィルム用</a>
+          </div>
+          <div>
+            印刷サービスへの入稿用（A3横1枚・公式プレイマットの座標どおり）: <a href={`${dir}${c.id}-a3-mat.pdf`}>A3マット用PDF</a>
+          </div>
+          <div>どちらも、位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</div>
+        </>
+      )}
+      <div>反応の速さ: {REACTION[r.reaction ?? 'none']}</div>
+      <div>操作: {r.action_mode === 'discrete' ? '選択式（実機相当の11種類）' : '連続値'}</div>
+      {r.note && <div>{r.note}</div>}
+      <div>登録日時: {formatJst(r.created)}</div>
+      {r.kind === 'ppo' ? (
+        <>
+          <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
+          <div>報酬の重み: {Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</div>
+          {r.model && <div><a href={r.model}>モデルファイル（zip）</a></div>}
+        </>
+      ) : (
+        <div>学習なしの従来制御。AIの比較基準です。</div>
+      )}
+    </>
+  )
+}

@@ -69,15 +69,14 @@ describe('Preview', () => {
     await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=ppo-b'))
   })
 
-  it('実寸の版には、印刷リンクが出る。旧版（v2）には出ない', async () => {
+  it('コースとモデルの情報は、別画面へのリンクにする。選択を引き継ぐ。バージョンと更新日時（日本時間）を出す', async () => {
     history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
-    const first = render(<Preview />)
-    await waitFor(() => expect(document.querySelector('#info a[href="print/v5/fuji-a4.pdf"]')).not.toBeNull())
-    first.unmount()
-    history.replaceState(null, '', '/?v=v2&course=fuji&model=pure-pursuit')
     render(<Preview />)
-    await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
-    expect(document.querySelector('#info a[href*="-a4.pdf"]')).toBeNull()
+    await waitFor(() => expect(document.querySelector('#courses button.on')?.getAttribute('data-id')).toBe('fuji'))
+    expect(document.querySelector('#info')).toBeNull() // 情報は、プレビューの下に出さない
+    await waitFor(() => expect(document.querySelector('#info-link')?.getAttribute('href')).toBe('info.html?v=v5&course=fuji&model=pure-pursuit'))
+    const version = document.querySelector('#version')?.textContent ?? ''
+    expect(version).toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
   })
 
   it('再生ボタンで、一時停止と再開ができる', async () => {

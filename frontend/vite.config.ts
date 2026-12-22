@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
@@ -8,12 +10,23 @@ import react from '@vitejs/plugin-react'
 // dev-standards の共通設定（shared/ui/createViteConfig.js）と同じ内容を、ここに書いている。
 // 共通CIのテストと、配信workflowは、submodule（dev-standards）を取得しないため、そこを読むと設定を読み込めない（#72）。
 // 共通設定が変わったら、見直す。
+// バージョンは、semantic-release が更新するルートの package.json から読む（#53）。更新日時は、ビルドした時刻
+const rootPackage = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version?: string }
+
 export default defineConfig({
   plugins: [react()],
   base: '/',
   publicDir: '../app',
   resolve: { preserveSymlinks: true },
-  build: { sourcemap: true },
+  define: {
+    __APP_VERSION__: JSON.stringify(rootPackage.version ?? '0.0.0'),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
+  // 画面は2つ（プレビュー・コースとモデルの情報）。画面ごとに入口のHTMLを持つ
+  build: {
+    sourcemap: true,
+    rollupOptions: { input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html') } },
+  },
   test: {
     environment: 'jsdom',
     // CIでだけ、最大2回リトライする。リトライで通ったテストは、隠さず、原因を調べる
