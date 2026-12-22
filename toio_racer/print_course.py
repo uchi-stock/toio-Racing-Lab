@@ -1,9 +1,14 @@
-"""コースを実寸のPDFに書き出す（A4）。
+"""コースを実寸のPDFに書き出す。
 
-実機のtoioを走らせるために、コースを紙に印刷する。コースがA4に収まらないときは、
-A4を何枚かに分けて出力する。印刷して、重なり部分（10mm）を合わせて貼り合わせる。
+実機のtoioを走らせるために、コースを紙に印刷する。2種類の出力がある。
 
-- 縮尺: 1ユニット = ``MM_PER_UNIT`` mm（仮置き。実機で測って決める: #7）
+- A3横の「マット」版（``render_mat_pdf``）: 公式プレイマットの座標どおりに、コースを配置する。印刷サービスへの入稿用
+  （テンプレートと同じ向き・縮尺。コースは外形から3mm以上内側に収まる）
+- A4の貼り合わせ版（``render_pdf``）: 自宅のプリンター用。コースがA4に収まらないときは、A4を何枚かに分けて出力する。
+  印刷して、重なり部分（10mm）を合わせて貼り合わせる。マット上の置き場所は、各ページの上の余白に書く。
+  ``fit_one_page`` で、A4 1枚に縮小することもできる（縮小すると、道幅が toio より狭くなることがある）
+
+- 縮尺: 1ユニット = ``mat.MM_PER_UNIT``（約1.38）mm。公式マットのテンプレートから導出した値（実機で測って確かめる: #40）
 - 紙（paper）: 路面をグレーで塗る。境界線・スタート位置と向きも描く
 - 透明フィルム（film）: 線だけ描く。公式の位置情報マットの上に重ねるためのもの
 - 文字は英数字のみ。スマホのPDFビューアーで、フォントが無くても崩れないようにする
@@ -18,14 +23,15 @@ from __future__ import annotations
 
 import argparse
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
+from . import mat
 from .simulator.track import Track
 
-MM_PER_UNIT = 1.0  # 仮置き。toio本体の幅（約32mm）と、シミュレーターの車両（車輪間距離26）から1.0とした
+MM_PER_UNIT = mat.MM_PER_UNIT  # 公式プレイマットの座標から導出した縮尺
 PAGE_MM = (210.0, 297.0)  # A4 縦
 MARGIN_MM = 10.0  # 余白（プリンターが印刷できない縁を避ける）
 OVERLAP_MM = 10.0  # 貼り合わせ用の重なり
@@ -47,6 +53,8 @@ class TilePlan:
     course_h: float
     scale: float = MM_PER_UNIT  # 1ユニットあたりのmm
     road_mm: float = 0.0  # 出力した道幅 [mm]
+    mat_left_mm: float | None = None  # マット上の、コースの枠の左端（マットの左端から）[mm]。実寸のときだけ
+    mat_top_mm: float | None = None  # 同、上端（マットの上端から）[mm]
 
     @property
     def pages(self) -> int:
@@ -88,6 +96,41 @@ def course_extent(track: Track, mm_per_unit: float = MM_PER_UNIT) -> tuple[np.nd
     w = (hi[0] - lo[0]) * mm_per_unit + 2 * PAD_MM
     h = (hi[1] - lo[1]) * mm_per_unit + 2 * PAD_MM
     return lo, float(w), float(h)
+
+
+def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "paper") -> dict:
+    """公式プレイマット（A3横）の座標どおりに、コースを配置したPDFを書き出す。印刷サービスへの入稿用。
+
+    ページの左上が、toio座標の (x=98, y=142)。ページには、コース以外（文字・目印）を入れない。
+    コースが、外形から3mm以上内側に収まらないときは ``ValueError``。
+    """
+    from reportlab.lib.units import mm
+    from reportlab.pdfgen import canvas
+
+    if style not in ("paper", "film"):
+        raise ValueError("styleは paper か film を指定してください")
+    w, h = mat.MAT_PAGE_MM
+    s = mat.MM_PER_UNIT
+    left, right = road_edges(track)
+    for p in np.vstack([left, right]):
+        if not mat.in_mat(p[0], p[1], margin=3.0 / s):
+            raise ValueError(
+                "コースが、公式プレイマットの範囲（外形の3mm内側）に収まりません。"
+                "マットに収まるコース（CourseConditions の fit_mat）を使ってください"
+            )
+
+    def to_page(p: np.ndarray) -> np.ndarray:
+        x = (p[:, 0] - mat.MAT_X[0]) * s
+        y_top = (mat.MAT_Y[1] - p[:, 1]) * s  # シミュレーターのy（上向き）→ ページの上からの距離
+        return np.column_stack([x, h - y_top])
+
+    c = canvas.Canvas(str(path), pagesize=(w * mm, h * mm))
+    c.setTitle(f"toio mat {title}")
+    c.scale(mm, mm)
+    _draw_course(c, track, to_page(np.asarray(track.points, dtype=float)), to_page(left), to_page(right), style, s)
+    c.showPage()
+    c.save()
+    return {"width_mm": w, "height_mm": h, "road_mm": track.width * s}
 
 
 def road_warning(plan: TilePlan) -> str | None:
@@ -133,6 +176,13 @@ def render_pdf(
         mm_per_unit = fit_scale(track)
     lo, cw, ch = course_extent(track, mm_per_unit)
     plan = plan_tiles(cw, ch, mm_per_unit, track.width * mm_per_unit)
+    if abs(mm_per_unit - MM_PER_UNIT) < 1e-9:  # 実寸のときは、マット上の置き場所を、ページに書く
+        hi_y = lo[1] + (ch - 2 * PAD_MM) / mm_per_unit
+        plan = replace(
+            plan,
+            mat_left_mm=(lo[0] - mat.MAT_X[0]) * MM_PER_UNIT - PAD_MM,
+            mat_top_mm=(mat.MAT_Y[1] - hi_y) * MM_PER_UNIT - PAD_MM,
+        )
     left, right = road_edges(track)
     center = np.asarray(track.points, dtype=float)
     s = mm_per_unit
@@ -233,12 +283,20 @@ def _draw_page_furniture(c, plan: TilePlan, title: str, style: str, s: float, n:
         f"{scale_text}  1 unit = {s:.2f} mm  road {plan.road_mm:.0f} mm"
     )
     c.drawString((m + 8) * mm, (m - 6) * mm, label)
+    if plan.mat_left_mm is not None:
+        c.drawString(
+            (m + 8) * mm,
+            (m + plan.area_h + 3.5) * mm,
+            f"On the official A3 mat: course box top-left = {plan.mat_left_mm:.0f} mm from the mat's left edge, "
+            f"{plan.mat_top_mm:.0f} mm from its top edge.",
+        )
     warning = road_warning(plan)
     if warning:
         c.setFillColorRGB(0.8, 0.0, 0.0)
         c.setFont("Helvetica-Bold", 8)
-        c.drawString((m + 8) * mm, (m + plan.area_h + 4) * mm, warning)  # 用紙の上の余白
+        c.drawString((m + 8) * mm, (m + plan.area_h + 7) * mm, warning)  # 用紙の上の余白
         c.setFillGray(0.2)
+        c.setFont("Helvetica", 7)
     if plan.pages > 1:
         c.drawString(
             (m + 8) * mm,
@@ -272,6 +330,12 @@ def build_all(out_dir: Path = PRINT_DIR, mm_per_unit: float = MM_PER_UNIT) -> li
         name = f"{course['id']}-a4-1page.pdf"
         plan = render_pdf(track, out_dir / name, title=course["id"], style="paper", fit_one_page=True)
         rows.append({"course": course["id"], "style": "1page", "file": name, "pages": plan.pages, "road_mm": plan.road_mm})
+        name = f"{course['id']}-a3-mat.pdf"
+        try:
+            info = render_mat_pdf(track, out_dir / name, title=course["id"])
+        except ValueError:  # マットに載らない（v1のコース）。A3版は出さない
+            continue
+        rows.append({"course": course["id"], "style": "a3-mat", "file": name, "pages": 1, "road_mm": info["road_mm"]})
     return rows
 
 
@@ -281,6 +345,7 @@ def main(argv=None) -> None:
     p.add_argument("--seed", type=int, help="このシードで生成したコースを出力する")
     p.add_argument("--style", choices=["paper", "film"], default="paper")
     p.add_argument("--fit", action="store_true", help="A4 1枚に収まるまで縮小する")
+    p.add_argument("--mat", action="store_true", help="公式プレイマット（A3横）の座標どおりに配置する（--seed と使う）")
     p.add_argument("--out", default="course.pdf")
     p.add_argument("--mm-per-unit", type=float, default=MM_PER_UNIT)
     args = p.parse_args(argv)
@@ -290,6 +355,13 @@ def main(argv=None) -> None:
     elif args.seed is not None:
         from .simulator.generator import generate_track
 
+        if args.mat:
+            from .simulator.generator import CourseConditions
+
+            track = generate_track(args.seed, conditions=CourseConditions(fit_mat=True))
+            render_mat_pdf(track, args.out, title=f"seed-{args.seed}", style=args.style)
+            print(args.out, "A3横 1枚（マット座標）")
+            return
         plan = render_pdf(
             generate_track(args.seed), args.out, title=f"seed-{args.seed}", style=args.style,
             mm_per_unit=args.mm_per_unit, fit_one_page=args.fit,

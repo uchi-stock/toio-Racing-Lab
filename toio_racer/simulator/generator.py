@@ -12,13 +12,13 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
+from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y
 from .track import Track
 
 TRAIN_SEEDS = range(0, 10_000)
 VALIDATION_SEEDS = range(10_000, 11_000)
 TEST_SEEDS = range(20_000, 21_000)
 
-MAT_CENTER = (250.0, 250.0)  # toio標準マットの中心付近
 MAX_EXTENT = 360.0  # マットに収める最大寸法
 MIN_RADIUS_RATIO = 0.8  # 中心線の最小曲率半径 / コース幅
 MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / コース幅
@@ -40,6 +40,7 @@ class CourseConditions:
     complexity: Range = (0.1, 1.0)  # 複雑さ（大きいほど曲がりくねる）
     aspect: Range = (0.7, 1.4)  # 横長さ（横 / 縦）
     shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane
+    fit_mat: bool = False  # 公式プレイマットに収める（路面を含めて、縁から余白を残す）
 
     def validate(self) -> "CourseConditions":
         """走行不能・不正な条件は、理由を付けて拒否する。"""
@@ -58,12 +59,17 @@ class CourseConditions:
                 f"コース幅（最小 {self.width[0]}）に対して、コースが小さすぎます。"
                 f"幅を狭くするか、コースの大きさ（最大 {self.size[1]}）を大きくしてください"
             )
+        if self.fit_mat and self.width[1] > (MAT_Y[1] - MAT_Y[0] - 2 * MAT_MARGIN) / 2.0:
+            raise ValueError(
+                f"コース幅（最大 {self.width[1]}）が、プレイマットに対して広すぎます"
+                f"（{(MAT_Y[1] - MAT_Y[0] - 2 * MAT_MARGIN) / 2.0:.0f}以下）"
+            )
         if self.width[1] > MAX_EXTENT / 3.0:
             raise ValueError(f"コース幅（最大 {self.width[1]}）が広すぎます（{MAX_EXTENT / 3.0:.0f}以下）")
         return self
 
     def to_dict(self) -> dict:
-        return {k: (v if isinstance(v, str) else list(v)) for k, v in asdict(self).items()}
+        return {k: (v if isinstance(v, (str, bool)) else list(v)) for k, v in asdict(self).items()}
 
     @classmethod
     def preset(cls, name: str) -> "CourseConditions":
@@ -82,12 +88,17 @@ class CourseConditions:
             if key == "shape":
                 values[key] = raw
                 continue
+            if key == "fit_mat":
+                if raw.lower() not in ("true", "false", "1", "0", "on", "off"):
+                    raise ValueError(f"fit_mat は true / false で指定してください: {item!r}")
+                values[key] = raw.lower() in ("true", "1", "on")
+                continue
             lo, sep, hi = raw.partition("-")
             try:
                 values[key] = (float(lo), float(hi if sep else lo))
             except ValueError:
                 raise ValueError(f"範囲は 最小-最大 で指定してください: {item!r}") from None
-        return cls(**{k: (v if isinstance(v, str) else tuple(v)) for k, v in values.items()}).validate()
+        return cls(**{k: (v if isinstance(v, (str, bool)) else tuple(v)) for k, v in values.items()}).validate()
 
 
 # 難易度の3段階。難しさの指標（最小の曲率半径 / 幅）の中央値は、易しい 約1.4、標準 約1.1、難しい 約0.9
@@ -97,6 +108,28 @@ PRESETS = {
     "standard": CourseConditions(width=(48.0, 62.0), size=(100.0, 140.0), complexity=(0.3, 0.6)),
     "hard": CourseConditions(width=(60.0, 70.0), size=(90.0, 120.0), complexity=(0.7, 1.0)),
 }
+
+
+def _fit_to_mat(pts: np.ndarray, width: float) -> np.ndarray | None:
+    """中心線を、路面（幅）を含めてマットの内側（縁から余白を残す）に収まるまで縮小する。収まらないときは ``None``。"""
+    avail = np.array([MAT_X[1] - MAT_X[0], MAT_Y[1] - MAT_Y[0]]) - 2 * MAT_MARGIN - width
+    if (avail <= 0).any():
+        return None
+    size = pts.max(axis=0) - pts.min(axis=0)
+    return pts * min(1.0, float((avail / size).min()))
+
+
+def _place(pts: np.ndarray, width: float, cond: "CourseConditions") -> np.ndarray | None:
+    """大きさを調整して、マットの中心に置く。"""
+    if cond.fit_mat:
+        pts = _fit_to_mat(pts, width)
+        if pts is None:
+            return None
+    else:
+        extent = float((pts.max(axis=0) - pts.min(axis=0)).max())
+        if extent > MAX_EXTENT:
+            pts = pts * (MAX_EXTENT / extent)
+    return pts + np.array(MAT_CENTER) - (pts.max(axis=0) + pts.min(axis=0)) / 2.0
 
 
 def _try_generate(rng: np.random.Generator, spacing: float, cond: CourseConditions) -> Track | None:
@@ -112,10 +145,9 @@ def _try_generate(rng: np.random.Generator, spacing: float, cond: CourseConditio
     if r.min() < 0.4:
         return None
     pts = np.stack([base * r * np.cos(theta) * aspect, base * r * np.sin(theta)], axis=1)
-    extent = float((pts.max(axis=0) - pts.min(axis=0)).max())
-    if extent > MAX_EXTENT:
-        pts *= MAX_EXTENT / extent
-    pts += np.array(MAT_CENTER) - (pts.max(axis=0) + pts.min(axis=0)) / 2.0
+    pts = _place(pts, width, cond)
+    if pts is None:
+        return None
     track = Track(pts, width, closed=True, spacing=spacing)
     if track.min_radius() < MIN_RADIUS_RATIO * width:
         return None
@@ -175,10 +207,9 @@ def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions)
     base = rng.uniform(*cond.size)
     aspect = rng.uniform(*cond.aspect)
     pts = _shape_points(rng, cond, width, base, aspect)
-    extent = float((pts.max(axis=0) - pts.min(axis=0)).max())
-    if extent > MAX_EXTENT:
-        pts = pts * (MAX_EXTENT / extent)
-    pts = pts + np.array(MAT_CENTER) - (pts.max(axis=0) + pts.min(axis=0)) / 2.0
+    pts = _place(pts, width, cond)
+    if pts is None:
+        return None
     track = Track(pts, width, closed=True, spacing=spacing)
     if track.min_radius() < MIN_RADIUS_RATIO * width:
         return None
