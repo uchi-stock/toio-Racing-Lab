@@ -163,6 +163,137 @@
    },
    "resume_from": null,
    "note": "13種類の操作・幅16〜28の細い道で、20万ステップ学習した結果です。動かずに、その場で回り続ける方策になり、完走0本です（コースアウトの罰が重く、動かないほうが得になったため）。報酬の見直しが必要です（#57）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-respawn-200k",
+   "name": "PPO（選択式13種類・スピン再開・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:42:33+00:00",
+   "model": "results/20261222-ppo-discrete13-respawn-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 188.4,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0
+   },
+   "resume_from": null,
+   "note": "13種類の操作・細い道で、スピンして再開する設定（#88）で学習した結果です。45度の旋回を左右交互に繰り返し、その場から動かないAIになり、完走0本です。動くとコースアウトで減点され、動かなくても時間への減点が無いため、動かないことが得になりました。時間の減点を足して学び直しました（#93）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-timecost-200k",
+   "name": "PPO（選択式13種類・時間の減点0.3・20万・未完走）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:48:58+00:00",
+   "model": "results/20261222-ppo-discrete13-timecost-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 12.93,
+    "lap_times": {
+     "oval": 12.93,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 200.3,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.3
+   },
+   "resume_from": null,
+   "note": "時間の減点（0.3）を足して学習した結果です。動くようになりましたが、減点が重く、いちばん遅い前進を選び続けて、制限時間（短め）で時間切れになり、完走は1/3（オーバルだけ）です。減点を0.1に下げ、学習中の制限時間も長くして、学び直しました（#93）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-timecost01-200k",
+   "name": "PPO（選択式13種類・時間の減点0.1・20万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:54:59+00:00",
+   "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 4.62,
+    "lap_times": {
+     "oval": 4.62,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 201.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": null,
+   "note": "13種類の操作・細い道・スピンして再開・時間の減点0.1で学習した結果です。学習時のランダムな20本では、完走率100%です。固定3コースでは、オーバルだけ完走（4.62秒）で、富士・教習所は、道幅がtoio本体より狭く、学習した道の範囲外のため、再開を使い切って未完走です（#93）。"
   }
  ]
 }

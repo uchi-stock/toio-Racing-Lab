@@ -5,6 +5,7 @@
 各項は正規化した値で計算する。重みはユーザーがカスタマイズできる。
 コースアウトは ``off_track_penalty`` で置き換え、ゴール到達には ``finish_bonus`` を加える。
 スピンして再開する場合は、停止した時間（1秒あたり ``respawn_time_loss``）を減点する（時間のロス）。
+動いている間も、時間がかかること自体を ``time_cost`` で減点する（動かないでいることが損になる）。
 """
 
 from __future__ import annotations
@@ -24,6 +25,10 @@ class RewardConfig:
     # コースアウトから再開するときの、1秒あたりの減点（#88）。再開は、停止時間がタイムに足されるため、時間のロスで損をする。
     # 既定は、再開1回（2秒）で -20（従来の「off_track_penalty の20%」と同じ値）
     respawn_time_loss: float = 10.0
+    # 時間の減点（#93）。操作1回（基準の時間）あたりの減点。選択式の前進は、1回20ユニットまでで、最高速度の約39%の進みにしかならない。
+    # 0.1なら、最高速度の約10%以上で進めばプラスになる（0.3だと、ほとんどの前進がマイナスで、いちばん遅い前進に逃げた）。
+    # 動かないでいる・その場で回り続けることが、損になる。古い結果（この項目が無い設定）は、0として読む
+    time_cost: float = 0.1
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -39,8 +44,9 @@ def step_reward(
     action_delta: float,
     off_track: bool,
     finished: bool,
+    time: float = 0.0,
 ) -> float:
-    """1ステップの報酬。引数は全て正規化済みの値。"""
+    """1ステップの報酬。引数は全て正規化済みの値（time は、基準の時間を1とした、進んだ時間）。"""
     if off_track:
         return cfg.off_track_penalty
     r = (
@@ -49,6 +55,7 @@ def step_reward(
         - cfg.lateral * lateral**2
         - cfg.heading * heading**2
         - cfg.smoothness * action_delta**2
+        - cfg.time_cost * time
     )
     if finished:
         r += cfg.finish_bonus

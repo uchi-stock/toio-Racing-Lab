@@ -141,3 +141,35 @@ def test_training_and_evaluation_default_to_respawn():
     assert inspect.signature(train_mod.train).parameters["offtrack_mode"].default == "respawn"
     assert inspect.signature(evaluate).parameters["offtrack_mode"].default == "respawn"
     assert train_mod.TRAIN_MAX_RESPAWNS > 3  # 競技の計測（3回）より多く、失敗から学べる
+
+
+def test_standing_still_costs_reward_through_the_time_cost():
+    """その場で回り続けても、時間がかかるぶん損をする（#93）。動かない方策が得にならない。"""
+    def idle_reward(time_cost: float) -> float:
+        env = RacingEnv(seeds=[3], randomize_start=False, action_mode="discrete", reward_config=RewardConfig(time_cost=time_cost))
+        env.reset(seed=0)
+        total = 0.0
+        for k in range(10):
+            _, r, term, trunc, _ = env.step(11 if k % 2 == 0 else 12)  # 45度の旋回を、左・右と交互に（その場から動かない）
+            total += r
+        return total
+
+    assert idle_reward(0.0) == pytest.approx(0.0, abs=0.5)  # 時間の減点が無いと、動かなくても、ほぼ損をしない
+    assert idle_reward(0.1) < idle_reward(0.0) - 0.8  # 10回で、約 -1.0（0.1 × 10）損をする
+
+
+def test_time_cost_is_positive_net_when_moving_fast():
+    env = RacingEnv(seeds=[3], randomize_start=False, action_mode="discrete")
+    env.reset(seed=0)
+    _, r, term, trunc, info = env.step(2)  # いちばん速い前進
+    assert not term and info["speed"] > 0
+    assert r > 0  # いちばん速い前進は、時間の減点（0.1）より、前進の報酬が大きい
+
+
+
+def test_training_time_limit_matches_the_app_benchmark():
+    """学習の制限時間は、アプリの計測と同じ長さ。遅いAIも、完走のボーナスを経験できる（#93）。"""
+    from toio_racer import benchmark
+    from toio_racer.learning import train as train_mod
+
+    assert train_mod.TRAIN_TIME_LIMIT_RATIO == benchmark.TIME_LIMIT_RATIO
