@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.19.0...v1.20.0) (2026-12-22)
+
+
+### Features
+
+* **jobs:** 学習のコンテナの本体（worker）と、ECRへのイメージ登録を加える ([#160](https://github.com/uchi-stock/toio-Racing-Lab/issues/160)) ([d50cdbe](https://github.com/uchi-stock/toio-Racing-Lab/commit/d50cdbe649063c83810836f65dcb2386cd9961aa)), closes [#142](https://github.com/uchi-stock/toio-Racing-Lab/issues/142) [#144](https://github.com/uchi-stock/toio-Racing-Lab/issues/144)
+
 # [1.19.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.18.0...v1.19.0) (2026-12-22)
 
 
