@@ -4,6 +4,7 @@
 
 各項は正規化した値で計算する。重みはユーザーがカスタマイズできる。
 コースアウトは ``off_track_penalty`` で置き換え、ゴール到達には ``finish_bonus`` を加える。
+スピンして再開する場合は、停止した時間（1秒あたり ``respawn_time_loss``）を減点する（時間のロス）。
 """
 
 from __future__ import annotations
@@ -20,6 +21,9 @@ class RewardConfig:
     smoothness: float = 0.1  # w_a: 操作の変化量
     off_track_penalty: float = -100.0
     finish_bonus: float = 100.0
+    # コースアウトから再開するときの、1秒あたりの減点（#88）。再開は、停止時間がタイムに足されるため、時間のロスで損をする。
+    # 既定は、再開1回（2秒）で -20（従来の「off_track_penalty の20%」と同じ値）
+    respawn_time_loss: float = 10.0
 
     def to_dict(self) -> dict:
         return asdict(self)

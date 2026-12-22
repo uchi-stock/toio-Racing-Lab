@@ -7,6 +7,7 @@ import pytest
 
 from toio_racer import benchmark
 from toio_racer.environment.racing_env import RacingEnv
+from toio_racer.environment.reward import RewardConfig
 from toio_racer.learning.evaluate import evaluate, pure_pursuit_factory
 
 
@@ -104,3 +105,39 @@ def test_time_limit_ratio_lengthens_the_limit():
     assert longer._max_time == pytest.approx(base._max_time * 2.5, rel=0.02)
     with pytest.raises(ValueError):
         RacingEnv(tracks=[track], time_limit_ratio=0.0)
+
+
+def _first_respawn_reward(time_loss: float) -> float:
+    cfg = RewardConfig(respawn_time_loss=time_loss)
+    env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn", max_respawns=3, reward_config=cfg)
+    env.reset(seed=0)
+    for _ in range(400):
+        _, reward, _, _, info = env.step([1.0, 1.0])
+        if info["respawns"] == 1:
+            return reward
+    raise AssertionError("再開しなかった")
+
+
+def test_respawn_loses_reward_in_proportion_to_the_stopped_time():
+    """再開の減点は、停止した時間に比例する（時間のロスで損をする。#88）。"""
+    base = _first_respawn_reward(0.0)
+    with_loss = _first_respawn_reward(10.0)
+    penalty = RacingEnv(seeds=[3], offtrack_mode="respawn").respawn_penalty
+    assert base - with_loss == pytest.approx(10.0 * penalty)
+
+
+def test_default_respawn_loss_keeps_the_previous_value():
+    # 従来の「コースアウトの罰の20%」と同じ（2秒 × 10 = 20）
+    cfg = RewardConfig()
+    assert cfg.respawn_time_loss * 2.0 == pytest.approx(-cfg.off_track_penalty * 0.2)
+
+
+def test_training_and_evaluation_default_to_respawn():
+    import inspect
+
+    from toio_racer.learning import train as train_mod
+    from toio_racer.learning.evaluate import evaluate
+
+    assert inspect.signature(train_mod.train).parameters["offtrack_mode"].default == "respawn"
+    assert inspect.signature(evaluate).parameters["offtrack_mode"].default == "respawn"
+    assert train_mod.TRAIN_MAX_RESPAWNS > 3  # 競技の計測（3回）より多く、失敗から学べる

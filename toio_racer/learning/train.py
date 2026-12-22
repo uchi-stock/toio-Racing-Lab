@@ -26,6 +26,9 @@ from ..environment.reward import RewardConfig
 from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS, CourseConditions
 from .evaluate import evaluate, model_factory, pure_pursuit_factory
 
+# 学習中の、1周あたりに再開できる回数（競技の計測は3回。学習では、失敗から学べるよう、多めにする。#88）
+TRAIN_MAX_RESPAWNS = 10
+
 
 class JobCallback(BaseCallback):
     """クラウドの学習ジョブ向けの制御（#4）。
@@ -85,6 +88,7 @@ def train(
     publish: bool = False,
     action_mode: str = "continuous",
     reaction: str = "none",
+    offtrack_mode: str = "respawn",
     conditions: CourseConditions | None = None,
     max_seconds: float | None = None,
     checkpoint_every: int | None = None,
@@ -102,10 +106,12 @@ def train(
     os.makedirs(path, exist_ok=True)
 
     env = make_vec_env(
-        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction, "conditions": conditions}
+        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction, "conditions": conditions,
+                    "offtrack_mode": offtrack_mode, "max_respawns": TRAIN_MAX_RESPAWNS}
     )
     eval_env = Monitor(
-        RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction)
+        RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction,
+                  offtrack_mode=offtrack_mode, max_respawns=TRAIN_MAX_RESPAWNS)
     )
     callback = EvalCallback(
         eval_env,
@@ -150,6 +156,7 @@ def train(
         "seed": seed,
         "action_mode": action_mode,
         "reaction": reaction,
+        "offtrack_mode": offtrack_mode,
         "course_conditions": conditions.to_dict() if conditions else "default",
         "n_envs": n_envs,
         "hyperparameters": {
@@ -162,9 +169,11 @@ def train(
         "reward_config": reward_config.to_dict(),
         "resume_from": resume_from,
         "validation": {
-            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction),
+            "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction,
+                            offtrack_mode=offtrack_mode),
             "pure_pursuit": evaluate(
-                pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction
+                pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction,
+                offtrack_mode=offtrack_mode,
             ),
         },
     }
@@ -205,6 +214,8 @@ def main(argv=None):
                    help="continuous=連続値 / discrete=実機に合わせた選択式の操作")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none",
                    help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
+    p.add_argument("--offtrack", dest="offtrack_mode", choices=["respawn", "gameover"], default="respawn",
+                   help="コースアウトの扱い。respawn=スピンして中央へ戻り再開（時間のロスで損をする）/ gameover=その場で終了")
     p.add_argument("--difficulty", choices=["easy", "standard", "hard"],
                    help="学習に使うコースの難易度（省略時は、全ての範囲からランダム）")
     p.add_argument("--course", action="append", default=[], metavar="KEY=MIN-MAX",

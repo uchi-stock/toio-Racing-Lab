@@ -239,7 +239,8 @@ class RacingEnv(gym.Env):
             off_track=off_track,
             finished=finished,
         )
-        reward += self.reward_config.off_track_penalty * 0.2 * respawned  # 再開1回ごとに、減点（時間ロスは別に加算済み）
+        # 再開した分だけ、停止した時間に比例して減点する（時間のロスで損をする。#88）。停止時間は、タイムにも加算済み
+        reward -= self.reward_config.respawn_time_loss * self.respawn_penalty * respawned
         self._prev_cmd = cmd
         self._last_reward = reward
         info = {
