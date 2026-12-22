@@ -9,10 +9,12 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+from functools import lru_cache
 
 import numpy as np
 
 from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y, a4_fit_area
+from .svg_layouts import FUJI_D, parse_path, resample
 from .track import Track
 
 TRAIN_SEEDS = range(0, 10_000)
@@ -25,7 +27,8 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "any")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "any")
+# fuji_like は、富士スピードウェイの形を元に、一部を変えた形（#117）。「any」には混ぜない（既存のシードの結果を変えないため）
 # shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
 ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
 
@@ -41,7 +44,7 @@ class CourseConditions:
     size: Range = (90.0, 150.0)  # コースの大きさ（基準の半径）
     complexity: Range = (0.1, 1.0)  # 複雑さ（大きいほど曲がりくねる）
     aspect: Range = (0.7, 1.4)  # 横長さ（横 / 縦）
-    shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane
+    shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane / fuji_like（富士を元に、一部を変えた形）
     fit_mat: bool = False  # 公式プレイマットに収める（路面を含めて、縁から余白を残す）
     fit_a4: bool = False  # A4（横）1枚に、実寸で印刷できる大きさに収める（#47）。マットの中心に置く
     # 曲がりの下限（中心線の最小曲率半径 / コース幅）。小さいほど、急な曲がりのコースも作る。既定は、これまでと同じ（#99）。
@@ -59,6 +62,15 @@ class CourseConditions:
                 raise ValueError(f"{label}は正の値にしてください（最小 {lo}）")
         if self.shape not in SHAPES:
             raise ValueError(f"コースの型は {', '.join(SHAPES)} のどれかを指定してください: {self.shape!r}")
+        if self.shape == "fuji_like":
+            area_w, area_h, _ = _fit_area(self)
+            longest = max(area_w, area_h) if (self.fit_mat or self.fit_a4) else MAX_EXTENT
+            radius = self.min_radius_ratio * self.width[1]
+            if radius > FUJI_LIKE_MAX_RADIUS_FRAC * longest:
+                raise ValueError(
+                    f"fuji_like は、細い道向けです。曲がりの下限（幅 × min_radius_ratio = {radius:.1f}）が大きすぎます。"
+                    "幅を狭くするか、min_radius_ratio を下げてください（例: width=12-20 min_radius_ratio=0.4 fit_a4=true）"
+                )
         if not 0.2 <= self.min_radius_ratio <= 3.0:
             raise ValueError(f"曲がりの下限（min_radius_ratio）は 0.2〜3.0 で指定してください: {self.min_radius_ratio}")
         longest = self.size[1] * max(1.0, self.aspect[1])
@@ -201,10 +213,55 @@ def _wave(pts: np.ndarray, x0: float, span: float, amp: float, mask: np.ndarray)
     pts[inside, 1] += amp * 1.55 * np.sin(2 * np.pi * u[inside]) * np.sin(np.pi * u[inside]) ** 2
 
 
+# 富士を元にした形（fuji_like）の、変え方（#117）。元の形から、必ず少し変わる
+FUJI_LIKE_DEFORM = (0.03, 0.10)  # なめらかなゆがみの大きさ（コースの対角線に対する割合）
+FUJI_LIKE_STRETCH = (0.8, 1.25)  # 縦・横を、別々に伸ばす倍率
+FUJI_LIKE_TILT_DEG = 15.0  # 向きの小さな傾き（±）
+# 曲がりの下限（コース幅 × min_radius_ratio）が、収める範囲の長辺のこの割合を超える条件は、富士の形を保てない（#117）
+FUJI_LIKE_MAX_RADIUS_FRAC = 0.05
+
+
+@lru_cache(maxsize=1)
+def _fuji_base() -> np.ndarray:
+    """元の富士の中心線（細かい折れ線）。読み込みは1回だけ（何度も作るため）。"""
+    raw = parse_path(FUJI_D)
+    raw[:, 1] *= -1.0  # SVGは下向きが正。シミュレーターは上向きが正
+    diag = float(np.linalg.norm(raw.max(axis=0) - raw.min(axis=0)))
+    base = resample(raw, diag / 360.0)
+    base.setflags(write=False)
+    return base
+
+
+def _fuji_like_points(rng: np.random.Generator) -> np.ndarray:
+    """富士の中心線を元に、シードごとに少しずつ変えた形（大きさは、このあと、マットに収める）。
+
+    なめらかなゆがみ（法線方向の低い周波数の波）、縦横の別々の伸び縮み、小さな傾き、左右反転、走行方向の反転を入れる。
+    """
+    p = _fuji_base()
+    diag = float(np.linalg.norm(p.max(axis=0) - p.min(axis=0)))
+    tangent = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
+    normal = np.stack([-tangent[:, 1], tangent[:, 0]], axis=1)
+    u = np.linspace(0.0, 2.0 * np.pi, len(p), endpoint=False)
+    wave = sum(rng.normal() / k * np.cos(k * u + rng.uniform(0.0, 2.0 * np.pi)) for k in range(1, 5))
+    wave = wave / max(float(np.abs(wave).max()), 1e-9) * rng.uniform(*FUJI_LIKE_DEFORM) * diag
+    p = p + normal * wave[:, None]
+    p = p * np.array([rng.uniform(*FUJI_LIKE_STRETCH), rng.uniform(*FUJI_LIKE_STRETCH)])
+    t = np.radians(rng.uniform(-FUJI_LIKE_TILT_DEG, FUJI_LIKE_TILT_DEG))
+    p = p @ np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]).T
+    if rng.random() < 0.5:  # 左右反転
+        p[:, 0] *= -1.0
+    if rng.random() < 0.5:  # 走行方向の反転
+        p = p[::-1]
+    return p - (p.max(axis=0) + p.min(axis=0)) / 2.0
+
+
 def _shape_points(rng: np.random.Generator, cond: CourseConditions, width: float, base: float, aspect: float):
     """コースの型ごとの中心線（原点まわり）。"""
     shape = cond.shape
     t = np.linspace(0.0, 2.0 * np.pi, 720, endpoint=False)
+    if shape == "fuji_like":
+        return _fuji_like_points(rng)
     if shape == "oval":  # 楕円
         return np.stack([base * aspect * np.cos(t), base * np.sin(t)], axis=1)
     if shape == "s_curve":  # 長い直線2本が、どちらもゆるいS字にうねる
@@ -235,6 +292,13 @@ def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions)
     pts = _place(pts, width, cond)
     if pts is None:
         return None
+    if cond.shape == "fuji_like":
+        # 形は、丸めて変えない（丸めると、富士の特徴のヘアピン・S字が潰れて、ただの輪になる）。代わりに、いちばん急な曲がりに
+        # 合わせて、道幅を狭める。狭めても、条件の幅の下限に届かない（急すぎる）形は、捨てて作り直す
+        radius = Track(pts, width, closed=True, spacing=spacing).min_radius()
+        width = min(width, radius / (cond.min_radius_ratio * 1.02))
+        if width < cond.width[0]:
+            return None
     track = Track(pts, width, closed=True, spacing=spacing)
     if track.min_radius() < cond.min_radius_ratio * width:
         return None
