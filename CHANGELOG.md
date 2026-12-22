@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.3.0...v1.3.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **learning:** 報酬に時間の減点を足し、動かない方策に逃げないようにする ([#94](https://github.com/uchi-stock/toio-Racing-Lab/issues/94)) ([6a90c6f](https://github.com/uchi-stock/toio-Racing-Lab/commit/6a90c6fa620bca579e45d63f00596fba1af8e110)), closes [#91](https://github.com/uchi-stock/toio-Racing-Lab/issues/91) [#25](https://github.com/uchi-stock/toio-Racing-Lab/issues/25) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57) [#93](https://github.com/uchi-stock/toio-Racing-Lab/issues/93) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57) [#88](https://github.com/uchi-stock/toio-Racing-Lab/issues/88)
+
 # [1.3.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.2.0...v1.3.0) (2026-12-22)
 
 
