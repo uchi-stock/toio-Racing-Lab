@@ -8,7 +8,7 @@ import pytest
 from toio_racer.api.auth import (
     AuthError, exchange_google_token, google_verifier, issue_session, verify_session,
 )
-from toio_racer.api.handler import Config, config_from_env, handle
+from toio_racer.api.handler import Config, config_from_env, handle, normalize_path
 
 SECRET = "test-secret-not-real"
 
@@ -124,3 +124,15 @@ def test_config_reads_the_session_secret_from_the_table_when_given():
 def test_config_falls_back_to_the_plain_secret_for_local_use():
     config = config_from_env({"SESSION_SECRET": "local-secret", "GOOGLE_CLIENT_ID": "client-id"}, fetch_secret=lambda _: 1 / 0)
     assert config.session_secret == "local-secret"
+
+
+def test_path_is_normalized_so_a_function_url_with_a_trailing_slash_still_works():
+    assert normalize_path("//me") == "/me" and normalize_path("/me/") == "/me" and normalize_path("") == "/"
+    assert normalize_path("/auth//session") == "/auth/session"
+    # 関数URLは、末尾が「/」で終わる。そのあとに「/me」を足すと、「//me」になる
+    assert handle(_event("GET", "//me"), CONFIG)["statusCode"] == 401  # 見つからない（404）ではなく、ログインが必要（401）
+    assert handle(_event("POST", "//auth/session/", "bad"), CONFIG)["statusCode"] == 401
+    login = handle(_event("POST", "//auth/session", "good-google-token"), CONFIG)
+    assert login["statusCode"] == 200
+    assert handle(_event("GET", "/me/", json.loads(login["body"])["session_token"]), CONFIG)["statusCode"] == 200
+    assert handle(_event("GET", "//unknown"), CONFIG)["statusCode"] == 404
