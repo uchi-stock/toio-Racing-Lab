@@ -238,6 +238,7 @@ class RacingEnv(gym.Env):
             action_delta=du,
             off_track=off_track,
             finished=finished,
+            time=(spent - respawned * self.respawn_penalty) / self._ref_time,  # 再開の停止時間は、別に引く
         )
         # 再開した分だけ、停止した時間に比例して減点する（時間のロスで損をする。#88）。停止時間は、タイムにも加算済み
         reward -= self.reward_config.respawn_time_loss * self.respawn_penalty * respawned

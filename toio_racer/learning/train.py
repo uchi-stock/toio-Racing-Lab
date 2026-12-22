@@ -28,6 +28,9 @@ from .evaluate import evaluate, model_factory, pure_pursuit_factory
 
 # 学習中の、1周あたりに再開できる回数（競技の計測は3回。学習では、失敗から学べるよう、多めにする。#88）
 TRAIN_MAX_RESPAWNS = 10
+# 学習中の制限時間（最高速度に対する、走り切るべき平均速度の割合）。アプリの計測（benchmark.TIME_LIMIT_RATIO）と同じにする。
+# 短い（0.25）と、遅いAIは完走のボーナスを一度も経験できず、遅いままになる（#93）
+TRAIN_TIME_LIMIT_RATIO = 0.1
 
 
 class JobCallback(BaseCallback):
@@ -107,11 +110,11 @@ def train(
 
     env = make_vec_env(
         RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction, "conditions": conditions,
-                    "offtrack_mode": offtrack_mode, "max_respawns": TRAIN_MAX_RESPAWNS}
+                    "offtrack_mode": offtrack_mode, "max_respawns": TRAIN_MAX_RESPAWNS, "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO}
     )
     eval_env = Monitor(
         RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction,
-                  offtrack_mode=offtrack_mode, max_respawns=TRAIN_MAX_RESPAWNS)
+                  offtrack_mode=offtrack_mode, max_respawns=TRAIN_MAX_RESPAWNS, time_limit_ratio=TRAIN_TIME_LIMIT_RATIO)
     )
     callback = EvalCallback(
         eval_env,
@@ -157,6 +160,7 @@ def train(
         "action_mode": action_mode,
         "reaction": reaction,
         "offtrack_mode": offtrack_mode,
+        "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO,
         "course_conditions": conditions.to_dict() if conditions else "default",
         "n_envs": n_envs,
         "hyperparameters": {
@@ -170,10 +174,10 @@ def train(
         "resume_from": resume_from,
         "validation": {
             "ppo": evaluate(model_factory(model), seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction,
-                            offtrack_mode=offtrack_mode),
+                            offtrack_mode=offtrack_mode, time_limit_ratio=TRAIN_TIME_LIMIT_RATIO),
             "pure_pursuit": evaluate(
                 pure_pursuit_factory, seeds, reward_config=reward_config, action_mode=action_mode, reaction=reaction,
-                offtrack_mode=offtrack_mode,
+                offtrack_mode=offtrack_mode, time_limit_ratio=TRAIN_TIME_LIMIT_RATIO,
             ),
         },
     }
