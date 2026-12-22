@@ -1,5 +1,6 @@
 """画面の配信（S3 + CloudFront）のテンプレートの静的な確認（#50）。AWSには接続しない。"""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -92,7 +93,7 @@ def test_hosting_workflow_builds_the_frontend_and_ships_its_output():
     """画面は frontend/ をビルドして送る（#51）。app/ の中身（結果・PDF・移していない画面）は、公開ディレクトリとして dist に含まれる。"""
     workflow = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
     assert "npm run build" in workflow and 'aws s3 sync frontend/dist "s3://$BUCKET"' in workflow
-    assert '"frontend/**"' in workflow  # frontend の変更でも、配信する
+    assert "workflow_call" in workflow  # 配信は、CD（cd.yml）が、リリースのあとに呼び出す（#53）
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert '{"dir":"frontend"}' in ci  # frontend のテストも、CIで実行する
 
@@ -108,3 +109,27 @@ def test_the_root_page_belongs_to_the_react_app():
         text = (ROOT / "frontend" / name).read_text(encoding="utf-8")
         refs = [l for l in text.splitlines() if ("import " in l or '"extends"' in l) and "../dev-standards" in l]
         assert not refs, (name, refs)
+
+
+def test_cd_releases_by_conventional_commits_then_deploys_the_released_commit():
+    """mainへのマージで、コミットメッセージの規約からバージョンを決め（semantic-release）、そのコミットを配信する（#53）。"""
+    cd = (ROOT / ".github" / "workflows" / "cd.yml").read_text(encoding="utf-8")
+    assert "reusable-cd.yml@" in cd and "enable_shared_release_config: true" in cd
+    assert "needs: release" in cd  # リリースが失敗したら、配信しない（前のバージョンのまま残る）
+    assert "release_commit_sha" in cd  # バージョンを更新したコミットを、配信する
+    assert "branches: [main]" in cd
+    deploy = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
+    assert "branches: [main]" not in deploy  # 配信の起動は、CDに一本化する（二重に配信しない）
+
+
+def test_release_config_follows_conventional_commits():
+    """.releaserc.cjs は、共通のリリース設定（feat→minor・fix→patch）を使う。依存は、ルートのpackage.jsonに置く。"""
+    rc = (ROOT / ".releaserc.cjs").read_text(encoding="utf-8")
+    assert 'require("./release-config.cjs")' in rc and "buildReleaseConfig" in rc
+    assert "release-config.cjs" in (ROOT / ".gitignore").read_text(encoding="utf-8")  # CDがコピーする。置かない
+    pkg = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))
+    assert pkg["version"]  # 画面に出すバージョンの元
+    for name in ("semantic-release", "@semantic-release/commit-analyzer", "@semantic-release/changelog",
+                 "@semantic-release/git", "@semantic-release/github", "@semantic-release/npm",
+                 "@semantic-release/exec", "@semantic-release/release-notes-generator"):
+        assert name in pkg["devDependencies"], name

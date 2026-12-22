@@ -1,0 +1,40 @@
+name: CD
+
+# mainへのマージごとに、(1) コミットメッセージの規約（Conventional Commits）からバージョンを決めてタグを付け、(2) 画面を公開する（#53）。
+#   feat → minor ／ fix・refactor → patch ／ docs・chore → リリースしない ／ 破壊的変更（feat!: など）→ major
+# リリースが失敗したら、配信は行わない。公開中の画面は、前のバージョンのまま残る。
+run-name: >-
+  CD (${{ github.event_name == 'workflow_dispatch' && 'manual' || 'push' }})
+  ${{ github.event.head_commit.message }}
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: "リリース"
+    # dev-standardsの共通CD。semantic-releaseで、バージョン・タグ・CHANGELOG.md・GitHub Releaseを作る。
+    # mainは「変更はPR経由」のルールで保護されている。共通CDが、リリースのコミットを、PR経由で反映する
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.220.1
+    permissions:
+      contents: write
+      pull-requests: write
+    with:
+      # release-config.cjs（共通のリリース設定）を、実行のたびにコピーする（.releaserc.cjs が読む）
+      enable_shared_release_config: true
+    secrets:
+      BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+
+  deploy:
+    name: "画面の公開"
+    needs: release
+    # リリースが成立したら、バージョンを更新した新しいコミットを、しなければ、このpushのコミットを配信する
+    uses: ./.github/workflows/hosting-deploy.yml
+    with:
+      ref: ${{ needs.release.outputs.release_commit_sha || github.sha }}
+    secrets: inherit

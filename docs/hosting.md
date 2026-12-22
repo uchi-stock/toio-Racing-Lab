@@ -9,7 +9,7 @@
   - S3 バケット（非公開・暗号化・版管理。誤って壊したとき、30日以内なら前の版へ戻せる）
   - CloudFront（OAC）。バケットを読めるのは、このCloudFrontだけ
   - HTTPS へ自動で転送する。書き込み系の操作（POST など）は、受け付けない
-- `.github/workflows/hosting-deploy.yml`: `main` の `app/**` が変わると、スタックを更新して画面を S3 へ送り、キャッシュを無効化する
+- `.github/workflows/hosting-deploy.yml`: スタックを更新して画面を S3 へ送り、キャッシュを無効化する。`main` へのマージのたびに、CD（`cd.yml`）が、リリースのあとに呼び出す。手動でも、最新の `main` を配信し直せる（Actions → Hosting deploy → Run workflow）
   - アカウントIDは、公開ログに出ないようマスクする
   - 公開URLは、実行の Job Summary に出る
 
@@ -25,7 +25,7 @@
 
 ## 1つ前の版へ戻す手順（スマホで）
 
-画面の配信は、`main` の `app/` が変わると自動で行う。戻すときは、変更をマージし直す。
+画面の配信は、`main` へマージするたびに、自動で行う（`cd.yml`）。戻すときは、変更をマージし直す。
 
 1. 戻したい変更の PR を、GitHub の PR 画面で開く（マージ済みのもの）
 2. 「Revert」ボタンを押す。取り消しの PR ができる
@@ -48,3 +48,20 @@
 ## 費用
 
 使っていない間は、ほぼ発生しない。S3 の保存量と、CloudFront の転送量に応じた従量課金だけ。
+
+## バージョンの付け方（コミットメッセージの規約）
+
+`main` へのマージのたびに、CD（`.github/workflows/cd.yml`）が、コミットメッセージの規約（Conventional Commits）から、バージョンを自動で決める（#53）。dev-standards の共通CD（`reusable-cd.yml`）と、semantic-release を使う。
+
+| コミットの種類 | バージョン | 例 |
+| --- | --- | --- |
+| `feat:` | minor が上がる | `0.1.0` → `0.2.0` |
+| `fix:` / `refactor:` | patch が上がる | `0.1.0` → `0.1.1` |
+| `docs:` / `chore:` / `test:` / `ci:` | 上がらない（リリースしない） | |
+| `feat!:` など、破壊的変更 | major が上がる | `0.2.0` → `1.0.0` |
+
+- リリースすると、タグ（`v0.2.0`）・GitHub Release・`CHANGELOG.md` が作られ、`package.json` の `version` が更新される。画面のトップに出るバージョンは、この `version` を、ビルド時に埋め込んだもの
+- 配信は、リリースのあとに動く。リリースが失敗したときは、配信しない。公開中の画面は、前のバージョンのまま残る
+- リリースのコミットは、`main` が保護されているため、共通CDが、PR 経由で反映する
+- 設定は `.releaserc.cjs`。共通のリリース設定（`release-config.cjs`）は、CD が実行のたびにコピーするので、リポジトリには置かない（`.gitignore`）
+- 最初のリリースは、タグが無いため、`1.0.0` から始まる
