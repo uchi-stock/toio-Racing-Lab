@@ -15,7 +15,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const errs = [];
   pg.on("pageerror", (e) => errs.push(e.message));
   pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
-  pg.on("requestfailed", (r) => errs.push("取得失敗 " + r.url()));
+  // Googleのボタン（iframe）は、画面を移動・再読み込みすると、読み込みの途中で打ち切られる。この確認が自分で再読み込みするための打ち切りなので、取得失敗には数えない。
+  // 403などの応答（許可されていないURLなど）と、コンソールのエラーは、今までどおり失敗として数える
+  pg.on("requestfailed", (r) => { if (!r.url().startsWith("https://accounts.google.com/gsi/button")) errs.push("取得失敗 " + r.url()); });
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
