@@ -30,7 +30,7 @@ from .evaluate import evaluate, model_factory, pure_pursuit_factory
 TRAIN_MAX_RESPAWNS = 10
 # 学習中の制限時間（最高速度に対する、走り切るべき平均速度の割合）。アプリの計測（benchmark.TIME_LIMIT_RATIO）と同じにする。
 # 短い（0.25）と、遅いAIは完走のボーナスを一度も経験できず、遅いままになる（#93）
-TRAIN_TIME_LIMIT_RATIO = 0.1
+TRAIN_TIME_LIMIT_RATIO = 0.1 / 1.5  # #112で、以前の10%の1.5倍の長さにした
 
 
 class JobCallback(BaseCallback):

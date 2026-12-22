@@ -100,7 +100,8 @@ def test_benchmark_and_replay_respawn_by_default_with_a_longer_time_limit():
     from toio_racer.learning.replay import run_lap
 
     assert benchmark.OFFTRACK_MODE == "respawn"
-    assert benchmark.TIME_LIMIT_RATIO < 0.25  # 学習の既定（25%）より、長い
+    assert benchmark.TIME_LIMIT_RATIO < 0.25  # 環境の既定（25%）より、長い
+    assert benchmark.TIME_LIMIT_RATIO == pytest.approx(0.1 / 1.5)  # 以前（10%）の1.5倍の長さ（#112）
     track = benchmark.load()[0]["track"]
     straight = lambda env: (lambda obs: np.array([1.0, 1.0]))  # noqa: E731
     lap = run_lap(straight, track)  # コースアウトしても、すぐには終わらない
@@ -186,3 +187,13 @@ def test_training_time_limit_matches_the_app_benchmark():
     from toio_racer.learning import train as train_mod
 
     assert train_mod.TRAIN_TIME_LIMIT_RATIO == benchmark.TIME_LIMIT_RATIO
+
+
+def test_time_limit_is_one_and_a_half_times_longer_than_before():
+    """制限時間は、以前（10%）の1.5倍（#112）。制限時間は、コースの長さ ÷ (比 × 最高速度 × 刻み) で決まる。"""
+    track = benchmark.load()[0]["track"]
+    old = RacingEnv(tracks=[track], time_limit_ratio=0.1)
+    new = RacingEnv(tracks=[track], time_limit_ratio=benchmark.TIME_LIMIT_RATIO)
+    old.reset(seed=0)
+    new.reset(seed=0)
+    assert new._max_time == pytest.approx(old._max_time * 1.5, rel=0.02)  # 打ち切りの上乗せの端数を除いて
