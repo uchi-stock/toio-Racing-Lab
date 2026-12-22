@@ -15,7 +15,8 @@ dependencies = [
 
 [project.optional-dependencies]
 render = ["pygame"]
-dev = ["pytest"]
+dev = ["pytest", "reportlab"]
+print = ["reportlab"]
 
 [tool.setuptools.packages.find]
 include = ["toio_racer*"]
