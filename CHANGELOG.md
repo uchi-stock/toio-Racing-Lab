@@ -1,3 +1,10 @@
+# [1.2.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.1.0...v1.2.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** PWAを標準の仕組み（更新の反映・通知・起動時の表示）にする ([#86](https://github.com/uchi-stock/toio-Racing-Lab/issues/86)) ([88b95d4](https://github.com/uchi-stock/toio-Racing-Lab/commit/88b95d44865d8774f73cfa5cd16b55bb412e2ce2)), closes [#52](https://github.com/uchi-stock/toio-Racing-Lab/issues/52)
+
 # [1.1.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.0.0...v1.1.0) (2026-12-22)
 
 
