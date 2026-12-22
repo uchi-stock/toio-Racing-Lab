@@ -25,11 +25,11 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(rootPackage.version ?? '0.0.0'),
     __BUILD_TIME__: JSON.stringify(buildTime),
   },
-  // 画面は3つ（プレビュー・コースとモデルの情報・タイム表）。画面ごとに入口のHTMLを持つ
+  // 画面は4つ（プレビュー・コースとモデルの情報・タイム表・手動運転）。画面ごとに入口のHTMLを持つ
   build: {
     sourcemap: true,
     rollupOptions: {
-      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html') },
+      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html'), play: resolve(__dirname, 'play.html') },
     },
   },
   test: {
