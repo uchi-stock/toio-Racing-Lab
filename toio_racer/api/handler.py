@@ -1,10 +1,10 @@
-"""Lambdaの入口。API Gateway（HTTP API・ペイロード2.0）のイベントを受け、ルーティングする。
+"""Lambdaの入口。関数URL（ペイロード2.0。HTTP APIと同じ形）のイベントを受け、ルーティングする。
 
 ここは、AWSのSDKに依存しない（テストできる）。環境変数から、設定を読む:
 - ``GOOGLE_CLIENT_ID``: GoogleのクライアントID（公開の値）
-- ``SESSION_SECRET_ARN``: セッショントークンの署名鍵（秘密）を入れた、Secrets ManagerのARN。起動時に1回だけ読む。
+- ``SESSION_SECRET_TABLE``: セッショントークンの署名鍵（秘密）を入れた、DynamoDBのテーブル名。起動時に1回だけ読む（無ければ、作る）。
   鍵の値を、Lambdaの環境変数（コンソールで見える場所）には、置かない
-- ``SESSION_SECRET``: 署名鍵を直接渡す（テスト・ローカル用。ARNがあれば、ARNを使う）
+- ``SESSION_SECRET``: 署名鍵を直接渡す（テスト・ローカル用。テーブル名があれば、テーブルを使う）
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from toio_racer.api.auth import AuthError, exchange_google_token, google_verifier, verify_session
+from toio_racer.api.secret_store import get_or_create_secret
 
 
 @dataclass
@@ -23,17 +24,10 @@ class Config:
     verify_google: Callable[[str], dict]
 
 
-def fetch_secret_string(arn: str) -> str:
-    """Secrets Managerから、秘密の文字列を読む（boto3は、使うときだけ読み込む。Lambdaには、標準で入っている）。"""
-    import boto3  # noqa: PLC0415
-
-    return boto3.client("secretsmanager").get_secret_value(SecretId=arn)["SecretString"]
-
-
-def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] = fetch_secret_string) -> Config:
+def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] = get_or_create_secret) -> Config:
     env = os.environ if env is None else env
-    arn = env.get("SESSION_SECRET_ARN", "")
-    secret = fetch_secret(arn) if arn else env.get("SESSION_SECRET", "")
+    table = env.get("SESSION_SECRET_TABLE", "")
+    secret = fetch_secret(table) if table else env.get("SESSION_SECRET", "")
     return Config(session_secret=secret, verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")))
 
 
@@ -72,7 +66,7 @@ _CONFIG: Config | None = None
 
 
 def lambda_handler(event, context):  # noqa: ARG001
-    global _CONFIG  # noqa: PLW0603  起動ごとに、1回だけ読む（Secrets Managerへの問い合わせを減らす）
+    global _CONFIG  # noqa: PLW0603  起動ごとに、1回だけ読む（DynamoDBへの問い合わせを減らす）
     if _CONFIG is None:
         _CONFIG = config_from_env()
     return handle(event, _CONFIG)

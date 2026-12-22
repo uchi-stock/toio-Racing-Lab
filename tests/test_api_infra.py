@@ -31,45 +31,49 @@ def template():
     return yaml.load(TEMPLATE.read_text(encoding="utf-8"), Loader=_Loader)
 
 
-def test_has_the_expected_resources(template):
+def test_uses_only_services_the_deploy_user_can_use(template):
+    """デプロイ用のAWSユーザーには、API Gateway・Secrets Manager・SSMの権限が無い（確認済み）。使わない。"""
     types = {r["Type"] for r in template["Resources"].values()}
-    assert {"AWS::SecretsManager::Secret", "AWS::Lambda::Function", "AWS::Lambda::Permission", "AWS::ApiGatewayV2::Api",
-            "AWS::ApiGatewayV2::Route", "AWS::ApiGatewayV2::Stage", "AWS::IAM::Role"} <= types
+    assert {"AWS::Lambda::Function", "AWS::Lambda::Url", "AWS::Lambda::Permission", "AWS::DynamoDB::Table", "AWS::IAM::Role"} <= types
+    assert not any(t.startswith(("AWS::ApiGateway", "AWS::SecretsManager", "AWS::SSM")) for t in types)
 
 
-def test_session_secret_is_generated_and_never_written_in_the_repo(template):
+def test_session_secret_lives_in_a_retained_dedicated_table_and_is_never_in_the_repo(template):
     res = template["Resources"]
-    assert "GenerateSecretString" in res["SessionSecret"]["Properties"]  # ランダムに作る。値は、誰も知らない
+    table = res["SecretTable"]
+    assert table["DeletionPolicy"] == "Retain" and table["Properties"]["BillingMode"] == "PAY_PER_REQUEST"
+    assert "TableName" not in table["Properties"]  # 名前を付けない（作り直しても、重ならない）
     env = res["ApiFunction"]["Properties"]["Environment"]["Variables"]
-    assert "SESSION_SECRET_ARN" in env and "SESSION_SECRET" not in env  # 鍵そのものを、環境変数に置かない
-    assert not re.search(r"(?<!Generate)SecretString", TEMPLATE.read_text(encoding="utf-8"))  # 秘密の値を、直接書かない
+    assert env["SESSION_SECRET_TABLE"] == {"Ref": "SecretTable"} and "SESSION_SECRET" not in env  # 鍵そのものを、置かない
 
 
-def test_lambda_can_only_read_that_one_secret(template):
+def test_lambda_can_only_read_and_create_the_one_secret_item(template):
     statements = template["Resources"]["ApiRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
-    assert len(statements) == 1 and statements[0]["Action"] == "secretsmanager:GetSecretValue"
-    assert statements[0]["Resource"] == {"Ref": "SessionSecret"}  # ほかの秘密は、読めない
+    assert len(statements) == 1
+    assert set(statements[0]["Action"]) == {"dynamodb:GetItem", "dynamodb:PutItem"}  # 消す・一覧は、できない
+    assert statements[0]["Resource"] == {"GetAtt": "SecretTable.Arn"}  # ほかのテーブルは、触れない
 
 
 def test_function_matches_the_code(template):
     props = template["Resources"]["ApiFunction"]["Properties"]
     assert props["Handler"] == "toio_racer.api.handler.lambda_handler"
     assert props["Runtime"].startswith("python3.")
-    module = ROOT / "toio_racer" / "api" / "handler.py"
-    assert "def lambda_handler" in module.read_text(encoding="utf-8")
+    assert "def lambda_handler" in (ROOT / "toio_racer" / "api" / "handler.py").read_text(encoding="utf-8")
+    assert props["MemorySize"] <= 512 and props["Timeout"] <= 15
 
 
-def test_cors_allows_only_the_app_and_local_dev_with_the_authorization_header(template):
-    cors = template["Resources"]["HttpApi"]["Properties"]["CorsConfiguration"]
+def test_function_url_cors_allows_only_the_app_and_local_dev(template):
+    url = template["Resources"]["ApiUrl"]["Properties"]
+    assert url["AuthType"] == "NONE"  # 認証は、アプリ自身が行う
+    cors = url["Cors"]
     assert cors["AllowOrigins"][0] == {"Ref": "AllowedOrigin"} and "*" not in cors["AllowOrigins"]
     assert "authorization" in cors["AllowHeaders"]
 
 
-def test_api_has_a_throttle_and_the_function_is_small(template):
+def test_direct_invocation_is_limited_to_the_function_url(template):
     res = template["Resources"]
-    limits = res["DefaultStage"]["Properties"]["DefaultRouteSettings"]
-    assert limits["ThrottlingRateLimit"] <= 20 and limits["ThrottlingBurstLimit"] <= 50  # 費用・悪用の防止
-    assert res["ApiFunction"]["Properties"]["MemorySize"] <= 512 and res["ApiFunction"]["Properties"]["Timeout"] <= 15
+    assert res["UrlPermission"]["Properties"]["FunctionUrlAuthType"] == "NONE"
+    assert res["UrlInvokePermission"]["Properties"]["InvokedViaFunctionUrl"] is True  # Lambdaを、直接呼ばせない
 
 
 def test_no_account_id_or_key_is_written(template):

@@ -80,6 +80,15 @@ jobs:
           aws s3 cp build/api.zip "s3://$BUCKET/$KEY" --only-show-errors
           echo "BUCKET=$BUCKET" >> "$GITHUB_ENV"
           echo "KEY=$KEY" >> "$GITHUB_ENV"
+      - name: 作成に失敗して空のまま残ったスタックを片付ける（ROLLBACK_COMPLETEのときだけ。中身は、何も無い）
+        run: |
+          STATUS=$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
+          echo "スタックの状態: $STATUS"
+          if [ "$STATUS" = "ROLLBACK_COMPLETE" ]; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+            echo "空のスタックを削除した"
+          fi
       - name: スタックを作成・更新する
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
@@ -98,6 +107,10 @@ jobs:
           echo "GET /me（ログインなし）: $(curl -s -o /dev/null -w '%{http_code}' "$URL/me")（401が正しい）"
           echo "POST /auth/session（不正なトークン）: $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")（401が正しい）"
           echo "GET /unknown: $(curl -s -o /dev/null -w '%{http_code}' "$URL/unknown")（404が正しい）"
+          ORIGIN="https://d30ikm157go1ne.cloudfront.net"
+          CORS=$(curl -s -D - -o /dev/null -X OPTIONS -H "Origin: $ORIGIN" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization' "$URL/auth/session" | tr -d '\r' | grep -i '^access-control-allow-origin' || true)
+          echo "CORS（画面のURLからの事前確認）: ${CORS:-なし}"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/me")" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
       - name: 結果（失敗した項目だけ表示する）
