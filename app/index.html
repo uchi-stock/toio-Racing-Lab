@@ -22,6 +22,7 @@
     background: #353b49; color: #e6e8ee;
   }
   button.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
+  a.btn { flex: 1; min-height: 44px; border-radius: 10px; font-size: 1rem; text-decoration: none; display: flex; align-items: center; justify-content: center; }
   #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
   input[type=range] { width: 100%; margin: 12px 0 0; }
   .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
@@ -53,6 +54,7 @@
   <button data-rate="2">2x</button>
   <button data-rate="4">4x</button>
 </div>
+<div class="row"><a class="btn" href="play.html" style="background:#3c7bff;color:#fff;font-weight:700">🎮 自分で走って、AIと勝負する</a></div>
 <h2>履歴（固定コースのタイム・秒）</h2>
 <div class="info">易=易しい 標=標準 難=難しい。数字をタップすると再生します。</div>
 <div class="tablewrap"><table id="table"></table></div>
