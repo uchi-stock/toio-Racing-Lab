@@ -81,3 +81,58 @@ def test_no_account_id_or_key_is_written(template):
     assert not re.search(r"\b\d{12}\b", text)  # アカウントID
     assert not re.search(r"AKIA[0-9A-Z]{16}", text)
     assert not re.search(r"[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com", text)  # クライアントIDは、パラメータで渡す
+
+
+# ---- 学習の依頼（#141） ----
+def _training_statements(template):
+    policies = {p["PolicyName"]: p["PolicyDocument"]["Statement"] for p in template["Resources"]["ApiRole"]["Properties"]["Policies"]}
+    return policies["training-api"]
+
+
+def test_training_policy_is_least_privilege(template):
+    by_action = {}
+    for st in _training_statements(template):
+        actions = st["Action"] if isinstance(st["Action"], list) else [st["Action"]]
+        for a in actions:
+            by_action[a] = st
+    assert set(by_action) == {"dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query", "dynamodb:Scan", "ecs:RunTask", "iam:PassRole", "s3:GetObject"}
+    # ジョブのテーブルと、その索引だけ。消す・更新は、できない（結果の更新は、学習のコンテナの役目）
+    resources = by_action["dynamodb:Query"]["Resource"]
+    assert len(resources) == 2 and any("index/by-user" in r["Sub"] for r in resources) and all("${JobTable}" in r["Sub"] for r in resources)
+    # 学習のタスクだけ、決まったクラスターで起動できる
+    run = by_action["ecs:RunTask"]
+    assert "${TaskFamily}:*" in run["Resource"]["Sub"] and "cluster/${ClusterName}" in run["Condition"]["ArnEquals"]["ecs:cluster"]["Sub"]
+    # ロールの受け渡しは、2つのロールだけ。ECSのタスクへ渡すときだけ
+    pas = by_action["iam:PassRole"]
+    assert pas["Resource"] == [{"Ref": "ExecutionRoleArn"}, {"Ref": "TaskRoleArn"}]
+    assert pas["Condition"]["StringEquals"]["iam:PassedToService"] == "ecs-tasks.amazonaws.com"
+    # 結果の読み出しは、results/ 以下だけ（モデル・Lambdaの配布物は、読めない）
+    assert by_action["s3:GetObject"]["Resource"]["Sub"].endswith("/results/*")
+    assert not any(st.get("Resource") == "*" for st in _training_statements(template))
+
+
+def test_training_task_security_group_accepts_no_inbound_traffic(template):
+    sg = template["Resources"]["TaskSecurityGroup"]
+    assert sg["Type"] == "AWS::EC2::SecurityGroup"
+    assert "SecurityGroupIngress" not in sg["Properties"] and sg["Properties"]["VpcId"] == {"Ref": "VpcId"}
+
+
+def test_training_start_is_off_by_default_and_lambda_gets_every_setting(template):
+    assert template["Parameters"]["TrainingStart"]["Default"] == "off"
+    env = template["Resources"]["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    handler = (ROOT / "toio_racer" / "api" / "handler.py").read_text(encoding="utf-8")
+    for key in ("JOB_TABLE", "CLUSTER_NAME", "TASK_FAMILY", "SUBNET_IDS", "SECURITY_GROUP_IDS", "MODEL_BUCKET",
+                "DAILY_LIMIT_PER_USER", "DAILY_LIMIT_ALL", "TRAINING_START"):
+        assert key in env and f'"{key}"' in handler, key  # テンプレートが渡し、ハンドラーが読む
+    assert env["SECURITY_GROUP_IDS"] == {"Ref": "TaskSecurityGroup"}
+
+
+def test_deploy_workflow_passes_every_required_parameter_and_foundation_provides_the_outputs(template):
+    workflow = (ROOT / ".github" / "workflows" / "aws-deploy.yml").read_text(encoding="utf-8")
+    required = [name for name, p in template["Parameters"].items() if "Default" not in p]
+    for name in required:
+        assert f'"{name}=' in workflow, f"デプロイが、必須のパラメータ {name} を渡していません"
+    foundation = yaml.load((ROOT / "infra" / "foundation.yml").read_text(encoding="utf-8"), Loader=_Loader)
+    for output in ("JobTableName", "ClusterName", "TaskDefinitionFamily", "ExecutionRoleArn", "TaskRoleArn"):
+        assert output in foundation["Outputs"] and f"$(out {output})" in workflow, output  # 土台が出力し、デプロイが読む
+    assert "ModelBucketName" in foundation["Outputs"] and "ModelBucketName" in workflow

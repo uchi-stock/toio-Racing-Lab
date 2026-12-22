@@ -23,6 +23,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 画面の配信（S3 + CloudFront）は [docs/hosting.md](docs/hosting.md)
 - 画面（フロントエンド）の構成と、React への移行の状況は [docs/frontend.md](docs/frontend.md)
 - ログイン（Googleアカウント。ログイン前は、再生と閲覧だけ）は [docs/login.md](docs/login.md)
+- 学習の依頼API（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
 
 ```bash
 pip install -r requirements.txt
@@ -609,7 +610,7 @@ toio-Racing-Lab/
 │   ├── competition/   （予定）time_attack / leaderboard
 │   └── hardware/      （予定）interface / toio_ble
 ├── tests/             [済]
-├── docs/              [済] simulator / benchmark-phase1 / aws-infra / toio-specs / hosting / frontend / login
+├── docs/              [済] simulator / benchmark-phase1 / aws-infra / toio-specs / hosting / frontend / login / training-api
 ├── frontend/          [一部] 画面（React + Vite + TypeScript）。プレビューを移した（docs/frontend.md）
 ├── app/               [済] 結果のデータ・印刷PDF・アイコン・まだ移していない画面（タイム表・手動運転）
 ├── api/               （予定）Lambda（学習ジョブ受付・予算検証）

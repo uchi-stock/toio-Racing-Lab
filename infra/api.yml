@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: toio AI Racing Lab - アプリから呼ぶAPI（Lambdaの関数URL。ログイン #55・API #141）
+Description: toio AI Racing Lab - アプリから呼ぶAPI（Lambdaの関数URL。ログイン #55・学習の依頼 #141）
 
 # 注意: このファイルは公開リポジトリに置く。アカウントIDなどは書かず、疑似パラメータで参照する。
 # 使っていない間は、費用がほぼ発生しない（Lambdaは、呼ばれた分だけ。関数URLに、追加の費用は無い）。
@@ -22,13 +22,48 @@ Parameters:
     Description: 画面のURL（CORSで、呼び出しを許す）
   CodeBucket:
     Type: String
-    Description: Lambdaの配布物を置くS3バケット（土台のスタックの ModelBucketName）
+    Description: Lambdaの配布物と、学習の結果を置くS3バケット（土台のスタックの ModelBucketName）
   CodeKey:
     Type: String
     Description: 配布物のS3キー（版ごとに変える。変えないと、Lambdaのコードが更新されない）
   LogRetentionDays:
     Type: Number
     Default: 14
+  # ---- 学習の依頼（#141）。土台のスタック（foundation）の出力と、既定のVPCを、デプロイのときに渡す ----
+  JobTable:
+    Type: String
+    Description: ジョブのDynamoDBテーブル名（土台の JobTableName）
+  ClusterName:
+    Type: String
+    Description: 学習を動かすECSクラスター名（土台の ClusterName）
+  TaskFamily:
+    Type: String
+    Description: 学習のタスク定義のファミリー名（土台の TaskDefinitionFamily）
+  ExecutionRoleArn:
+    Type: String
+    Description: タスクの実行ロール（土台の出力。起動のときに、ECSへ渡す）
+  TaskRoleArn:
+    Type: String
+    Description: タスクのロール（土台の出力。起動のときに、ECSへ渡す）
+  VpcId:
+    Type: String
+    Description: 学習のタスクを置くVPC（既定のVPC）
+  SubnetIds:
+    Type: CommaDelimitedList
+    Description: 学習のタスクを置くサブネット（既定のVPCのもの。カンマ区切り）
+  DailyLimitPerUser:
+    Type: Number
+    Default: 50
+    Description: 利用者ごとの、1日の学習の回数の上限
+  DailyLimitAll:
+    Type: Number
+    Default: 100
+    Description: 全体の、1日の学習の回数の上限（誰でもログインできるため、費用の上限として）
+  TrainingStart:
+    Type: String
+    Default: "off"
+    AllowedValues: ["on", "off"]
+    Description: 学習のコンテナを起動するか。学習の実行基盤（イメージ）ができるまでは、off（#142）
 
 Resources:
   # セッションの署名鍵を入れる、専用の小さなテーブル。鍵は、Lambdaが初回にランダムに作る（値は、誰も知らない）。
@@ -45,6 +80,13 @@ Resources:
       KeySchema:
         - AttributeName: pk
           KeyType: HASH
+
+  # 学習のタスクに付ける、ネットワークの設定。入ってくる通信は、受けない（出ていく通信だけ。ECR・S3・DynamoDBへ）
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: toio lab training task (no inbound)
+      VpcId: !Ref VpcId
 
   ApiLogGroup:
     Type: AWS::Logs::LogGroup
@@ -75,6 +117,31 @@ Resources:
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                 Resource: !GetAtt SecretTable.Arn
+        # 学習の依頼（#141）: ジョブの読み書き・学習タスクの起動・結果の読み出し。それぞれ、必要なものだけ
+        - PolicyName: training-api
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:Query, dynamodb:Scan]
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JobTable}"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${JobTable}/index/by-user"
+              - Effect: Allow
+                Action: ecs:RunTask
+                Resource: !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${TaskFamily}:*"
+                Condition:
+                  ArnEquals:
+                    ecs:cluster: !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/${ClusterName}"
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: [!Ref ExecutionRoleArn, !Ref TaskRoleArn]
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ecs-tasks.amazonaws.com
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "arn:aws:s3:::${CodeBucket}/results/*"
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -84,8 +151,8 @@ Resources:
       Runtime: python3.12
       Handler: toio_racer.api.handler.lambda_handler
       Role: !GetAtt ApiRole.Arn
-      MemorySize: 256
-      Timeout: 10
+      MemorySize: 512
+      Timeout: 15
       Code:
         S3Bucket: !Ref CodeBucket
         S3Key: !Ref CodeKey
@@ -93,6 +160,15 @@ Resources:
         Variables:
           GOOGLE_CLIENT_ID: !Ref GoogleClientId
           SESSION_SECRET_TABLE: !Ref SecretTable
+          JOB_TABLE: !Ref JobTable
+          CLUSTER_NAME: !Ref ClusterName
+          TASK_FAMILY: !Ref TaskFamily
+          SUBNET_IDS: !Join [",", !Ref SubnetIds]
+          SECURITY_GROUP_IDS: !Ref TaskSecurityGroup
+          MODEL_BUCKET: !Ref CodeBucket
+          DAILY_LIMIT_PER_USER: !Ref DailyLimitPerUser
+          DAILY_LIMIT_ALL: !Ref DailyLimitAll
+          TRAINING_START: !Ref TrainingStart
 
   # 公開のURL。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）。CORSは、画面のURLとローカル開発だけ
   ApiUrl:

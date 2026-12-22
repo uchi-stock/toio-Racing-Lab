@@ -89,17 +89,33 @@ jobs:
             aws cloudformation wait stack-delete-complete --stack-name "$STACK"
             echo "空のスタックを削除した"
           fi
+      - name: 土台の出力と、既定のVPCを読む（学習の依頼に使う）
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name toio-lab-foundation --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          VPC=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+          test "$VPC" != "None" || { echo "::error::既定のVPCがありません"; exit 1; }
+          SUBNETS=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')
+          test -n "$SUBNETS" || { echo "::error::既定のサブネットがありません"; exit 1; }
+          for v in "$VPC" "$SUBNETS"; do echo "::add-mask::$v"; done
+          {
+            echo "JOB_TABLE=$(out JobTableName)"; echo "CLUSTER=$(out ClusterName)"; echo "FAMILY=$(out TaskDefinitionFamily)"
+            echo "EXEC_ROLE=$(out ExecutionRoleArn)"; echo "TASK_ROLE=$(out TaskRoleArn)"; echo "VPC=$VPC"; echo "SUBNETS=$SUBNETS"
+          } >> "$GITHUB_ENV"
+          echo "既定のVPC: あり／サブネット: $(echo "$SUBNETS" | tr ',' '\n' | wc -l) 個"
       - name: スタックを作成・更新する
         env:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
         run: |
           test -n "$GOOGLE_CLIENT_ID" || { echo "GOOGLE_OAUTH_CLIENT_ID が、Secretsにありません"; exit 1; }
+          for v in "$EXEC_ROLE" "$TASK_ROLE"; do echo "::add-mask::$v"; done
           aws cloudformation deploy \
             --stack-name "$STACK" \
             --template-file infra/api.yml \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
-            --parameter-overrides "GoogleClientId=$GOOGLE_CLIENT_ID" "CodeBucket=$BUCKET" "CodeKey=$KEY"
+            --parameter-overrides "GoogleClientId=$GOOGLE_CLIENT_ID" "CodeBucket=$BUCKET" "CodeKey=$KEY" \
+              "JobTable=$JOB_TABLE" "ClusterName=$CLUSTER" "TaskFamily=$FAMILY" "ExecutionRoleArn=$EXEC_ROLE" "TaskRoleArn=$TASK_ROLE" \
+              "VpcId=$VPC" "SubnetIds=$SUBNETS"
       - name: 動作確認（ログイン前の呼び出しが、401で断られること）
         run: |
           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
@@ -113,7 +129,12 @@ jobs:
           echo "CORS（画面のURLからの事前確認）: ${CORS:-なし}"
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/me")" = "401"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
+          # 学習のAPI（#141）: ログインが無ければ、全て401。起動はまだオフなので、ここでは、学習を始めない
+          for p in trainings trainings/options trainings/x trainings/x/laps; do
+            echo "GET /$p（ログインなし）: $(curl -s -o /dev/null -w '%{http_code}' "$URL/$p")（401が正しい）"
+            test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/$p")" = "401"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/trainings")" = "401"
       - name: 結果（失敗した項目だけ表示する）
         if: always()
         run: |
