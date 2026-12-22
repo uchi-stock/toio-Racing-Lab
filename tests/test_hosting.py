@@ -73,3 +73,9 @@ def test_deploy_workflow_masks_the_account_id_and_invalidates_the_cache():
     assert "::add-mask::" in text
     assert text.index("::add-mask::") < text.index("s3 sync")  # 送る前にマスクする
     assert "create-invalidation" in text
+
+
+def test_deploy_workflow_checks_the_public_url_after_deploying():
+    text = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
+    assert text.index("create-invalidation") < text.index("公開URLの動作確認")
+    assert "results/benchmark_v3.json" in text and "print/easy-1-a4.pdf" in text
