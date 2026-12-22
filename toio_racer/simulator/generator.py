@@ -25,6 +25,7 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class CourseConditions:
     size: Range = (90.0, 150.0)  # コースの大きさ（基準の半径）
     complexity: Range = (0.1, 1.0)  # 複雑さ（大きいほど曲がりくねる）
     aspect: Range = (0.7, 1.4)  # 横長さ（横 / 縦）
+    shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane
 
     def validate(self) -> "CourseConditions":
         """走行不能・不正な条件は、理由を付けて拒否する。"""
@@ -48,6 +50,8 @@ class CourseConditions:
                 raise ValueError(f"{label}の範囲が逆です（最小 {lo} > 最大 {hi}）")
             if lo < 0 or (key != "complexity" and lo == 0):
                 raise ValueError(f"{label}は正の値にしてください（最小 {lo}）")
+        if self.shape not in SHAPES:
+            raise ValueError(f"コースの型は {', '.join(SHAPES)} のどれかを指定してください: {self.shape!r}")
         longest = self.size[1] * max(1.0, self.aspect[1])
         if MIN_RADIUS_RATIO * self.width[0] > longest:
             raise ValueError(
@@ -59,7 +63,7 @@ class CourseConditions:
         return self
 
     def to_dict(self) -> dict:
-        return {k: list(v) for k, v in asdict(self).items()}
+        return {k: (v if isinstance(v, str) else list(v)) for k, v in asdict(self).items()}
 
     @classmethod
     def preset(cls, name: str) -> "CourseConditions":
@@ -75,12 +79,15 @@ class CourseConditions:
             key, _, raw = item.partition("=")
             if key not in values:
                 raise ValueError(f"未知の条件です: {key}（{', '.join(values)}）")
+            if key == "shape":
+                values[key] = raw
+                continue
             lo, sep, hi = raw.partition("-")
             try:
                 values[key] = (float(lo), float(hi if sep else lo))
             except ValueError:
                 raise ValueError(f"範囲は 最小-最大 で指定してください: {item!r}") from None
-        return cls(**{k: tuple(v) for k, v in values.items()}).validate()
+        return cls(**{k: (v if isinstance(v, str) else tuple(v)) for k, v in values.items()}).validate()
 
 
 # 難易度の3段階。難しさの指標（最小の曲率半径 / 幅）の中央値は、易しい 約1.4、標準 約1.1、難しい 約0.9
@@ -117,6 +124,69 @@ def _try_generate(rng: np.random.Generator, spacing: float, cond: CourseConditio
     return track
 
 
+def _stadium(length: float, radius: float, step: float = 1.0) -> np.ndarray:
+    """2本の直線と2つの半円でできた閉曲線（反時計回り）。直線の長さが ``length``、半円の半径が ``radius``。"""
+    half = length / 2.0
+    bottom = np.stack([np.arange(-half, half, step), np.full(int(np.ceil(length / step)), -radius)], axis=1)
+    m = max(8, int(np.pi * radius / step))
+    a = np.linspace(-np.pi / 2, np.pi / 2, m, endpoint=False)
+    right = np.stack([half + radius * np.cos(a), radius * np.sin(a)], axis=1)
+    top = np.stack([np.arange(half, -half, -step), np.full(int(np.ceil(length / step)), radius)], axis=1)
+    b = np.linspace(np.pi / 2, 3 * np.pi / 2, m, endpoint=False)
+    left = np.stack([-half + radius * np.cos(b), radius * np.sin(b)], axis=1)
+    return np.vstack([bottom, right, top, left])
+
+
+def _wave(pts: np.ndarray, x0: float, span: float, amp: float, mask: np.ndarray) -> None:
+    """``x0`` から ``span`` の区間で、中心線に左右の切り返し（S字）を入れる。両端はなめらかにつなぐ。"""
+    u = (pts[:, 0] - x0) / span
+    inside = mask & (u > 0.0) & (u < 1.0)
+    pts[inside, 1] += amp * 1.55 * np.sin(2 * np.pi * u[inside]) * np.sin(np.pi * u[inside]) ** 2
+
+
+def _shape_points(rng: np.random.Generator, cond: CourseConditions, width: float, base: float, aspect: float):
+    """コースの型ごとの中心線（原点まわり）。"""
+    shape = cond.shape
+    t = np.linspace(0.0, 2.0 * np.pi, 720, endpoint=False)
+    if shape == "oval":  # 楕円
+        return np.stack([base * aspect * np.cos(t), base * np.sin(t)], axis=1)
+    if shape == "s_curve":  # 長い直線2本が、どちらもゆるいS字にうねる
+        length = base * rng.uniform(1.8, 2.4)
+        pts = _stadium(length, width * rng.uniform(1.2, 1.7))
+        _wave(pts, -length / 2.0, length, width * rng.uniform(0.2, 0.4), np.ones(len(pts), dtype=bool))
+        return pts
+    radius = width * rng.uniform(0.95, 1.25)
+    if shape == "hairpin":  # 長い直線と、きついUターン2つ
+        pts = _stadium(base * rng.uniform(1.4, 2.0), radius)
+        return pts
+    if shape == "chicane":  # 直線の途中に、左右の切り返しを1つ入れる
+        length = base * rng.uniform(1.8, 2.4)
+        pts = _stadium(length, radius * rng.uniform(1.3, 1.8))
+        amp = width * rng.uniform(0.35, 0.6)
+        span = width * rng.uniform(6.5, 9.0)
+        low = pts[:, 1] < -(pts[:, 1].max() - 1e-6) + 1.0  # 下側の直線
+        _wave(pts, -span / 2.0, span, amp, low)
+        return pts
+    raise ValueError(shape)
+
+
+def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions) -> Track | None:
+    width = rng.uniform(*cond.width)
+    base = rng.uniform(*cond.size)
+    aspect = rng.uniform(*cond.aspect)
+    pts = _shape_points(rng, cond, width, base, aspect)
+    extent = float((pts.max(axis=0) - pts.min(axis=0)).max())
+    if extent > MAX_EXTENT:
+        pts = pts * (MAX_EXTENT / extent)
+    pts = pts + np.array(MAT_CENTER) - (pts.max(axis=0) + pts.min(axis=0)) / 2.0
+    track = Track(pts, width, closed=True, spacing=spacing)
+    if track.min_radius() < MIN_RADIUS_RATIO * width:
+        return None
+    if track.min_separation() < MIN_SEPARATION_RATIO * width:
+        return None
+    return track
+
+
 def generate_track(
     seed: int,
     *,
@@ -128,10 +198,10 @@ def generate_track(
     cond = (conditions or CourseConditions()).validate()
     rng = np.random.default_rng(seed)
     for _ in range(max_attempts):
-        track = _try_generate(rng, spacing, cond)
+        track = (_try_generate if cond.shape == "mixed" else _try_shape)(rng, spacing, cond)
         if track is not None:
             track.track_id = f"gen_{seed}"
-            track.name = f"Generated {seed}"
+            track.name = f"Generated {seed}" if cond.shape == "mixed" else f"{cond.shape} {seed}"
             return track
     raise RuntimeError(
         f"seed={seed}: 走行可能なコースを生成できませんでした。条件 {cond.to_dict()} を緩めてください"

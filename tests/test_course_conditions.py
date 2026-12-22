@@ -67,3 +67,48 @@ def test_env_generates_courses_within_conditions():
     for _ in range(5):
         env.reset()
         assert cond.width[0] <= env.track.width <= cond.width[1]
+
+
+# ---- コースの型（#33）----
+from toio_racer.simulator.generator import SHAPES  # noqa: E402
+
+
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s != "mixed"])
+def test_each_shape_generates_valid_closed_courses(shape):
+    cond = CourseConditions(shape=shape)
+    for seed in range(20000, 20012):
+        t = generate_track(seed, conditions=cond)
+        assert t.closed and t.min_radius() >= 0.8 * t.width and t.min_separation() >= 1.15 * t.width
+        assert (t.points.max(0) - t.points.min(0)).max() <= 360.5
+        assert t.name.startswith(shape)
+
+
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s != "mixed"])
+def test_shape_is_reproducible(shape):
+    cond = CourseConditions(shape=shape)
+    assert np.array_equal(generate_track(7, conditions=cond).points, generate_track(7, conditions=cond).points)
+
+
+def test_shapes_have_their_characteristic_forms():
+    oval = generate_track(20001, conditions=CourseConditions(shape="oval"))
+    hairpin = generate_track(20001, conditions=CourseConditions(shape="hairpin"))
+    # 楕円はなめらか。ヘアピン（直線2本とUターン）は、曲率半径の最小が小さい
+    assert oval.min_radius() / oval.width > hairpin.min_radius() / hairpin.width
+    # ヘアピンは、細長い
+    w, h = hairpin.points.max(0) - hairpin.points.min(0)
+    assert max(w, h) / min(w, h) > 1.8
+
+
+def test_invalid_shape_and_parse():
+    with pytest.raises(ValueError) as e:
+        CourseConditions(shape="zigzag").validate()
+    assert "oval" in str(e.value)
+    c = CourseConditions.parse(["shape=hairpin", "width=44-50"])
+    assert c.shape == "hairpin" and c.width == (44.0, 50.0)
+    assert c.to_dict()["shape"] == "hairpin"
+
+
+def test_shape_works_in_env():
+    env = RacingEnv(seeds=range(5), conditions=CourseConditions(shape="chicane"))
+    env.reset()
+    assert env.track.name.startswith("chicane")
