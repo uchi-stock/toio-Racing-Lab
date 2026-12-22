@@ -13,6 +13,8 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch
 
 COPY pyproject.toml ./
 COPY toio_racer ./toio_racer
+# 固定コースのデータ（計測に使う）。toio_racer/benchmark.py が、パッケージの隣の app/results から読む（#165）
+COPY app/results/benchmark_*.json ./app/results/
 COPY flags.json ./
 # pygame（描画）と reportlab（印刷）は、学習に要らないので入れない。
 # flags.json をパッケージの隣から読むため、通常ではなく編集可能（-e）でインストールする

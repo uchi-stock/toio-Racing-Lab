@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from toio_racer.jobs.model import JobStatus, TrainingJob
-from toio_racer.jobs.runner import JobRequestError, SpotInterrupted
+from toio_racer.jobs.runner import FAILURE_MESSAGE, JobRequestError, SpotInterrupted
 from toio_racer.jobs.store import LocalJobStore
 from toio_racer.jobs.worker import ResultStorage, S3ResultStorage, measure_with_factory, run_worker
 
@@ -103,7 +103,8 @@ def test_training_failure_is_recorded_not_raised(tmp_path):
     store = LocalJobStore(tmp_path / "jobs")
     _job(store)
     job = run_worker(store, FakeStorage(), "t1", tmp_path / "work", train=fake_train(fail=RuntimeError("壊れた")), measure=fake_measure)
-    assert job.status == JobStatus.FAILED and "壊れた" in job.error
+    assert job.status == JobStatus.FAILED and "壊れた" not in job.error  # 詳細は、利用者へ出さない（ログへ）
+    assert job.error == FAILURE_MESSAGE
 
 
 def test_spot_interruption_ends_as_failed_with_a_friendly_message_instead_of_waiting_forever(tmp_path):
@@ -225,3 +226,31 @@ def test_train_image_workflow_pushes_to_the_repository_the_task_definition_uses_
     assert "worker --help" in wf  # 登録する前に、入口が動くことを確かめる
     dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
     assert '".[aws]"' in dockerfile and "boto3" in (root / "pyproject.toml").read_text(encoding="utf-8")
+
+
+def test_image_contains_only_the_fixed_course_data_from_app_and_the_ci_checks_it():
+    """イメージには、固定コースのデータ（計測に使う）だけを入れる。無いと、学習のあとの計測で失敗する（#165）。"""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    ignore = (root / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    dockerfile = (root / "Dockerfile").read_text(encoding="utf-8")
+    assert "app/*" in ignore and "!app/results/benchmark_*.json" in ignore and "app" not in ignore  # appごとは外さない
+    assert ignore.index("app/*") < ignore.index("!app/results") < ignore.index("app/results/*") < ignore.index("!app/results/benchmark_*.json")
+    assert "COPY app/results/benchmark_*.json ./app/results/" in dockerfile
+    assert list((root / "app/results").glob("benchmark_*.json"))  # 入れるファイルが、実際にある
+    docker_ci = (root / ".github/workflows/docker.yml").read_text(encoding="utf-8")
+    assert "benchmark.load()" in docker_ci  # CIが、イメージの中で、読めることを確かめる
+
+
+def test_worker_failure_shows_users_only_the_friendly_message_and_logs_the_detail(tmp_path, capsys):
+    """内部の情報（パス・バケット名など）を含みうる例外の文面は、画面へ出さず、ログへ出す（#165）。"""
+    store = LocalJobStore(tmp_path / "jobs")
+    _job(store)
+
+    def measure(model_path, job):
+        raise FileNotFoundError("/app/app/results/benchmark_v5.json")
+
+    job = run_worker(store, FakeStorage(), "t1", tmp_path / "work", train=fake_train(), measure=measure)
+    assert job.status == JobStatus.FAILED and job.error == FAILURE_MESSAGE and "/app/" not in job.error
+    assert "FileNotFoundError" in capsys.readouterr().out  # 詳細は、ログ（標準出力）へ

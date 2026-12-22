@@ -8,6 +8,7 @@ on:
       - ".dockerignore"
       - "pyproject.toml"
       - "toio_racer/**"
+      - "app/results/benchmark_*.json"
       - ".github/workflows/docker.yml"
   workflow_dispatch:
 
@@ -26,6 +27,8 @@ jobs:
         run: docker build -t toio-racer-train .
       - name: 概算の表示（学習は実行しない）
         run: docker run --rm toio-racer-train estimate --mode standard
+      - name: 固定コースのデータが、イメージに入っていること（無いと、学習のあとの計測で失敗する。#165）
+        run: docker run --rm --entrypoint python toio-racer-train -c "from toio_racer import benchmark; c = benchmark.load(); assert len(c) >= 3, len(c); print('固定コース', len(c), '本')"
       - name: クラウドの入口（worker）が読み込めること
         run: |
           docker run --rm toio-racer-train worker --help

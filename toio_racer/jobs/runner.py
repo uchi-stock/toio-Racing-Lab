@@ -27,6 +27,9 @@ class JobRequestError(ValueError):
     """依頼の内容が不正なとき。"""
 
 
+FAILURE_MESSAGE = "学習に失敗しました。しばらくしてから、もう一度お試しください"  # 利用者へ出す文。詳細は、ログ（CloudWatch）へ
+
+
 class SpotInterrupted(RuntimeError):
     """Spotの中断など、チェックポイントから再実行できる中断。"""
 
@@ -158,7 +161,10 @@ def run_job(
         return job
     except Exception as e:  # noqa: BLE001 学習の失敗は、全て記録して終える
         job.actual_cost_estimate += cost.actual_cost(clock() - t0, resources)
-        job.error = f"{type(e).__name__}: {e}"
+        # 例外の文面は、ファイルのパスやS3のバケット名など、内部の情報を含みうる。利用者へは、案内だけを出し、詳細はログへ残す。
+        # 入力の誤り（元のモデルが無いなど）は、利用者が直せるので、理由をそのまま出す
+        print(f"学習の失敗: {training_id} {type(e).__name__}: {e}")
+        job.error = str(e) if isinstance(e, JobRequestError) else FAILURE_MESSAGE
         job.transition(JobStatus.FAILED)
         store.put(job)
         return job
