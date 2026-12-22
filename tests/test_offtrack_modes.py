@@ -1,0 +1,81 @@
+"""コースアウト時の挙動（#11）のテスト。学習は実行しない。"""
+
+import math
+
+import numpy as np
+import pytest
+
+from toio_racer import benchmark
+from toio_racer.environment.racing_env import RacingEnv
+from toio_racer.learning.evaluate import evaluate, pure_pursuit_factory
+
+
+def drive_straight(env, steps=400):
+    env.reset(seed=0)
+    last = {}
+    for _ in range(steps):
+        _, _, term, trunc, last = env.step([1.0, 1.0])
+        if term or trunc:
+            break
+    return last, term
+
+
+def test_gameover_is_default_and_ends_at_first_off_track():
+    env = RacingEnv(seeds=[3], randomize_start=False)
+    info, term = drive_straight(env)
+    assert term and info["off_track"] and info["off_track_events"] == 1 and info["respawns"] == 0
+
+
+def test_respawn_puts_the_car_back_on_the_centerline_and_adds_penalty():
+    env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn", max_respawns=3)
+    env.reset(seed=0)
+    elapsed_before = None
+    for _ in range(400):
+        _, _, term, trunc, info = env.step([1.0, 1.0])
+        if info["respawns"] == 1:
+            break
+    assert info["respawns"] == 1 and not term and not info["off_track"]
+    s, lateral, *_ = env.track.project(env.vehicle.pos)
+    assert abs(lateral) < 1e-6  # 中心線上
+    assert env.vehicle.speed == pytest.approx(0.0)
+    heading = env.track.heading_at(s)
+    assert math.cos(env.vehicle.theta - heading) == pytest.approx(1.0, abs=1e-6)
+    assert info["elapsed"] >= env.respawn_penalty  # 停止時間がタイムに入る
+
+
+def test_respawn_gives_up_after_the_limit():
+    env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn", max_respawns=2)
+    info, term = drive_straight(env, steps=2000)
+    assert term and info["respawns"] == 2 and info["off_track_events"] == 3
+
+
+def test_spin_is_recorded_for_replay():
+    env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn")
+    env.reset(seed=0)
+    for _ in range(400):
+        *_, info = env.step([1.0, 1.0])
+        if info["respawns"]:
+            break
+    n = round(env.respawn_penalty / env.sub_dt)
+    spin = np.array(env._poses[-n:])
+    assert np.allclose(spin[:, 0], spin[0, 0]) and np.allclose(spin[:, 1], spin[0, 1])  # その場
+    assert spin[-1, 2] - spin[0, 2] > 2 * math.pi * 0.9  # 1回転
+
+
+def test_invalid_mode_rejected():
+    with pytest.raises(ValueError):
+        RacingEnv(seeds=[3], offtrack_mode="spin")
+
+
+def test_pure_pursuit_never_respawns_so_times_are_unchanged():
+    a = benchmark.run_benchmark(pure_pursuit_factory)["summary"]
+    b = benchmark.run_benchmark(pure_pursuit_factory, offtrack_mode="respawn")["summary"]
+    assert a == b
+
+
+def test_evaluate_counts_every_off_track_event():
+    def straight(env):
+        return lambda obs: np.array([1.0, 1.0])
+
+    r = evaluate(straight, [3], offtrack_mode="respawn")
+    assert r["off_track_count"] >= 2 and r["completion_rate"] == 0.0
