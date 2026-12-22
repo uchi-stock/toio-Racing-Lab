@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.20.0...v1.21.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** 学習画面を加える（設定・学習開始・結果のタイム・シミュレーター） ([#162](https://github.com/uchi-stock/toio-Racing-Lab/issues/162)) ([97e243f](https://github.com/uchi-stock/toio-Racing-Lab/commit/97e243fa93924cceb8d846faa39c6088efc998a0)), closes [#143](https://github.com/uchi-stock/toio-Racing-Lab/issues/143) [#144](https://github.com/uchi-stock/toio-Racing-Lab/issues/144)
+
 # [1.20.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.19.0...v1.20.0) (2026-12-22)
 
 
