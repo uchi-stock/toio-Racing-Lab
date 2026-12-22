@@ -14,10 +14,11 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 固定コース5本での同条件のタイム計測と、結果の保存・振り返り（スマホアプリ）
 - アプリ（GitHub Pages）: https://uchi-stock.github.io/toio-Racing-Lab/
 - 選択式の操作（実機相当）、反応の速さ（人間並み）、学習回数の上限
-- 固定コース（v2）は、公式プレイマット（A3横）に収まる。印刷用のPDF（A3マット版、A4貼り合わせ版）を、アプリから取得できる。発注や印刷は、ユーザーが自分で行う
+- 固定コース（v3）は、A4横1枚に実寸で収まる。toio本体・速さも、公式の仕様どおり（実寸）。印刷用のPDF（A4実寸、A3マット版。どちらも1枚）を、アプリから取得できる。発注や印刷は、ユーザーが自分で行う
 - 自分で走ってAIと勝負する画面（アプリの「自分で走って、AIと勝負する」）
 - 仕様・使い方は [docs/simulator.md](docs/simulator.md)
 - AWS学習基盤（作成中）は [docs/aws-infra.md](docs/aws-infra.md)
+- toio の実寸・仕様（出典つき）は [docs/toio-specs.md](docs/toio-specs.md)
 
 ```bash
 pip install -r requirements.txt
@@ -346,9 +347,9 @@ Lookaheadは各点の相対X,Yで表す。
 
 選択式の11種類は次のとおり（数値は仮置き。実機の計測で決め直す）。
 
-- 前進: 3段階の速さ。0.5秒間まっすぐ進む
-- 旋回: その場で左右に90度（0.4秒間）
-- カーブ: 左右それぞれ3段階（ゆるい / ふつう / きつい）。0.5秒間
+- 前進: 3段階の速さ。0.2秒間まっすぐ進む
+- 旋回: その場で左右に90度（0.2秒間）
+- カーブ: 左右それぞれ3段階（ゆるい / ふつう / きつい）。0.2秒間
 
 詳細は [docs/simulator.md](docs/simulator.md) を参照する。
 
@@ -604,7 +605,7 @@ toio-Racing-Lab/
 │   ├── competition/   （予定）time_attack / leaderboard
 │   └── hardware/      （予定）interface / toio_ble
 ├── tests/             [済]
-├── docs/              [済] simulator / benchmark-phase1 / aws-infra
+├── docs/              [済] simulator / benchmark-phase1 / aws-infra / toio-specs
 ├── app/               （予定）スマホアプリ（React + TypeScript + PWA）
 ├── api/               （予定）Lambda（学習ジョブ受付・予算検証）
 ├── infra/             （予定）AWS構成

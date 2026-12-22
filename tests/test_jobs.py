@@ -110,9 +110,9 @@ def test_user_id_required(store):
 
 # ---- 費用と予算 ----
 def test_estimate_matches_measured_benchmark():
-    # 連続値20万ステップは、1 vCPUで約76秒（docs/benchmark-phase1.md）
+    # 連続値20万ステップは、1 vCPUで約91秒（実寸の物理での実測。docs/benchmark-phase1.md）
     est = cost.estimate(200_000, "continuous", "none")
-    assert est.seconds == pytest.approx(76.9, abs=1.0)
+    assert est.seconds == pytest.approx(91.3, abs=1.0)
     assert 0 < est.cost < 0.01  # 目標の1回 $0.10 より、2桁ほど小さい
 
 

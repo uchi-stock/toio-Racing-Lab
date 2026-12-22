@@ -17,12 +17,12 @@ DEFAULT_BUDGET = 0.10  # [USD] 学習1回あたりの上限（学習コンピュ
 
 # 1 vCPUでの学習の速さ [ステップ/秒]。(操作方式, 反応の速さ) → 値。docs/benchmark-phase1.md と同じ測定
 STEPS_PER_SECOND = {
-    ("continuous", "none"): 2600.0,
+    ("continuous", "none"): 2190.0,  # 実測（実寸の物理・A4のコース、#47）: 20万ステップ91秒
     ("continuous", "fast"): 1800.0,  # 仮置き（未測定）
-    ("continuous", "human"): 1200.0,
-    ("discrete", "none"): 590.0,
-    ("discrete", "fast"): 590.0,  # 仮置き（未測定。離散は1操作が長く、反応の影響が小さい想定）
-    ("discrete", "human"): 590.0,  # 仮置き（未測定）
+    ("continuous", "human"): 1200.0,  # 仮置き（実寸では未測定）
+    ("discrete", "none"): 1030.0,  # 実測（同上）: 20万ステップ195秒
+    ("discrete", "fast"): 1030.0,  # 仮置き（未測定。離散は1操作が長く、反応の影響が小さい想定）
+    ("discrete", "human"): 1030.0,  # 仮置き（未測定）
 }
 # 学習モード: ステップ数の目安（連続値・反応なしの場合）。上限は「Deep」
 MODES = {"quick": 50_000, "standard": 200_000, "deep": 1_000_000}

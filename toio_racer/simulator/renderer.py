@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ..mat import CUBE_BODY_MM, mm_to_units
+
 WINDOW = 640
 MARGIN = 30
 BG = (30, 33, 40)
@@ -66,7 +68,7 @@ class Renderer:
             pg.draw.lines(self.surface, TRAIL, False, [to_px(p) for p in env._trail], 2)
         # マシン: toioのように白い四角。進行方向に小さな三角の印を付ける
         c, s = np.cos(veh.theta), np.sin(veh.theta)
-        half = max(veh.params.wheel_base * scale * 0.35, 5.0)
+        half = max(mm_to_units(CUBE_BODY_MM) / 2.0 * scale, 5.0)  # toio本体の実寸（31.8mm角）の半分
 
         def tf(x, y):
             # 画面のy軸は下向きなので、ワールドのy成分は反転する

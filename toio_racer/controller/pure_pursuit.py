@@ -18,7 +18,7 @@ class PurePursuit:
         params: VehicleParams | None = None,
         *,
         lookahead_min: float = 30.0,
-        lookahead_gain: float = 0.35,
+        lookahead_gain: float = 0.14,
         speed_ratio: float = 0.7,
         curve_slowdown: float = 40.0,
     ):
