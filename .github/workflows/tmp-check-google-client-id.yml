@@ -1,5 +1,5 @@
 name: tmp-check-google-client-id
-# 一時的な確認用（確認が終わったら、このブランチごと消す）。値は表示しない。あるかないかだけを表示する。
+# 一時的な確認用。AWSのデプロイ用ユーザーに、必要な操作の権限があるかを、許可・不許可だけ表示する（名前・ARN・アカウントIDは出さない）。
 on:
   push:
     branches: ["claude/check-google-client-id-**"]
@@ -8,11 +8,15 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
     steps:
-      - name: 名前ごとの有無（値は出さない）
+      - name: 権限の確認（許可か不許可かだけ）
         run: |
-          echo "GOOGLE_CLIENT_ID secrets=${{ secrets.GOOGLE_CLIENT_ID != '' }} vars=${{ vars.GOOGLE_CLIENT_ID != '' }}"
-          echo "GOOGLE_OAUTH_CLIENT_ID secrets=${{ secrets.GOOGLE_OAUTH_CLIENT_ID != '' }} vars=${{ vars.GOOGLE_OAUTH_CLIENT_ID != '' }}"
-          echo "VITE_GOOGLE_CLIENT_ID secrets=${{ secrets.VITE_GOOGLE_CLIENT_ID != '' }} vars=${{ vars.VITE_GOOGLE_CLIENT_ID != '' }}"
-          echo "GOOGLE_CLIENT_SECRET secrets=${{ secrets.GOOGLE_CLIENT_SECRET != '' }} vars=${{ vars.GOOGLE_CLIENT_SECRET != '' }}"
-          echo "SESSION_SECRET secrets=${{ secrets.SESSION_SECRET != '' }} vars=${{ vars.SESSION_SECRET != '' }}"
+          ARN=$(aws sts get-caller-identity --query Arn --output text)
+          echo "::add-mask::$ARN"
+          ACTIONS="lambda:CreateFunction lambda:UpdateFunctionCode lambda:AddPermission lambda:GetFunction lambda:DeleteFunction apigateway:POST apigateway:GET apigateway:PUT apigateway:PATCH apigateway:DELETE iam:CreateRole iam:PutRolePolicy iam:AttachRolePolicy iam:PassRole iam:GetRole logs:CreateLogGroup logs:PutRetentionPolicy dynamodb:CreateTable dynamodb:DescribeTable secretsmanager:CreateSecret secretsmanager:GetRandomPassword ssm:PutParameter cloudformation:DeleteStack cloudformation:CreateStack s3:PutObject"
+          aws iam simulate-principal-policy --policy-source-arn "$ARN" --action-names $ACTIONS \
+            --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text 2>&1 | sed 's/\t/  /' | cut -c1-120
