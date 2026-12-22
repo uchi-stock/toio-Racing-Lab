@@ -1,0 +1,34 @@
+name: Docker
+
+# 学習ジョブ用のイメージが、ビルドでき、動くことを確かめる（#4）。ECRへの登録は、AWSの準備ができてから別に行う
+on:
+  pull_request:
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "pyproject.toml"
+      - "toio_racer/**"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: "Docker 学習イメージ"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: ビルド
+        run: docker build -t toio-racer-train .
+      - name: 概算の表示（学習は実行しない）
+        run: docker run --rm toio-racer-train estimate --mode standard
+      - name: CPU版のPyTorchで、フラグを読めること
+        run: |
+          docker run --rm --entrypoint python toio-racer-train -c "import torch; assert not torch.cuda.is_available(); print('torch', torch.__version__)"
+          docker run --rm --entrypoint python toio-racer-train -m toio_racer.flags
+      - name: イメージの大きさ
+        run: docker image ls toio-racer-train --format '{{.Size}}'

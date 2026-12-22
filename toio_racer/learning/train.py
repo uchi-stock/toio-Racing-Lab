@@ -16,7 +16,7 @@ import time
 
 import torch
 from stable_baselines3 import PPO
-from stable_baselines3.common.callbacks import EvalCallback
+from stable_baselines3.common.callbacks import BaseCallback, EvalCallback
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
@@ -25,6 +25,46 @@ from ..environment.racing_env import RacingEnv
 from ..environment.reward import RewardConfig
 from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS, CourseConditions
 from .evaluate import evaluate, model_factory, pure_pursuit_factory
+
+
+class JobCallback(BaseCallback):
+    """クラウドの学習ジョブ向けの制御（#4）。
+
+    - 実行時間の上限（``max_seconds``）を超えたら、学習を止める
+    - 一定のステップごとに、チェックポイントを保存する（Spotの中断からの再開に使う）
+    - 進捗を通知する（``on_progress(done, total)``）
+    """
+
+    def __init__(self, *, total, max_seconds=None, checkpoint_every=None, checkpoint_path=None,
+                 on_progress=None, on_checkpoint=None, clock=time.monotonic):
+        super().__init__()
+        self.total, self.max_seconds = total, max_seconds
+        self.checkpoint_every, self.checkpoint_path = checkpoint_every, checkpoint_path
+        self.on_progress, self.on_checkpoint = on_progress, on_checkpoint
+        self.clock, self.stopped_by_time_limit, self.last_done = clock, False, 0
+        self._t0 = None
+        self._next_checkpoint = checkpoint_every
+
+    def _on_training_start(self) -> None:
+        self._t0 = self.clock()
+
+    def _on_step(self) -> bool:
+        done = self.last_done = self.num_timesteps
+        if self.on_progress:
+            self.on_progress(done, self.total)
+        if self.checkpoint_every and self.checkpoint_path and done >= self._next_checkpoint:
+            self.model.save(self.checkpoint_path)
+            self._next_checkpoint = done + self.checkpoint_every
+            if self.on_checkpoint:
+                self.on_checkpoint(self.checkpoint_path, done)
+        if self.max_seconds is not None and self.clock() - self._t0 > self.max_seconds:
+            self.stopped_by_time_limit = True
+            if self.checkpoint_path:  # 止める前に、そこまでの学習を残す
+                self.model.save(self.checkpoint_path)
+                if self.on_checkpoint:
+                    self.on_checkpoint(self.checkpoint_path, done)
+            return False
+        return True
 
 
 def train(
@@ -46,6 +86,10 @@ def train(
     action_mode: str = "continuous",
     reaction: str = "none",
     conditions: CourseConditions | None = None,
+    max_seconds: float | None = None,
+    checkpoint_every: int | None = None,
+    on_progress=None,
+    on_checkpoint=None,
 ) -> dict:
     # 学習を始める前に、フラグと1日の上限を確認する（無効・上限超過なら、ここで止まる）
     remaining = guard.authorize_training()
@@ -86,8 +130,12 @@ def train(
             device="cpu",
             verbose=0,
         )
+    job_cb = JobCallback(
+        total=timesteps, max_seconds=max_seconds, checkpoint_every=checkpoint_every,
+        checkpoint_path=os.path.join(path, "checkpoint.zip"), on_progress=on_progress, on_checkpoint=on_checkpoint,
+    )
     t0 = time.time()
-    model.learn(total_timesteps=timesteps, callback=callback, reset_num_timesteps=not resume_from)
+    model.learn(total_timesteps=timesteps, callback=[callback, job_cb], reset_num_timesteps=not resume_from)
     train_seconds = time.time() - t0
     model.save(os.path.join(path, "model.zip"))
 
@@ -97,6 +145,8 @@ def train(
         "timesteps": timesteps,
         "train_seconds": round(train_seconds, 1),
         "steps_per_second": round(timesteps / train_seconds, 1),
+        "stopped_by_time_limit": job_cb.stopped_by_time_limit,
+        "timesteps_done": job_cb.last_done,
         "seed": seed,
         "action_mode": action_mode,
         "reaction": reaction,
