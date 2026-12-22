@@ -86,3 +86,20 @@ def test_deploy_workflow_runs_the_browser_check_on_the_public_url():
     assert "scripts/e2e-hosting.js" in text
     assert text.index("公開URLの動作確認") < text.index("ブラウザで3画面の動作確認")
     assert (ROOT / "scripts" / "e2e-hosting.js").exists()
+
+
+def test_hosting_workflow_builds_the_frontend_and_ships_its_output():
+    """画面は frontend/ をビルドして送る（#51）。app/ の中身（結果・PDF・移していない画面）は、公開ディレクトリとして dist に含まれる。"""
+    workflow = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
+    assert "npm run build" in workflow and 'aws s3 sync frontend/dist "s3://$BUCKET"' in workflow
+    assert '"frontend/**"' in workflow  # frontend の変更でも、配信する
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert '{"dir":"frontend"}' in ci  # frontend のテストも、CIで実行する
+
+
+def test_the_root_page_belongs_to_the_react_app():
+    """ルートの画面（プレビュー）は React。app/ に同名のindex.htmlがあると、ビルド結果と衝突する。"""
+    assert (ROOT / "frontend" / "index.html").exists()
+    assert not (ROOT / "app" / "index.html").exists()
+    vite = (ROOT / "frontend" / "vite.config.ts").read_text(encoding="utf-8")
+    assert "publicDir: '../app'" in vite

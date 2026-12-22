@@ -20,7 +20,8 @@ jobs:
     uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.220.1
     with:
       self_ref: v2.220.1
-      packages: '[{"dir":"."}]'
+      # ルートは、Pythonのテスト（package.jsonのtest）。frontendは、画面のvitest（#51）
+      packages: '[{"dir":"."},{"dir":"frontend"}]'
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
       post_merge_workflows: "pages.yml"
     secrets:

@@ -1,0 +1,99 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Preview, { pickDefaultRun } from './Preview'
+import type { Run } from './lib/types'
+
+const frames = Array.from({ length: 21 }, (_, i) => [i * 5, 0, 0])
+const lap = { completed: true, lap_time: 1.0, frames }
+const course = (id: string, label: string) => ({
+  id, label, width: 20, length: 300, min_radius_ratio: 1.2, note: `${label}の説明`,
+  centerline: [[0, 0], [100, 0], [100, 40], [0, 40]],
+})
+const run = (id: string, name: string, kind: string, completed: number, total: number | null): Run => ({
+  id, name, kind, created: '2026-12-22T00:00:00+00:00', summary: { completed, total_time: total },
+  timesteps: 1000, train_seconds: 5, seed: 1, action_mode: 'continuous', reaction: 'none',
+})
+
+const index = {
+  runs: [
+    run('pure-pursuit', 'Pure Pursuit（基準）', 'pure-pursuit', 3, 10),
+    run('ppo-a', 'PPO A', 'ppo', 2, 8),
+    run('ppo-b', 'PPO B', 'ppo', 3, 12),
+  ],
+}
+const bench = { courses: [course('oval', 'オーバルなど（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
+
+function mockFetch() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const body = url.includes('index_') ? index : url.includes('benchmark_') ? bench : { dt: 0.05, laps: { oval: lap, fuji: lap } }
+    return { ok: true, status: 200, json: async () => body } as Response
+  }))
+}
+
+beforeEach(() => {
+  mockFetch()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // jsdomには、描画が無い
+  history.replaceState(null, '', '/')
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+describe('pickDefaultRun', () => {
+  it('完走が多く、合計タイムが短いAIを、最初に見せる', () => {
+    expect(pickDefaultRun(index.runs).id).toBe('ppo-b') // 完走3 > 完走2（合計が短くても）
+  })
+  it('PPOが無いときは、先頭', () => {
+    expect(pickDefaultRun([index.runs[0]]).id).toBe('pure-pursuit')
+  })
+})
+
+describe('Preview', () => {
+  it('コースとモデルを、別々に選べ、選択がアドレスに反映される', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
+    expect((screen.getByLabelText('モデル') as HTMLSelectElement).value).toBe('pure-pursuit')
+    expect(document.querySelector('#courses button.on')?.getAttribute('data-id')).toBe('fuji')
+    await waitFor(() => expect(location.search).toContain('course=fuji'))
+
+    await user.click(document.querySelector('#courses button[data-id="oval"]') as HTMLElement)
+    await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=pure-pursuit'))
+
+    await user.selectOptions(screen.getByLabelText('モデル'), 'ppo-a')
+    await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=ppo-a'))
+  })
+
+  it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
+    render(<Preview />)
+    await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=ppo-b'))
+  })
+
+  it('実寸の版には、印刷リンクが出る。旧版（v2）には出ない', async () => {
+    history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
+    const first = render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#info a[href="print/v5/fuji-a4.pdf"]')).not.toBeNull())
+    first.unmount()
+    history.replaceState(null, '', '/?v=v2&course=fuji&model=pure-pursuit')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
+    expect(document.querySelector('#info a[href*="-a4.pdf"]')).toBeNull()
+  })
+
+  it('再生ボタンで、一時停止と再開ができる', async () => {
+    const user = userEvent.setup()
+    render(<Preview />)
+    const play = await screen.findByRole('button', { name: /一時停止|再生/ })
+    await waitFor(() => expect(play.textContent).toContain('一時停止')) // 読み込み後、自動で再生する
+    await user.click(play)
+    expect(play.textContent).toContain('再生')
+    expect(play.textContent).not.toContain('一時停止')
+  })
+
+  it('データを読めないときは、その旨を出す', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }) as Response))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<Preview />)
+    expect(await screen.findByText('データを読み込めませんでした。')).toBeTruthy()
+  })
+})
