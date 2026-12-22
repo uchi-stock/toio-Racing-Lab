@@ -170,7 +170,8 @@
     const r = run(), c = course(), rows = [];
     rows.push(`コース: ${c.label}（幅 ${c.width}、全長 ${c.length}、難しさの指標 ${c.min_radius_ratio}）`);
     const RX = { none: "制限なし", fast: "速い（判断0.1秒・遅れ0.1秒）", human: "人間並み（判断0.25秒・遅れ0.3秒）" };
-    rows.push(`印刷（実寸・A4）: <a href="print/${c.id}-a4-paper.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>`);
+    rows.push(`印刷（実寸・A4を貼り合わせ）: <a href="print/${c.id}-a4-paper.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>`);
+    rows.push(`印刷（A4 1枚・縮小）: <a href="print/${c.id}-a4-1page.pdf">1枚で印刷</a>（形の確認用。縮小すると道幅がtoioより狭くなることがあり、その場合はPDFに警告が出ます）`);
     rows.push(`反応の速さ: ${RX[r.reaction || "none"]}`);
     rows.push(`操作: ${r.action_mode === "discrete" ? "選択式（実機相当の11種類）" : "連続値"}`);
     rows.push(`登録日時: ${r.created.replace("T", " ").replace(/\+.*/, "")} (UTC)`);
