@@ -74,6 +74,15 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const order2 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
   ok(order1 !== order2, "学習結果: 並べ替えができる");
 
+  // 2c) 学習画面（#143）: ログイン前は、案内だけで、学習の操作（開始ボタン）は出ない。実際の学習・APIの呼び出しは、しない（#25）
+  await pg.goto(`${base}/train.html`);
+  await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });
+  ok((await pg.locator("#start").count()) === 0, "学習: ログイン前は、学習を始めるボタンが出ない");
+  if (await pg.locator("#login-required").count()) {
+    ok((await pg.locator("#login-required").textContent()).includes("学習は、ログイン後に使えます"), "学習: ログイン前は、案内が出る");
+  }
+  ok((await pg.locator(".tabs a.on").textContent()).trim() === "学習", "学習: タブが選ばれている");
+
   // 3) 手動運転: 開始でき、操作が反映される
   await pg.goto(`${base}/play.html`);
   // ログインが有効な公開版では、ログイン前は、ゲームではなく案内が出る（#55）。無効な版（ローカル）では、そのままゲームが出る

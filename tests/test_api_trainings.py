@@ -236,3 +236,16 @@ def test_env_builds_the_service_and_start_is_off_by_default():
         assert _trainings_from_env({}) is None  # テーブルが無ければ、学習のAPI自体を使わない
     finally:
         ds.DynamoJobStore.__init__ = original
+
+
+def test_track_set_accepts_a4_fit_and_sharp_curves_for_the_screen_preset_and_rejects_bad_shapes():
+    """学習画面の「A4に収まる細い道」の選択肢（fit_a4・min_radius_ratio）を受け付ける。形が違う指定は、理由つきで断る。"""
+    from toio_racer.jobs.runner import JobRequestError, conditions_from_track_set, validate_request
+
+    ok = {"difficulty": "standard", "fit_a4": True, "min_radius_ratio": 0.4}
+    _, _, ts = validate_request({"mode": "quick"}, {}, ok)
+    cond = conditions_from_track_set(ts)
+    assert cond.fit_a4 is True and cond.min_radius_ratio == 0.4
+    for bad in ({"fit_a4": "maybe"}, {"min_radius_ratio": "x"}, {"width": 5}, {"width": [1]}, {"unknown": 1}):
+        with pytest.raises(JobRequestError):
+            validate_request({"mode": "quick"}, {}, bad)

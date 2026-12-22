@@ -58,12 +58,12 @@ def validate_request(training_config: dict, reward_config: dict | None, track_se
     except TypeError as e:
         raise JobRequestError(f"報酬の設定が不正です: {e}") from None
     ts = dict(track_set or {})
-    unknown = set(ts) - {"difficulty", "shape", "width", "size", "complexity", "aspect"}
+    unknown = set(ts) - {"difficulty", "shape", "width", "size", "complexity", "aspect", "fit_a4", "min_radius_ratio"}
     if unknown:
         raise JobRequestError(f"未知のコース条件です: {', '.join(sorted(unknown))}")
     try:
         conditions_from_track_set(ts)
-    except ValueError as e:
+    except (ValueError, TypeError, IndexError, KeyError) as e:  # 範囲の形が違う（数・文字列など）ときも、理由つきで断る
         raise JobRequestError(f"コース条件が不正です: {e}") from None
     return tc, rc, ts
 
@@ -73,7 +73,9 @@ def conditions_from_track_set(track_set: dict) -> CourseConditions | None:
     if not track_set:
         return None
     base = CourseConditions.preset(track_set["difficulty"]) if "difficulty" in track_set else CourseConditions()
-    items = [f"{k}={v}" if k == "shape" else f"{k}={v[0]}-{v[1]}" for k, v in track_set.items() if k != "difficulty"]
+    scalar = ("shape", "fit_a4", "min_radius_ratio")  # 範囲ではなく、1つの値（文字列・真偽・数）
+    items = [f"{k}={str(v).lower() if isinstance(v, bool) else v}" if k in scalar else f"{k}={v[0]}-{v[1]}"
+             for k, v in track_set.items() if k != "difficulty"]
     return CourseConditions.parse(items, base)
 
 

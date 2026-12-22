@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
+import { MM_PER_UNIT } from './lib/query'
+import type { Course, Lap } from './lib/types'
+
+const RATES = [0.5, 1, 2, 4]
+
+/**
+ * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
+ * ``lap`` か ``course`` が変わったら、頭から再生し直す。
+ */
+export default function ReplayPlayer({ course, lap, dt, body, real = true }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean }) {
+  const [frame, setFrame] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [rate, setRate] = useState(1)
+  const [resized, setResized] = useState(0)
+  const frameRef = useRef(0)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const edges = useMemo(() => makeEdges(course), [course])
+  const view = useMemo(() => makeView(course), [course])
+  const frames = lap.frames
+  const max = frames.length - 1
+
+  const moveTo = useCallback((f: number) => {
+    frameRef.current = f
+    setFrame(f)
+  }, [])
+
+  // 走行が変わったら、頭から再生する
+  useEffect(() => {
+    moveTo(0)
+    setPlaying(true)
+  }, [lap, course, moveTo])
+
+  // 再生
+  useEffect(() => {
+    if (!playing) return
+    let last = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      // rAFの時刻は、記録した時刻より少し前になることがあるため、0以上に丸める
+      const next = Math.min(max, frameRef.current + (Math.max(0, now - last) / 1000) * rate / dt)
+      last = now
+      moveTo(next)
+      if (next >= max) setPlaying(false)
+      else raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, rate, max, dt, moveTo])
+
+  // 画面の大きさが変わったら、描き直す
+  useEffect(() => {
+    const onResize = () => setResized((n) => n + 1)
+    addEventListener('resize', onResize)
+    return () => removeEventListener('resize', onResize)
+  }, [])
+
+  // 描画
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!cv) return
+    const dpr = window.devicePixelRatio || 1
+    cv.width = Math.round(cv.clientWidth * dpr)
+    cv.height = Math.round(cv.width / ASPECT)
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    const fi = Math.min(Math.floor(frame), max)
+    paintCourse(ctx, course, edges, view, cv.width, cv.height)
+    paintTrail(ctx, view, cv.width, cv.height, frames, fi)
+    paintCar(ctx, view, cv.width, cv.height, frames[fi][0], frames[fi][1], frames[fi][2], body)
+  }, [course, edges, view, frames, frame, body, max, resized])
+
+  const fi = Math.min(Math.floor(frame), max)
+  const speed = fi ? Math.hypot(frames[fi][0] - frames[fi - 1][0], frames[fi][1] - frames[fi - 1][1]) / dt : 0
+  const atEnd = frame >= max
+  const playLabel = playing ? '⏸ 一時停止' : atEnd ? '↻ もう一度' : '▶ 再生'
+
+  return (
+    <>
+      <canvas id="cv" ref={canvasRef} />
+      <input
+        type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
+        onChange={(e) => { setPlaying(false); moveTo(Number(e.target.value)) }}
+      />
+      <div className="stat">
+        <span id="time">{`${(fi * dt).toFixed(1)} / ${(max * dt).toFixed(1)} 秒`}</span>
+        <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>
+      </div>
+      <div className="ctl-row">
+        <button id="play" onClick={() => { if (!playing && atEnd) moveTo(0); setPlaying(!playing) }}>{playLabel}</button>
+        {RATES.map((r) => (
+          <button key={r} data-rate={r} className={r === rate ? 'on' : ''} onClick={() => setRate(r)}>{r}x</button>
+        ))}
+      </div>
+    </>
+  )
+}
