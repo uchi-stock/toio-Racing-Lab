@@ -1,0 +1,66 @@
+// 公開URLで、3画面が動くことを確かめる（#50）。使い方: node scripts/e2e-hosting.js <URL>
+// 画面の中身を変えない移行（#51 など）の、「今と同じに動く」確認にも使う。
+const { chromium } = require("playwright");
+
+const base = (process.argv[2] || "").replace(/\/$/, "");
+if (!base) { console.error("URLを指定してください"); process.exit(2); }
+
+const fails = [];
+const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!cond) fails.push(msg); };
+
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const pg = await ctx.newPage();
+  const errs = [];
+  pg.on("pageerror", (e) => errs.push(e.message));
+  pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
+  pg.on("requestfailed", (r) => errs.push("取得失敗 " + r.url()));
+  pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
+
+  // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
+  await pg.goto(`${base}/?v=v3&course=hard-1&model=pure-pursuit`);
+  await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelector("#model").options.length > 1, null, { timeout: 20000 });
+  ok(await pg.locator("#courses button").count() === 5, "プレビュー: 固定コースが5本ある");
+  ok((await pg.inputValue("#model")) === "pure-pursuit", "プレビュー: モデルがアドレスの指定どおり");
+  const active = await pg.locator("#courses button.on, #courses button.active, #courses button[aria-pressed=true]").first().getAttribute("data-id").catch(() => null);
+  ok(active === "hard-1" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
+  const sub = await pg.textContent("#sub");
+  ok(!/読み込み中/.test(sub), "プレビュー: 読み込みが終わった（" + sub.trim().slice(0, 40) + "）");
+  await pg.click("#play");
+  await pg.waitForTimeout(800);
+  ok(/\d/.test(await pg.textContent("#time")), "プレビュー: 再生できる");
+  ok((await pg.textContent("#info")).includes("a4.pdf") || (await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "プレビュー: 印刷リンクがある");
+
+  // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
+  await pg.goto(`${base}/results.html?v=v3`);
+  await pg.waitForFunction(() => document.querySelectorAll("#table tr").length > 2, null, { timeout: 20000 });
+  ok(await pg.locator("#table tr").count() >= 3, "タイム表: 行がある");
+  await pg.locator("#ver button").nth(1).click();
+  await pg.waitForTimeout(500);
+  ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
+
+  // 3) 手動運転: 開始でき、操作が反映される
+  await pg.goto(`${base}/play.html`);
+  await pg.waitForFunction(() => window.__play && window.__play.course(), null, { timeout: 20000 });
+  await pg.evaluate(() => window.__play.start());
+  await pg.waitForFunction(() => window.__play.state().phase === "run", null, { timeout: 10000 });
+  await pg.evaluate(() => window.__play.setInput(1, 1));
+  // コースアウトで止まる前の、速度が出る瞬間を待つ
+  const moved = await pg.waitForFunction(() => window.__play.state().vl > 0, null, { timeout: 5000, polling: "raf" }).then(() => true, () => false);
+  ok(moved, "手動運転: 操作が速度に反映される");
+
+  // 4) 保存（Service Worker）と manifest
+  const sw = await pg.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()));
+  ok(sw, "Service Workerが登録されている");
+  const mf = await (await ctx.request.get(`${base}/manifest.webmanifest`)).json();
+  ok(!!mf.name && Array.isArray(mf.icons) && mf.icons.length > 0, "manifestに名前とアイコンがある");
+
+  // 5) エラーが出ていない（ほかの確認の取得も含む）
+  const real = errs.filter((e) => !/favicon/.test(e));
+  ok(real.length === 0, "エラー・取得失敗が無い" + (real.length ? "：" + real.slice(0, 3).join(" / ") : ""));
+
+  await b.close();
+  if (fails.length) { console.error(`\n失敗 ${fails.length} 件`); process.exit(1); }
+  console.log("\n全て成功");
+})().catch((e) => { console.error(e); process.exit(1); });

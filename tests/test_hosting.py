@@ -79,3 +79,10 @@ def test_deploy_workflow_checks_the_public_url_after_deploying():
     text = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
     assert text.index("create-invalidation") < text.index("公開URLの動作確認")
     assert "results/benchmark_v3.json" in text and "print/easy-1-a4.pdf" in text
+
+
+def test_deploy_workflow_runs_the_browser_check_on_the_public_url():
+    text = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
+    assert "scripts/e2e-hosting.js" in text
+    assert text.index("公開URLの動作確認") < text.index("ブラウザで3画面の動作確認")
+    assert (ROOT / "scripts" / "e2e-hosting.js").exists()
