@@ -98,6 +98,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok(swActive, "PWA: プレビューから、Service Workerが登録され、有効になる");
   await pg2.reload(); // Service Workerの制御下で読み直す（画面と結果が、保存される）
   await pg2.waitForFunction(() => navigator.serviceWorker.controller && document.querySelector("#courses button"), null, { timeout: 20000 });
+  // 結果（走行のデータ）の読み込みが終わってから、圏外にする。終わる前だと、保存が間に合わないことがある（公開直後は、特に）
+  await pg2.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   await ctx2.setOffline(true);
   const offlineOk = await pg2.goto(PWA_URL).then(
     () => pg2.waitForFunction(() => document.querySelector("#courses button.on") && !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 15000 }),
