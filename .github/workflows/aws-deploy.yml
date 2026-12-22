@@ -1,0 +1,49 @@
+name: AWS deploy
+
+# infra/ を変更して main にマージしたときに、学習基盤の土台（CloudFormation）を作成・更新する（#4）。
+# このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクし、結果は成否だけを表示する。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - ".github/workflows/aws-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-deploy
+  cancel-in-progress: false
+
+jobs:
+  foundation:
+    name: AWS 土台のデプロイ
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-foundation
+    steps:
+      - uses: actions/checkout@v4
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: テンプレートを検証する
+        run: aws cloudformation validate-template --template-body file://infra/foundation.yml > /dev/null && echo "テンプレート: OK"
+      - name: スタックを作成・更新する
+        run: |
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/foundation.yml \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset
+      - name: 結果（リソースの状態だけ表示する）
+        if: always()
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true

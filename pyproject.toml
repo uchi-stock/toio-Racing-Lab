@@ -15,7 +15,7 @@ dependencies = [
 
 [project.optional-dependencies]
 render = ["pygame"]
-dev = ["pytest", "reportlab"]
+dev = ["pytest", "reportlab", "pyyaml"]
 print = ["reportlab"]
 
 [tool.setuptools.packages.find]

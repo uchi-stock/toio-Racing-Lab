@@ -17,6 +17,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 固定コース（v2）は、公式プレイマット（A3横）に収まる。印刷用のPDF（A3マット版、A4貼り合わせ版）を、アプリから取得できる。発注や印刷は、ユーザーが自分で行う
 - 自分で走ってAIと勝負する画面（アプリの「自分で走って、AIと勝負する」）
 - 仕様・使い方は [docs/simulator.md](docs/simulator.md)
+- AWS学習基盤（作成中）は [docs/aws-infra.md](docs/aws-infra.md)
 
 ```bash
 pip install -r requirements.txt
@@ -603,7 +604,7 @@ toio-Racing-Lab/
 │   ├── competition/   （予定）time_attack / leaderboard
 │   └── hardware/      （予定）interface / toio_ble
 ├── tests/             [済]
-├── docs/              [済] simulator / benchmark-phase1
+├── docs/              [済] simulator / benchmark-phase1 / aws-infra
 ├── app/               （予定）スマホアプリ（React + TypeScript + PWA）
 ├── api/               （予定）Lambda（学習ジョブ受付・予算検証）
 ├── infra/             （予定）AWS構成
