@@ -429,7 +429,7 @@
     },
     {
       "id": "20261222-ppo-discrete13-idleturn-200k",
-      "name": "ppo-discrete13-idleturn-200k",
+      "name": "PPO（選択式13種類・旋回の減点・急な曲がりの続き・20万）",
       "kind": "ppo",
       "action_mode": "discrete",
       "reaction": "none",
@@ -471,6 +471,51 @@
       },
       "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-resume-sharp-200k/model.zip",
       "note": "前回のモデル（急な曲がりの道で学習済み）を出発点に、「前に進まない旋回を損失にする」報酬（idle_turn=0.3）で、さらに20万ステップ学習しました。検証は完走100%（9.27秒）で、前回（9.28秒）と同じです。固定3コースも、オーバルのみ完走（4.58秒）で、富士・教習所は3回コースアウトして打ち切りでした。旋回の減点だけでは、改善しませんでした（#108・#57）。"
+    },
+    {
+      "id": "20261222-ppo-discrete13-fujilike-200k",
+      "name": "PPO（選択式13種類・富士風コースで学習・20万・富士を完走）",
+      "kind": "ppo",
+      "action_mode": "discrete",
+      "reaction": "none",
+      "offtrack": "respawn",
+      "created": "2026-12-22T06:38:12+00:00",
+      "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
+      "summary": {
+        "completed": 2,
+        "courses": 3,
+        "total_time": 23.7,
+        "lap_times": {
+          "oval": 4.72,
+          "fuji": 18.98,
+          "driving-school": null
+        }
+      },
+      "timesteps": 200000,
+      "train_seconds": 344.6,
+      "seed": 0,
+      "n_envs": 4,
+      "hyperparameters": {
+        "learning_rate": 0.0003,
+        "batch_size": 256,
+        "n_steps": 512,
+        "gamma": 0.99,
+        "ent_coef": 0.0
+      },
+      "reward_config": {
+        "progress": 1.0,
+        "speed": 0.1,
+        "lateral": 0.5,
+        "heading": 0.2,
+        "smoothness": 0.1,
+        "off_track_penalty": -100.0,
+        "finish_bonus": 100.0,
+        "respawn_time_loss": 10.0,
+        "time_cost": 0.1,
+        "idle_turn": 0.3
+      },
+      "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-idleturn-200k/model.zip",
+      "note": "前回のモデルを出発点に、富士を元に一部変えた練習用コース（shape=fuji_like、幅12〜20）で、さらに20万ステップ学習しました。固定コースの富士を、AIとして初めて完走しました（18.98秒。コースアウト3回＝上限ちょうど）。教習所は、まだ完走できません。なお、練習に富士の変形を使ったため、富士は「初めて見る形」ではなくなりました（#117・#57）。"
     }
   ]
 }
