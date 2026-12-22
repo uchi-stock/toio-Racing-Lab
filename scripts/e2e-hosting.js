@@ -59,6 +59,19 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => /v=v2/.test(location.search), null, { timeout: 10000 }).catch(() => {});
   ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
 
+  // 2b) 学習結果の一覧（#140）: モデルごとのカード・成績・パラメータ・並べ替え
+  await pg.goto(`${base}/runs.html`);
+  await pg.waitForFunction(() => document.querySelectorAll("#runs .run-card").length > 2, null, { timeout: 20000 });
+  const cards = await pg.locator("#runs .run-card").count();
+  ok(cards >= 3, "学習結果: モデルごとのカードがある（" + cards + "件）");
+  const first = await pg.locator("#runs .run-card").first().textContent();
+  ok(/固定コースの合計/.test(first) && /コースアウト \d+回/.test(first), "学習結果: 合計・コース別のコースアウト回数が出る");
+  ok((await pg.locator("#runs .run-card details").first().textContent()).includes("学習の回数"), "学習結果: 学習のパラメータが見られる");
+  const order1 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
+  await pg.locator("#sort button[data-sort=newest]").click();
+  const order2 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
+  ok(order1 !== order2, "学習結果: 並べ替えができる");
+
   // 3) 手動運転: 開始でき、操作が反映される
   await pg.goto(`${base}/play.html`);
   await pg.waitForFunction(() => window.__play && window.__play.course(), null, { timeout: 20000 });

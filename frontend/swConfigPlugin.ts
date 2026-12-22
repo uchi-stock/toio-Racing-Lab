@@ -13,7 +13,7 @@ export function buildSwConfig({ version, buildId }: SwConfigOptions): string {
   const config = {
     cacheVersion: `${version}-${buildId}`,
     // インストール時に、先読みして保存する画面（オフラインでも、一度開いた画面と結果の再生を動かすため）
-    precacheUrls: ['./', 'info.html', 'results.html', 'play.html'],
+    precacheUrls: ['./', 'info.html', 'results.html', 'runs.html', 'play.html'],
     apiHostnames: [] as string[],
     // 印刷用のPDFは、大きく、都度開くため、保存しない（以前の Service Worker と同じ）
     noCacheSameOriginPrefixes: ['/print/'],

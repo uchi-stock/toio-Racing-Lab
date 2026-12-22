@@ -16,7 +16,7 @@ export interface Run {
   name: string
   kind: string
   created: string
-  summary: { completed: number; courses?: number; total_time: number | null; lap_times?: Record<string, number | null> }
+  summary: { completed: number; courses?: number; total_time: number | null; lap_times?: Record<string, number | null>; respawns?: Record<string, number> }
   action_mode?: string
   reaction?: string
   offtrack?: string // 計測のコースアウトの扱い。respawn=スピンして再開。無い古い結果は、コースアウトで終了（#82）
@@ -24,10 +24,12 @@ export interface Run {
   train_seconds?: number
   seed?: number
   reward_config?: Record<string, number>
+  hyperparameters?: Record<string, number> // 学習の設定（学習率・バッチの大きさなど）。一覧画面で見せる（#140）
+  resume_from?: string // 続きから学習した元のモデルの場所
   model?: string
   note?: string
   archived?: boolean // アーカイブ（過去のモデル）。プレビューの選択欄では、メインとは別に出す（#126）
-  course_conditions?: string | { shape?: string; width?: number[]; fit_a4?: boolean }
+  course_conditions?: string | { shape?: string; width?: number[]; size?: number[]; fit_a4?: boolean; min_radius_ratio?: number }
   // 学習に使っていないシードのコースでの検証（#123）。wide=広いランダムな道、same=学習と同じ条件（学習の条件が分かるときだけ）
   validation?: { episodes: number; wide: Validation; same?: Validation }
 }

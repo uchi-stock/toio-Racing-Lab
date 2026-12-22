@@ -29,7 +29,7 @@ export default defineConfig({
   build: {
     sourcemap: true,
     rollupOptions: {
-      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html'), play: resolve(__dirname, 'play.html') },
+      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html'), runs: resolve(__dirname, 'runs.html'), play: resolve(__dirname, 'play.html') },
     },
   },
   test: {

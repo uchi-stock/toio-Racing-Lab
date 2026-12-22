@@ -1,0 +1,121 @@
+import type { Run } from './types'
+
+// 学習結果の一覧（#140）の、並べ替え・基準との比較・パラメータの読みやすい表示。
+
+// 報酬の重みの初期値。toio_racer/environment/reward.py の RewardConfig と同じ（tests/test_frontend_defaults.py が、ずれを見張る）
+export const DEFAULT_REWARD: Record<string, number> = {
+  progress: 1.0,
+  speed: 0.1,
+  lateral: 0.5,
+  heading: 0.2,
+  smoothness: 0.1,
+  off_track_penalty: -100.0,
+  finish_bonus: 100.0,
+  respawn_time_loss: 10.0,
+  time_cost: 0.1,
+  idle_turn: 0.3,
+}
+
+export const REWARD_LABELS: Record<string, string> = {
+  progress: '前進',
+  speed: '速度',
+  lateral: '中心線からのずれ',
+  heading: '向きのずれ',
+  smoothness: '操作の変化',
+  off_track_penalty: 'コースアウトの減点',
+  finish_bonus: '完走ボーナス',
+  respawn_time_loss: '再開の時間のロス（1秒あたり）',
+  time_cost: '時間の減点',
+  idle_turn: '前に進まない旋回の減点',
+}
+
+// この項目が無い古い結果は、0として読む（reward.py の説明どおり）
+const MISSING_AS_ZERO = new Set(['time_cost', 'idle_turn'])
+
+export interface RewardRow {
+  key: string
+  label: string
+  value: number
+  initial: number
+  changed: boolean
+}
+
+export function rewardRows(config?: Record<string, number>): RewardRow[] {
+  return Object.keys(REWARD_LABELS).map((key) => {
+    const initial = DEFAULT_REWARD[key]
+    const value = config?.[key] ?? (MISSING_AS_ZERO.has(key) ? 0 : initial)
+    return { key, label: REWARD_LABELS[key], value, initial, changed: value !== initial }
+  })
+}
+
+export type SortKey = 'total' | 'newest' | 'same'
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  total: '固定コースの合計が速い順',
+  same: '学習と同じ条件の検証が速い順',
+  newest: '新しい順',
+}
+
+const isAllDone = (r: Run) => r.summary.completed === (r.summary.courses ?? r.summary.completed) && r.summary.total_time != null
+
+/** 並べ替える（元の配列は変えない）。完走できていない・計っていないものは、後ろに置く。 */
+export function sortRuns(runs: Run[], key: SortKey): Run[] {
+  const list = runs.slice()
+  const time = (r: Run): number => {
+    if (key === 'same') return r.validation?.same?.mean_lap_time ?? Infinity
+    return isAllDone(r) ? (r.summary.total_time as number) : Infinity
+  }
+  if (key === 'newest') return list.sort((a, b) => b.created.localeCompare(a.created))
+  return list.sort((a, b) => time(a) - time(b) || b.created.localeCompare(a.created))
+}
+
+/** 比べる基準（Pure Pursuit）。同じ操作方式のものを選ぶ。 */
+export function baselineFor(run: Run, runs: Run[]): Run | undefined {
+  const mode = run.action_mode ?? 'continuous'
+  return runs.find((r) => r.kind === 'pure_pursuit' && (r.action_mode ?? 'continuous') === mode)
+}
+
+/** 基準の何倍か（どちらも全コース完走のときだけ）。 */
+export function slowdown(run: Run, base?: Run): number | null {
+  if (!base || run.kind === 'pure_pursuit' || !isAllDone(run) || !isAllDone(base)) return null
+  return (run.summary.total_time as number) / (base.summary.total_time as number)
+}
+
+export const actionLabel = (run: Run): string => (run.action_mode === 'discrete' ? '選択式' : '連続値')
+
+export const reactionLabel = (run: Run): string => (!run.reaction || run.reaction === 'none' ? 'なし' : run.reaction)
+
+const SHAPE_LABELS: Record<string, string> = { fuji_like: '富士風', random: 'ランダム' }
+
+export function courseConditionText(cc: Run['course_conditions']): string {
+  if (!cc) return '（記録なし）'
+  if (typeof cc === 'string') return cc
+  const parts: string[] = []
+  if (cc.shape) parts.push(SHAPE_LABELS[cc.shape] ?? cc.shape)
+  if (cc.width) parts.push(`道幅 ${cc.width.join('〜')}`)
+  if (cc.min_radius_ratio != null) parts.push(`曲がりの下限 ${cc.min_radius_ratio}`)
+  if (cc.fit_a4) parts.push('A4に収める')
+  return parts.join('、') || '（記録なし）'
+}
+
+/** 続きから学習した元のモデル名。保存先の名前の末尾が、結果のIDと一致するものを探す。 */
+export function resumeLabel(run: Run, runs: Run[]): string {
+  if (!run.resume_from) return '新規（ゼロから）'
+  const dir = run.resume_from.split('/').filter(Boolean).slice(-2, -1)[0] ?? ''
+  const src = dir ? runs.find((r) => r.id === dir || r.id.endsWith(`-${dir}`)) : undefined
+  return src ? src.name : dir || '（記録なし）'
+}
+
+export function durationText(seconds?: number): string {
+  if (seconds == null) return '（記録なし）'
+  if (seconds < 90) return `${Math.round(seconds)}秒`
+  return `${Math.floor(seconds / 60)}分${Math.round(seconds % 60)}秒`
+}
+
+export const HYPER_LABELS: Record<string, string> = {
+  learning_rate: '学習率',
+  batch_size: 'バッチの大きさ',
+  n_steps: '1回に集めるステップ',
+  gamma: '将来の報酬の重み（gamma）',
+  ent_coef: '探索の強さ（entropy）',
+}

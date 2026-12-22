@@ -63,3 +63,23 @@ td.sum { padding: 9px 4px; }
 .archive { margin-top: 8px; }
 .archive summary { min-height: 44px; display: flex; align-items: center; color: #9aa3b5; font-size: 14px; cursor: pointer; }
 .archived-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #353b49; color: #9aa3b5; font-size: 11px; white-space: nowrap; }
+
+/* 学習結果の一覧（#140） */
+.run-card { background: #262a33; border: 1px solid #353b47; border-radius: 10px; padding: 12px; margin: 10px 0; }
+.run-card h3 { font-size: 15px; margin: 0 0 6px; line-height: 1.4; }
+.run-card .tag { margin-left: 6px; font-size: 11px; color: #9fd3a8; border: 1px solid #3e6b47; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.run-total { font-size: 14px; margin-bottom: 6px; }
+.run-total .ratio { color: #a6adbb; font-size: 12px; margin-left: 4px; }
+.run-courses { width: 100%; font-size: 13px; border-collapse: collapse; }
+.run-courses td { padding: 3px 4px; border-top: 1px solid #323846; }
+.run-courses td:first-child { width: 46%; }
+.run-courses td:nth-child(2) { width: 18%; }
+.run-courses td.fail { color: #e57373; }
+.run-validation { font-size: 12px; color: #a6adbb; margin-top: 6px; }
+.run-card details { margin-top: 8px; font-size: 13px; }
+.run-card summary { cursor: pointer; color: #8ab4f8; }
+.run-params { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 8px; margin: 8px 0 0; }
+.run-params dt { color: #a6adbb; font-weight: normal; }
+.run-params dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.run-params dd.changed { color: #ffd479; font-weight: bold; }
+.run-note { font-size: 12px; color: #a6adbb; margin: 8px 0 0; }

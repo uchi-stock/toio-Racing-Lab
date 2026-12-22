@@ -21,7 +21,7 @@ describe('buildSwConfig', () => {
 
   it('3つの画面を先読みし、印刷PDFは保存せず、画面は常に最新を取る', () => {
     const cfg = evalConfig(buildSwConfig({ version: '1.0.0', buildId: 'x' }))
-    expect(cfg.precacheUrls).toEqual(expect.arrayContaining(['./', 'results.html', 'play.html', 'info.html']))
+    expect(cfg.precacheUrls).toEqual(expect.arrayContaining(['./', 'results.html', 'runs.html', 'play.html', 'info.html']))
     expect(cfg.noCacheSameOriginPrefixes).toContain('/print/')
     expect(cfg.navigationStrategy).toBe('network-first')
     expect(cfg.apiHostnames).toEqual([])
