@@ -74,6 +74,26 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const real = errs.filter((e) => !/favicon/.test(e));
   ok(real.length === 0, "エラー・取得失敗が無い" + (real.length ? "：" + real.slice(0, 3).join(" / ") : ""));
 
+  // 6) PWA（#52）。新しい端末（保存が空）で、プレビューを開く。標準のService Workerが、プレビューから登録され、
+  //    公開のたびに変わる保存の名前を持ち、圏外でも、一度開いた画面と結果が動く
+  const cfg = await (await ctx.request.get(`${base}/sw-config.js`)).text();
+  ok(/"cacheVersion":\s*"\d+\.\d+\.\d+-\d{14}"/.test(cfg), "PWA: 保存の名前が、バージョンとビルド時刻から作られる");
+  const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const pg2 = await ctx2.newPage();
+  const PWA_URL = `${base}/`; // ホーム画面から開くときのアドレス（manifestのstart_url）。アプリは開いたあと、?以降を書き換えるため、保存の確認は、この入口で行う
+  await pg2.goto(PWA_URL);
+  await pg2.waitForFunction(() => document.querySelector("#courses button"), null, { timeout: 20000 });
+  const swActive = await pg2.evaluate(async () => !!(await navigator.serviceWorker.ready).active);
+  ok(swActive, "PWA: プレビューから、Service Workerが登録され、有効になる");
+  await pg2.reload(); // Service Workerの制御下で読み直す（画面と結果が、保存される）
+  await pg2.waitForFunction(() => navigator.serviceWorker.controller && document.querySelector("#courses button"), null, { timeout: 20000 });
+  await ctx2.setOffline(true);
+  const offlineOk = await pg2.goto(PWA_URL).then(
+    () => pg2.waitForFunction(() => document.querySelector("#courses button.on") && !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 15000 }),
+  ).then(() => true, () => false);
+  await ctx2.setOffline(false);
+  ok(offlineOk, "PWA: 圏外でも、一度開いた画面と結果が開く");
+
   await b.close();
   if (fails.length) { console.error(`\n失敗 ${fails.length} 件`); process.exit(1); }
   console.log("\n全て成功");

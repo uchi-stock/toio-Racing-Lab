@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import swConfigPlugin from './swConfigPlugin'
 
 // 公開URLの直下（CloudFront）に置く。結果のデータ・印刷PDF・アイコン・まだ移していない画面は、
 // ../app（Pythonが結果を書き出す場所）を、そのまま公開ディレクトリとして配る（#51）。
@@ -13,14 +14,16 @@ import react from '@vitejs/plugin-react'
 // バージョンは、semantic-release が更新するルートの package.json から読む（#53）。更新日時は、ビルドした時刻
 const rootPackage = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf-8')) as { version?: string }
 
+const buildTime = new Date().toISOString()
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), swConfigPlugin({ version: rootPackage.version ?? '0.0.0', buildId: buildTime.replace(/\D/g, '').slice(0, 14) })],
   base: '/',
   publicDir: '../app',
   resolve: { preserveSymlinks: true },
   define: {
     __APP_VERSION__: JSON.stringify(rootPackage.version ?? '0.0.0'),
-    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __BUILD_TIME__: JSON.stringify(buildTime),
   },
   // 画面は2つ（プレビュー・コースとモデルの情報）。画面ごとに入口のHTMLを持つ
   build: {
