@@ -51,7 +51,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => document.querySelectorAll("#table tr").length > 2, null, { timeout: 20000 });
   ok(await pg.locator("#table tr").count() >= 3, "タイム表: 行がある");
   await pg.locator("#ver button[data-ver=v2]").click();
-  await pg.waitForTimeout(500);
+  // 固定で待たない。切り替え先のデータを読み込んだあとに、アドレスが変わる。公開直後は、読み込みが遅いことがある（#97）
+  await pg.waitForFunction(() => /v=v2/.test(location.search), null, { timeout: 10000 }).catch(() => {});
   ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
 
   // 3) 手動運転: 開始でき、操作が反映される
