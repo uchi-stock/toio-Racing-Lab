@@ -1,3 +1,10 @@
+# [1.10.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.9.0...v1.10.0) (2026-12-22)
+
+
+### Features
+
+* **simulator:** 富士を元に、一部変えた練習用コースを作る（shape=fuji_like） ([#118](https://github.com/uchi-stock/toio-Racing-Lab/issues/118)) ([b5f1c1a](https://github.com/uchi-stock/toio-Racing-Lab/commit/b5f1c1a9bcdb410a821a6f2fae044d2fbb5070fa)), closes [#117](https://github.com/uchi-stock/toio-Racing-Lab/issues/117)
+
 # [1.9.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.8.0...v1.9.0) (2026-12-22)
 
 
