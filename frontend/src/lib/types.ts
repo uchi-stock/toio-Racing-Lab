@@ -16,7 +16,7 @@ export interface Run {
   name: string
   kind: string
   created: string
-  summary: { completed: number; total_time: number | null }
+  summary: { completed: number; courses?: number; total_time: number | null; lap_times?: Record<string, number | null> }
   action_mode?: string
   reaction?: string
   offtrack?: string // 計測のコースアウトの扱い。respawn=スピンして再開。無い古い結果は、コースアウトで終了（#82）
