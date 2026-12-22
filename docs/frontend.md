@@ -27,6 +27,7 @@ frontend/
 ```
 
 - `app/` は、Pythonが結果（`results/`）と印刷PDF（`print/`）を書き出す場所でもある。ビルドは、`app/` を公開ディレクトリとして `frontend/dist/` へ、そのままコピーする
+- `vite.config.ts` は、dev-standards の共通設定（`createViteConfig.js`）と同じ内容を、直接書いている。共通CIのテストと配信workflowは、submodule を取得しないため、そこを読むと設定を読み込めない。共通設定が変わったら、見直す
 - ルートの画面は React なので、`app/index.html` は置かない（同名の出力と衝突するため。`tests/test_hosting.py` が守る）
 
 ## 開発・確認

@@ -103,3 +103,8 @@ def test_the_root_page_belongs_to_the_react_app():
     assert not (ROOT / "app" / "index.html").exists()
     vite = (ROOT / "frontend" / "vite.config.ts").read_text(encoding="utf-8")
     assert "publicDir: '../app'" in vite
+    # CIのテストと配信workflowは submodule（dev-standards）を取得しない。設定は、そこを読まずに、自己完結させる（#72）
+    for name in ("vite.config.ts", "tsconfig.app.json", "tsconfig.node.json"):
+        text = (ROOT / "frontend" / name).read_text(encoding="utf-8")
+        refs = [l for l in text.splitlines() if ("import " in l or '"extends"' in l) and "../dev-standards" in l]
+        assert not refs, (name, refs)
