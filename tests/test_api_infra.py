@@ -136,3 +136,13 @@ def test_deploy_workflow_passes_every_required_parameter_and_foundation_provides
     for output in ("JobTableName", "ClusterName", "TaskDefinitionFamily", "ExecutionRoleArn", "TaskRoleArn"):
         assert output in foundation["Outputs"] and f"$(out {output})" in workflow, output  # 土台が出力し、デプロイが読む
     assert "ModelBucketName" in foundation["Outputs"] and "ModelBucketName" in workflow
+
+
+def test_deploy_keeps_the_training_switch_unless_changed_by_hand():
+    """学習の起動（TrainingStart）は、自動のデプロイでは、今の設定を保つ。手動で on / off を選んだときだけ変える（#142）。"""
+    wf = (ROOT / ".github/workflows/aws-deploy.yml").read_text(encoding="utf-8")
+    assert "training_start:" in wf and "options: [keep," in wf and "default: keep" in wf
+    assert "\"TrainingStart=$START\"" in wf
+    assert "ParameterKey=='TrainingStart'" in wf  # 今の設定を読む
+    assert "CURRENT=off" in wf  # 読めないとき（新規）は、off
+    assert 'on|off) START="$TRAINING_START_INPUT"' in wf
