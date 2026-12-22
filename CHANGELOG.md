@@ -1,3 +1,10 @@
+## [1.21.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.21.0...v1.21.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **jobs:** 学習のイメージに固定コースのデータを入れ、失敗の詳細を利用者へ出さない ([#166](https://github.com/uchi-stock/toio-Racing-Lab/issues/166)) ([166dcb9](https://github.com/uchi-stock/toio-Racing-Lab/commit/166dcb9d324f09c70be4af8e66e328f99f916514)), closes [#165](https://github.com/uchi-stock/toio-Racing-Lab/issues/165) [#142](https://github.com/uchi-stock/toio-Racing-Lab/issues/142) [#144](https://github.com/uchi-stock/toio-Racing-Lab/issues/144)
+
 # [1.21.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.20.0...v1.21.0) (2026-12-22)
 
 
