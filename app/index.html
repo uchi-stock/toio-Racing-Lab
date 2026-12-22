@@ -22,7 +22,7 @@
   h1 { font-size: 1.05rem; margin: 14px 0 4px; }
   h2 { font-size: .95rem; margin: 22px 0 6px; }
   .sub { font-size: .85rem; color: #9aa1b2; margin-bottom: 10px; min-height: 1.2em; }
-  canvas { width: 100%; aspect-ratio: 1; background: #1e2128; border-radius: 12px; display: block; }
+  canvas { width: min(100%, 44vh); aspect-ratio: 1; margin: 0 auto; background: #1e2128; border-radius: 12px; display: block; }
   .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   button {
     flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 1rem;
@@ -33,24 +33,22 @@
   #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
   input[type=range] { width: 100%; margin: 12px 0 0; }
   .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .tablewrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: .78rem; font-variant-numeric: tabular-nums; }
-  th, td { padding: 9px 4px; text-align: right; white-space: nowrap; border-bottom: 1px solid #2c313c; }
-  th:first-child, td:first-child { text-align: left; white-space: normal; width: 5.5em; line-height: 1.3; }
-  th { color: #9aa1b2; font-weight: 500; }
-  td.cell { cursor: pointer; }
-  td.sel { outline: 2px solid #3c7bff; outline-offset: -2px; border-radius: 4px; }
-  td.best { color: #ffbe3c; font-weight: 700; }
-  td.fail { color: #ff8a80; }
-  tr.cur td:first-child { color: #ffbe3c; font-weight: 700; }
   .info { font-size: .82rem; color: #9aa1b2; line-height: 1.7; }
   .info a { color: #7fb0ff; }
   #msg { color: #ff8a80; margin-top: 12px; }
+  .nav { display: flex; gap: 6px; margin-top: 8px; }
+  .nav a { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+    background: #353b49; color: #e6e8ee; text-decoration: none; font-size: .9rem; }
+  .nav a.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
+  label.pick { display: block; font-size: .8rem; color: #9aa1b2; margin: 12px 0 4px; }
+  select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: #353b49; color: #e6e8ee; font-size: 1rem; padding: 0 10px; }
+  .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
 </style>
 </head>
 <body>
 <h1>toio AI Racing Lab</h1>
-<div class="sub" id="sub">読み込み中…</div>
+<nav class="nav"><a href="index.html" class="on">プレビュー</a><a href="results.html">タイム表</a><a href="play.html">手動運転</a></nav>
+<div class="sub" id="sub" style="margin-top:8px">読み込み中…</div>
 <canvas id="cv"></canvas>
 <input type="range" id="seek" min="0" max="0" value="0" aria-label="再生位置">
 <div class="stat"><span id="time">0.0 / 0.0 秒</span><span id="speed">速度 0</span></div>
@@ -61,32 +59,29 @@
   <button data-rate="2">2x</button>
   <button data-rate="4">4x</button>
 </div>
-<div class="row"><a class="btn" href="play.html" style="background:#3c7bff;color:#fff;font-weight:700">🎮 自分で走って、AIと勝負する</a></div>
-<h2>履歴（固定コースのタイム・秒）</h2>
-<div class="row" id="ver">
-  <button data-ver="v2" class="on">マット用コース（v2）</button>
-  <button data-ver="v1">旧コース（v1）</button>
-</div>
-<div class="info" id="verinfo"></div>
-<div class="info">易=易しい 標=標準 難=難しい。数字をタップすると再生します。</div>
-<div class="tablewrap"><table id="table"></table></div>
+<label class="pick">コース</label>
+<div class="row chips" id="courses" style="margin-top:0"></div>
+<label class="pick" for="model">モデル</label>
+<select id="model"></select>
+<div class="info" id="verinfo" style="margin-top:8px"></div>
+<h2>コースとモデルの情報</h2>
 <div class="info" id="info"></div>
 <div id="msg"></div>
 <script>
 (() => {
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const $ = (id) => document.getElementById(id);
-  let index, bench, runs = [], laps = {}, runId, courseId, lap, track, edges, view, version = "v2";
-  const VERINFO = {
-    v2: "公式プレイマット（A3横）に収まるコースです。印刷してそのまま実機で走らせられます。",
-    v1: "最初に作った固定コースです。公式プレイマットには載らない大きさのため、印刷用PDFはありません。比較のために残しています。",
-  };
+  // 選択の状態は、アドレスに持つ（?v=v2&course=easy-1&model=<結果ID>）。タイム表から開く、開き直すときに、同じ状態へ戻れる
+  const q = new URLSearchParams(location.search);
+  let version = q.get("v") === "v1" ? "v1" : "v2";
+  let bench, runs = [], laps = {}, runId, courseId, lap, edges, view;
   let frame = 0, playing = false, rate = 1, last = 0, dt = 0.05;
-
-  const fmt = (t) => t == null ? "未完走" : t.toFixed(2);
+  const VERINFO = {
+    v2: "",
+    v1: "旧コース（v1）を表示中です。公式プレイマットには載らない大きさで、印刷用PDFはありません。",
+  };
   const run = () => runs.find(r => r.id === runId);
   const course = () => bench.find(c => c.id === courseId);
-
   function fit() {
     const dpr = window.devicePixelRatio || 1;
     cv.width = cv.height = Math.round(cv.clientWidth * dpr);
@@ -154,33 +149,17 @@
   async function select(rid, cid) {
     runId = rid; courseId = cid;
     const key = `${rid}:${version}`;
-    if (!laps[key]) {
-      laps[key] = await fetch(`results/${rid}/laps_${version}.json`).then(r => r.json());
-    }
+    if (!laps[key]) laps[key] = await fetch(`results/${rid}/laps_${version}.json`).then(r => r.json());
     dt = laps[key].dt; lap = laps[key].laps[cid];
-    const c = course(); track = c; edges = makeEdges(c); view = makeView(c); frame = 0;
+    const c = course(); edges = makeEdges(c); view = makeView(c); frame = 0;
     $("seek").max = lap.frames.length - 1;
     $("sub").textContent = `${run().name} ／ ${c.label}: ` + (lap.completed ? `${lap.lap_time.toFixed(2)} 秒` : "未完走（コースアウト等）");
-    renderTable(); renderInfo(); setPlaying(false); draw(); setPlaying(true);
-  }
-
-  function renderTable() {
-    const best = {};
-    bench.forEach(c => { const ts = runs.map(r => r.summary.lap_times[c.id]).filter(t => t != null); best[c.id] = ts.length ? Math.min(...ts) : null; });
-    const short = (c) => c.label.replace("易しい", "易").replace("標準", "標").replace("難しい", "難");
-    let h = "<tr><th>モデル</th>" + bench.map(c => `<th>${short(c)}</th>`).join("") + "<th>合計</th></tr>";
-    runs.forEach(r => {
-      h += `<tr class="${r.id === runId ? "cur" : ""}"><td>${r.name}</td>`;
-      bench.forEach(c => {
-        const t = r.summary.lap_times[c.id];
-        const cls = ["cell", t == null ? "fail" : "", t != null && t === best[c.id] ? "best" : "", r.id === runId && c.id === courseId ? "sel" : ""].join(" ");
-        h += `<td class="${cls}" data-run="${r.id}" data-course="${c.id}">${fmt(t)}</td>`;
-      });
-      const sm = r.summary, all = sm.completed === sm.courses;
-      h += `<td${all ? "" : ' class="fail"'}>${sm.total_time == null ? "-" : sm.total_time.toFixed(1)}${all ? "" : `<br>${sm.completed}/${sm.courses}完走`}</td></tr>`;
-    });
-    $("table").innerHTML = h;
-    document.querySelectorAll("td.cell").forEach(td => td.onclick = () => select(td.dataset.run, td.dataset.course));
+    // 選択を、画面の表示とアドレスに反映する
+    document.querySelectorAll("#courses button").forEach(b => b.classList.toggle("on", b.dataset.id === cid));
+    $("model").value = rid;
+    const u = new URLSearchParams({ v: version, course: cid, model: rid });
+    history.replaceState(null, "", `?${u}`);
+    renderInfo(); setPlaying(false); draw(); setPlaying(true);
   }
 
   function renderInfo() {
@@ -212,33 +191,28 @@
     document.querySelectorAll("[data-rate]").forEach(x => x.classList.toggle("on", x === b));
   });
   $("seek").oninput = (e) => { setPlaying(false); frame = +e.target.value; draw(); };
+  $("model").onchange = (e) => select(e.target.value, courseId);
   addEventListener("resize", fit);
 
-  // 固定コースの版を切り替える。タイムは、同じ版のコースの中だけで比べる
-  async function load(v) {
-    const [idx, b] = await Promise.all([
-      fetch(`results/index_${v}.json`).then(r => r.json()), fetch(`results/benchmark_${v}.json`).then(r => r.json())]);
-    version = v; index = idx; bench = b.courses; runs = idx.runs;
-    document.querySelectorAll("[data-ver]").forEach(x => x.classList.toggle("on", x.dataset.ver === v));
-    $("verinfo").textContent = VERINFO[v];
-    // 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）
-    const ppo = runs.filter(r => r.kind === "ppo" && r.summary.total_time != null);
-    const top = ppo.sort((x, y) => (y.summary.completed - x.summary.completed) || (x.summary.total_time - y.summary.total_time))[0] || runs[0];
-    await select(top.id, bench[0].id);
-  }
-  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => load(b.dataset.ver)
-    .catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; console.error(e); }));
-
-  fit();
-  requestAnimationFrame(tick);
-  load("v2").catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; console.error(e); });
+  const short = (c) => c.label.replace("易しい", "易").replace("標準", "標").replace("難しい", "難");
+  Promise.all([fetch(`results/index_${version}.json`).then(r => r.json()), fetch(`results/benchmark_${version}.json`).then(r => r.json())])
+    .then(([idx, b]) => {
+      bench = b.courses; runs = idx.runs;
+      $("verinfo").textContent = VERINFO[version];
+      $("courses").innerHTML = bench.map(c => `<button data-id="${c.id}">${short(c)}</button>`).join("");
+      document.querySelectorAll("#courses button").forEach(btn => btn.onclick = () => select(runId, btn.dataset.id));
+      $("model").innerHTML = runs.map(r => `<option value="${r.id}">${r.name}</option>`).join("");
+      // 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）
+      const ppo = runs.filter(r => r.kind === "ppo" && r.summary.total_time != null);
+      const top = ppo.sort((x, y) => (y.summary.completed - x.summary.completed) || (x.summary.total_time - y.summary.total_time))[0] || runs[0];
+      const rid = runs.some(r => r.id === q.get("model")) ? q.get("model") : top.id;
+      const cid = bench.some(c => c.id === q.get("course")) ? q.get("course") : bench[0].id;
+      fit();
+      requestAnimationFrame(tick);
+      return select(rid, cid);
+    })
+    .catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; console.error(e); });
 })();
-</script>
-<script>
-  // ホーム画面に追加したときに、オフラインでも開けるようにする。非対応の環境では、何もしない
-  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
-    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
-  }
 </script>
 </body>
 </html>
