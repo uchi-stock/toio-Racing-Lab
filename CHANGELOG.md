@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.4.0...v1.5.0) (2026-12-22)
+
+
+### Features
+
+* **frontend:** タイム表をReactの画面に移す ([#102](https://github.com/uchi-stock/toio-Racing-Lab/issues/102)) ([9edbf60](https://github.com/uchi-stock/toio-Racing-Lab/commit/9edbf60df9462976337b5c350f1e6457907fc4f9)), closes [#51](https://github.com/uchi-stock/toio-Racing-Lab/issues/51)
+
 # [1.4.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.3.1...v1.4.0) (2026-12-22)
 
 
