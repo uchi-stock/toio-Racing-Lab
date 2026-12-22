@@ -105,7 +105,7 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -
             factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
         result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
         entry = {**old, "offtrack": benchmark.OFFTRACK_MODE, "summary": result["summary"]}
-        if version == "v5" and old["kind"] == "ppo" and old.get("action_mode") == "discrete":
+        if version == "v5" and old["kind"] == "ppo" and old.get("action_mode") == "discrete" and "note" not in old:
             entry["note"] = (
                 "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。"
                 "v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、ほとんど走れません（スピンして再開しても、完走できるのはオーバルだけ）。再学習は #57 で扱います。"

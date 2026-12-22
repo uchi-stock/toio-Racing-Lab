@@ -121,6 +121,48 @@
     }
    },
    "offtrack": "respawn"
+  },
+  {
+   "id": "20261222-ppo-discrete13-narrow-200k",
+   "name": "PPO（選択式13種類・細い道・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:21:28+00:00",
+   "model": "results/20261222-ppo-discrete13-narrow-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 221.4,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null,
+   "note": "13種類の操作・幅16〜28の細い道で、20万ステップ学習した結果です。動かずに、その場で回り続ける方策になり、完走0本です（コースアウトの罰が重く、動かないほうが得になったため）。報酬の見直しが必要です（#57）。"
   }
  ]
 }
