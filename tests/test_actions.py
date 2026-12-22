@@ -2,6 +2,7 @@
 
 import math
 
+import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
@@ -87,11 +88,29 @@ def test_action_set_is_configurable_and_validates_turn_speed():
         ActionSet(turn_time=0.05).build(p.wheel_base, p.max_speed)
 
 
-def test_discrete_pure_pursuit_completes_the_wide_fixed_courses():
-    """選択式のPure Pursuitは、道幅26のコース（v4）を完走する。v5の狭く急な富士・教習所は、完走できない（既知の限界）。"""
-    v4 = benchmark.load(benchmark.path_for("v4"))
-    result = benchmark.run_benchmark(pure_pursuit_factory, v4, action_mode="discrete")["summary"]
-    assert result["completed"] == result["courses"]
+@pytest.mark.parametrize("version", ["v4", "v5"])
+def test_discrete_pure_pursuit_completes_fixed_courses(version):
+    """選択式の基準は、v4（道幅26）と、v5の狭く急な富士・教習所（道幅16・14）を、どちらも完走する（#67）。"""
+    courses = benchmark.load(benchmark.path_for(version))
+    result = benchmark.run_benchmark(pure_pursuit_factory, courses, action_mode="discrete")["summary"]
+    assert result["completed"] == result["courses"] == 3
+
+
+def test_discrete_pure_pursuit_never_picks_an_operation_that_leaves_the_road():
+    """道の端ぎりぎりで、外へ向かっているとき、コースアウトする操作を選ばない。"""
+    from toio_racer.controller.pure_pursuit import DiscretePurePursuit
+    from toio_racer.simulator.layouts import layout_track
+
+    track = layout_track("fuji_svg")
+    pp = DiscretePurePursuit(track)
+    s = track.length * 0.3
+    x, y = track.points_at(s)[0]
+    heading = track.heading_at(s)
+    left = np.array([-np.sin(heading), np.cos(heading)])
+    x, y = np.array([x, y]) + left * (track.half_width - 1.0)  # 左の端から1ユニット内側
+    theta = heading + np.radians(25)  # 外（左）へ向いている
+    op = pp.action_index(x, y, theta, 0.0)
+    assert pp._roll((x, y, theta), op, track.project((x, y))[3]) is not None
 
 
 def test_continuous_mode_unchanged():
