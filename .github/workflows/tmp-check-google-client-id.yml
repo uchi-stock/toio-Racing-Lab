@@ -17,6 +17,6 @@ jobs:
         run: |
           ARN=$(aws sts get-caller-identity --query Arn --output text)
           echo "::add-mask::$ARN"
-          ACTIONS="lambda:CreateFunction lambda:UpdateFunctionCode lambda:AddPermission lambda:GetFunction lambda:DeleteFunction apigateway:POST apigateway:GET apigateway:PUT apigateway:PATCH apigateway:DELETE iam:CreateRole iam:PutRolePolicy iam:AttachRolePolicy iam:PassRole iam:GetRole logs:CreateLogGroup logs:PutRetentionPolicy dynamodb:CreateTable dynamodb:DescribeTable secretsmanager:CreateSecret secretsmanager:GetRandomPassword ssm:PutParameter cloudformation:DeleteStack cloudformation:CreateStack s3:PutObject"
+          ACTIONS="ecs:RunTask ecs:DescribeTasks ecs:StopTask ecs:RegisterTaskDefinition ecs:DescribeClusters ecr:GetAuthorizationToken ecr:BatchCheckLayerAvailability ecr:InitiateLayerUpload ecr:UploadLayerPart ecr:CompleteLayerUpload ecr:PutImage ecr:DescribeRepositories ec2:DescribeSubnets ec2:DescribeVpcs ec2:DescribeSecurityGroups ec2:CreateVpc ec2:CreateSubnet ec2:CreateSecurityGroup dynamodb:Query dynamodb:UpdateItem dynamodb:GetItem dynamodb:PutItem iam:PassRole sts:GetCallerIdentity logs:GetLogEvents events:PutRule scheduler:CreateSchedule sqs:CreateQueue s3:GetObject s3:PutObject"
           aws iam simulate-principal-policy --policy-source-arn "$ARN" --action-names $ACTIONS \
             --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text 2>&1 | sed 's/\t/  /' | cut -c1-120
