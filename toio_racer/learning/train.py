@@ -26,8 +26,8 @@ from ..environment.reward import RewardConfig
 from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS, CourseConditions
 from .evaluate import evaluate, model_factory, pure_pursuit_factory
 
-# 学習中の、1周あたりに再開できる回数（競技の計測は3回。学習では、失敗から学べるよう、多めにする。#88）
-TRAIN_MAX_RESPAWNS = 10
+# 学習中の、1周あたりに再開できる回数。None=上限なし（アプリの計測・再生と同じ。#134。以前は、計測が3回、学習が10回だった）
+TRAIN_MAX_RESPAWNS = None
 # 学習中の制限時間（最高速度に対する、走り切るべき平均速度の割合）。アプリの計測（benchmark.TIME_LIMIT_RATIO）と同じにする。
 # 短い（0.25）と、遅いAIは完走のボーナスを一度も経験できず、遅いままになる（#93）
 TRAIN_TIME_LIMIT_RATIO = 0.1 / 2.25  # #112で10%の1.5倍、#129でさらに1.5倍（10%の2.25倍の長さ）にした

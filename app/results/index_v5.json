@@ -36,13 +36,13 @@
    "created": "2026-12-22T01:35:50+00:00",
    "model": "results/20261222-ppo-200k/model.zip",
    "summary": {
-    "completed": 1,
+    "completed": 2,
     "courses": 3,
-    "total_time": 1.9,
+    "total_time": 20.4,
     "lap_times": {
      "oval": 1.9,
      "fuji": null,
-     "driving-school": null
+     "driving-school": 18.5
     }
    },
    "timesteps": 200000,
@@ -441,13 +441,13 @@
    "created": "2026-12-22T04:54:59+00:00",
    "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
    "summary": {
-    "completed": 1,
+    "completed": 3,
     "courses": 3,
-    "total_time": 4.62,
+    "total_time": 63.98,
     "lap_times": {
      "oval": 4.62,
-     "fuji": null,
-     "driving-school": null
+     "fuji": 31.18,
+     "driving-school": 28.18
     }
    },
    "timesteps": 200000,
@@ -673,13 +673,13 @@
    "created": "2026-12-22T05:36:16+00:00",
    "model": "results/20261222-ppo-discrete13-resume-sharp-200k/model.zip",
    "summary": {
-    "completed": 1,
+    "completed": 3,
     "courses": 3,
-    "total_time": 4.5,
+    "total_time": 50.68,
     "lap_times": {
      "oval": 4.5,
-     "fuji": null,
-     "driving-school": null
+     "fuji": 24.98,
+     "driving-school": 21.2
     }
    },
    "timesteps": 200000,
@@ -736,7 +736,7 @@
     },
     "same": {
      "completion_rate": 1.0,
-     "mean_lap_time": 7.44
+     "mean_lap_time": 7.54
     }
    },
    "archived": true
@@ -751,13 +751,13 @@
    "created": "2026-12-22T06:04:00+00:00",
    "model": "results/20261222-ppo-discrete13-idleturn-200k/model.zip",
    "summary": {
-    "completed": 1,
+    "completed": 3,
     "courses": 3,
-    "total_time": 4.58,
+    "total_time": 59.58,
     "lap_times": {
      "oval": 4.58,
-     "fuji": null,
-     "driving-school": null
+     "fuji": 25.4,
+     "driving-school": 29.6
     }
    },
    "timesteps": 200000,
@@ -814,8 +814,8 @@
      "mean_lap_time": 9.27
     },
     "same": {
-     "completion_rate": 0.95,
-     "mean_lap_time": 7.03
+     "completion_rate": 1.0,
+     "mean_lap_time": 7.36
     }
    },
    "archived": true
@@ -830,13 +830,13 @@
    "created": "2026-12-22T06:38:12+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
    "summary": {
-    "completed": 2,
+    "completed": 3,
     "courses": 3,
-    "total_time": 23.7,
+    "total_time": 43.2,
     "lap_times": {
      "oval": 4.72,
      "fuji": 18.98,
-     "driving-school": null
+     "driving-school": 19.5
     }
    },
    "timesteps": 200000,
@@ -893,8 +893,8 @@
      "mean_lap_time": 9.58
     },
     "same": {
-     "completion_rate": 0.05,
-     "mean_lap_time": 16.35
+     "completion_rate": 1.0,
+     "mean_lap_time": 21.16
     }
    },
    "archived": true
@@ -909,13 +909,13 @@
    "created": "2026-12-22T07:26:08+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike2-200k/model.zip",
    "summary": {
-    "completed": 2,
+    "completed": 3,
     "courses": 3,
-    "total_time": 21.6,
+    "total_time": 38.5,
     "lap_times": {
      "oval": 4.78,
      "fuji": 16.82,
-     "driving-school": null
+     "driving-school": 16.9
     }
    },
    "timesteps": 200000,
@@ -971,8 +971,8 @@
      "mean_lap_time": 9.74
     },
     "same": {
-     "completion_rate": 0.15,
-     "mean_lap_time": 16.68
+     "completion_rate": 1.0,
+     "mean_lap_time": 20.35
     }
    },
    "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（制限時間は、以前の2.25倍の長さ＝#129）。固定コースの富士は16.82秒（前回18.98秒）で完走し、富士風の別コース20本の完走は、5%から15%に上がりました。基準（100%）には、まだ大きく及びません。教習所は、まだ完走できません。1回の学習結果で、再現は確認していません（#57・#123）。"
@@ -987,13 +987,13 @@
    "created": "2026-12-22T07:42:51+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike3-200k/model.zip",
    "summary": {
-    "completed": 2,
+    "completed": 3,
     "courses": 3,
-    "total_time": 23.81,
+    "total_time": 43.46,
     "lap_times": {
      "oval": 4.88,
      "fuji": 18.93,
-     "driving-school": null
+     "driving-school": 19.65
     }
    },
    "timesteps": 200000,
@@ -1049,12 +1049,91 @@
      "mean_lap_time": 10.2
     },
     "same": {
-     "completion_rate": 0.2,
-     "mean_lap_time": 18.7
+     "completion_rate": 1.0,
+     "mean_lap_time": 20.59
     }
    },
    "archived": true,
    "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（3回目、累計60万）。富士風の別コース20本の完走は、15%から20%に上がりました。一方、固定コースの富士は18.93秒（前回16.82秒）と少し遅くなり、オーバルも4.88秒（前回4.78秒）でした。基準（100%）には、まだ大きく及びません。固定コースの成績（完走数・合計タイム）では前回のモデルのほうが良いため、プレビューのメインには、前回のモデルを残しています（#57・#123）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-fujilike4-progress2-200k",
+   "name": "PPO（選択式13種類・富士風コース・前進の評価2倍・累計60万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T08:32:23+00:00",
+   "model": "results/20261222-ppo-discrete13-fujilike4-progress2-200k/model.zip",
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 43.02,
+    "lap_times": {
+     "oval": 4.72,
+     "fuji": 20.55,
+     "driving-school": 17.75
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 283.2,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 2.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-fujilike2-200k/model.zip",
+   "course_conditions": {
+    "width": [
+     12.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "fuji_like",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 10.38
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 20.99
+    }
+   },
+   "archived": true,
+   "note": "累計40万のモデル（富士風コース）の続きから、前進の評価を2倍（progress 1.0→2.0）にして、さらに20万ステップ学習しました。コースアウトの再開の上限は、学習も計測もありません（#134）。結果は、累計40万のモデルより、わずかに遅くなりました（固定3コースの合計 43.02秒、前は38.5秒。富士風の別コース20本の平均 20.99秒、前は20.35秒）。前進の評価を上げる効果は、確認できませんでした（1回の結果。#133の案C）。"
   }
  ]
 }

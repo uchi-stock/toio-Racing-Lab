@@ -49,7 +49,7 @@ class RacingEnv(gym.Env):
         conditions: CourseConditions | None = None,
         offtrack_mode: str = "gameover",
         respawn_penalty: float = 2.0,
-        max_respawns: int = 3,
+        max_respawns: int | None = None,
         time_limit_ratio: float = MIN_SPEED_RATIO,
     ):
         super().__init__()
@@ -77,7 +77,7 @@ class RacingEnv(gym.Env):
         # コースアウト時の挙動。gameover=その場で終了（学習の既定）/ respawn=スピンして再開（競技向け）
         self.offtrack_mode = offtrack_mode
         self.respawn_penalty = respawn_penalty  # 再開までの停止時間 [s]（タイムに加算する）
-        self.max_respawns = max_respawns  # 再開できる回数。超えたら終了
+        self.max_respawns = max_respawns  # 再開できる回数。超えたら終了。None=上限なし（既定。#134。終わるのは、完走か、制限時間のとき）
         # 制限時間を決める、最低の平均速度（対最大速度）。小さいほど、制限時間が長い。学習は既定（0.25）のまま、計測・再生は長くする（#82）
         if not 0.0 < time_limit_ratio <= 1.0:
             raise ValueError("time_limit_ratioは 0より大きく1以下で指定してください")
@@ -221,7 +221,7 @@ class RacingEnv(gym.Env):
             off_track = abs(lateral) > half
             if off_track:
                 self._off_events += 1
-                if self.offtrack_mode == "respawn" and self._respawns < self.max_respawns:
+                if self.offtrack_mode == "respawn" and (self.max_respawns is None or self._respawns < self.max_respawns):
                     self._respawn(track, s)
                     respawned += 1
                     spent += self.respawn_penalty
