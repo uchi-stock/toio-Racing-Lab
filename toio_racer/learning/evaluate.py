@@ -21,7 +21,7 @@ SPLITS = {"train": TRAIN_SEEDS, "validation": VALIDATION_SEEDS, "test": TEST_SEE
 PolicyFactory = Callable[[RacingEnv], Callable[[np.ndarray], np.ndarray]]
 
 
-NARROW_ROAD = 24.0  # これより狭い道（v5の富士・教習所）では、先読みを短く、曲がりでの減速を弱くする
+NARROW_ROAD = 24.0  # これより狭い道（v5の富士・教習所）では、連続値のPure Pursuitの先読みを短く、曲がりでの減速を弱くする
 NARROW_PP = {"lookahead_min": 8.0, "speed_ratio": 0.7, "curve_slowdown": 5.0}
 
 
@@ -32,7 +32,7 @@ def _pp_kwargs(env: RacingEnv) -> dict:
 def pure_pursuit_factory(env: RacingEnv):
     """環境の操作モードに合わせたPure Pursuit。"""
     if env.discrete:
-        pp = DiscretePurePursuit(env.track, env.vehicle.params, env.action_set, **_pp_kwargs(env))
+        pp = DiscretePurePursuit(env.track, env.vehicle.params, env.action_set)
 
         def act(_obs):
             v = env.vehicle
