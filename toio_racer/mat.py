@@ -20,8 +20,35 @@ MAT_Y = (142.0, 358.0)
 MAT_MARGIN = 8.0  # マットの縁から、コース（路面を含む）までの余白 [ユニット]（外形の3mm内側＋toio本体のはみ出し）
 MAT_CENTER = (250.0, 250.0)
 MAT_PAGE_MM = (420.0, 297.0)  # A3横
-MM_PER_UNIT = 1.38  # 1ユニットあたりのmm（導出値）
+MM_PER_UNIT = 1.38  # 1ユニットあたりのmm（導出値。公式は、座標とmmの換算を定めていない: docs/toio-specs.md）
 _FLIP = MAT_Y[0] + MAT_Y[1]  # y の反転の軸（= 2 × 250）
+
+# toio コア キューブの実寸（公式の技術仕様。出典は docs/toio-specs.md）
+CUBE_BODY_MM = 31.8  # 本体（底面）の一辺
+CUBE_TREAD_MM = 26.6  # 車輪の間隔（左右の中心）
+CUBE_AXLE_OFFSET_MM = 3.8  # 車輪の軸の位置（本体の中心から前寄り）
+CUBE_MAX_SPEED_MM_S = 350.0  # 最高速度（直進）
+CUBE_MAX_TURN_DEG_S = 1500.0  # 最高速度（回転）
+
+# A4（横）。コースは、これを基準にする。印刷できる範囲は、余白10mmを除いた大きさ
+A4_MM = (297.0, 210.0)
+A4_MARGIN_MM = 10.0
+A4_PRINT_MM = (A4_MM[0] - 2 * A4_MARGIN_MM, A4_MM[1] - 2 * A4_MARGIN_MM)
+
+
+A4_PAD_MM = 5.0  # コースの周りの余白（A4に印刷するとき）
+A4_FIT_MARGIN_UNITS = 2.0  # 余裕（ユニット）
+
+
+def a4_fit_area() -> tuple[float, float, float]:
+    """A4（横）1枚に、実寸で印刷できる、路面の範囲 ``(幅, 高さ, 縁からの余白)``（ユニット）。"""
+    margin = A4_PAD_MM / MM_PER_UNIT + A4_FIT_MARGIN_UNITS
+    return A4_PRINT_MM[0] / MM_PER_UNIT, A4_PRINT_MM[1] / MM_PER_UNIT, margin
+
+
+def mm_to_units(mm: float) -> float:
+    """ミリメートル → 座標のユニット。"""
+    return mm / MM_PER_UNIT
 
 
 def sim_to_toio(x: float, y: float) -> tuple[float, float]:

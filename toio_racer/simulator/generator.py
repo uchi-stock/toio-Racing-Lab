@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y
+from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y, a4_fit_area
 from .track import Track
 
 TRAIN_SEEDS = range(0, 10_000)
@@ -41,6 +41,7 @@ class CourseConditions:
     aspect: Range = (0.7, 1.4)  # 横長さ（横 / 縦）
     shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane
     fit_mat: bool = False  # 公式プレイマットに収める（路面を含めて、縁から余白を残す）
+    fit_a4: bool = False  # A4（横）1枚に、実寸で印刷できる大きさに収める（#47）。マットの中心に置く
 
     def validate(self) -> "CourseConditions":
         """走行不能・不正な条件は、理由を付けて拒否する。"""
@@ -59,11 +60,14 @@ class CourseConditions:
                 f"コース幅（最小 {self.width[0]}）に対して、コースが小さすぎます。"
                 f"幅を狭くするか、コースの大きさ（最大 {self.size[1]}）を大きくしてください"
             )
-        if self.fit_mat and self.width[1] > (MAT_Y[1] - MAT_Y[0] - 2 * MAT_MARGIN) / 2.0:
-            raise ValueError(
-                f"コース幅（最大 {self.width[1]}）が、プレイマットに対して広すぎます"
-                f"（{(MAT_Y[1] - MAT_Y[0] - 2 * MAT_MARGIN) / 2.0:.0f}以下）"
-            )
+        if self.fit_mat or self.fit_a4:
+            area_w, area_h, margin = _fit_area(self)
+            limit = (area_h - 2 * margin) / 2.0
+            if self.width[1] > limit:
+                target = "A4" if self.fit_a4 else "プレイマット"
+                raise ValueError(
+                    f"コース幅（最大 {self.width[1]}）が、{target}に対して広すぎます（{limit:.0f}以下）"
+                )
         if self.width[1] > MAX_EXTENT / 3.0:
             raise ValueError(f"コース幅（最大 {self.width[1]}）が広すぎます（{MAX_EXTENT / 3.0:.0f}以下）")
         return self
@@ -88,9 +92,9 @@ class CourseConditions:
             if key == "shape":
                 values[key] = raw
                 continue
-            if key == "fit_mat":
+            if key in ("fit_mat", "fit_a4"):
                 if raw.lower() not in ("true", "false", "1", "0", "on", "off"):
-                    raise ValueError(f"fit_mat は true / false で指定してください: {item!r}")
+                    raise ValueError(f"{key} は true / false で指定してください: {item!r}")
                 values[key] = raw.lower() in ("true", "1", "on")
                 continue
             lo, sep, hi = raw.partition("-")
@@ -110,9 +114,17 @@ PRESETS = {
 }
 
 
-def _fit_to_mat(pts: np.ndarray, width: float) -> np.ndarray | None:
-    """中心線を、路面（幅）を含めてマットの内側（縁から余白を残す）に収まるまで縮小する。収まらないときは ``None``。"""
-    avail = np.array([MAT_X[1] - MAT_X[0], MAT_Y[1] - MAT_Y[0]]) - 2 * MAT_MARGIN - width
+def _fit_area(cond: "CourseConditions") -> tuple[float, float, float]:
+    """収める範囲 ``(幅, 高さ, 縁からの余白)``（ユニット）。A4指定が優先。"""
+    if cond.fit_a4:
+        return a4_fit_area()
+    return float(MAT_X[1] - MAT_X[0]), float(MAT_Y[1] - MAT_Y[0]), float(MAT_MARGIN)
+
+
+def _fit_to_mat(pts: np.ndarray, width: float, cond: "CourseConditions | None" = None) -> np.ndarray | None:
+    """中心線を、路面（幅）を含めて範囲（既定はマット。縁から余白を残す）に収まるまで縮小する。収まらないときは ``None``。"""
+    area_w, area_h, margin = _fit_area(cond or CourseConditions(fit_mat=True))
+    avail = np.array([area_w, area_h]) - 2 * margin - width
     if (avail <= 0).any():
         return None
     size = pts.max(axis=0) - pts.min(axis=0)
@@ -121,8 +133,8 @@ def _fit_to_mat(pts: np.ndarray, width: float) -> np.ndarray | None:
 
 def _place(pts: np.ndarray, width: float, cond: "CourseConditions") -> np.ndarray | None:
     """大きさを調整して、マットの中心に置く。"""
-    if cond.fit_mat:
-        pts = _fit_to_mat(pts, width)
+    if cond.fit_mat or cond.fit_a4:
+        pts = _fit_to_mat(pts, width, cond)
         if pts is None:
             return None
     else:

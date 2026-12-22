@@ -6,7 +6,9 @@
 内容を変えるときは、新しい版のファイルを作り、古い結果と混ぜない。
 
 - v1: 従来の生成器のコース（最大約340ユニット角）。公式プレイマット（304×216）には載らない。比較用に残す
-- v2: 公式プレイマットに収まるコース（#41）。型（楕円・ヘアピン・S字・シケイン）を混ぜている。現在の版
+- v2: 公式プレイマットに収まるコース（#41）。型（楕円・ヘアピン・S字・シケイン）を混ぜている
+- v3: A4（横）1枚に、実寸で印刷できるコース（#47）。道幅は toio 本体の約1.3〜1.6倍。車両も実寸（車輪間隔26.6mm、最高速度350mm/秒）。
+  現在の版。v1・v2 は、旧い仮置きの車両（``LEGACY_PARAMS``）で計測した。結果を混ぜない
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
 学習には一度も使われない。
@@ -24,11 +26,13 @@ from typing import Callable
 import numpy as np
 
 from .environment.racing_env import RacingEnv
+from .mat import CUBE_BODY_MM, mm_to_units
 from .simulator.generator import CourseConditions, generate_track
 from .simulator.track import Track
+from .simulator.vehicle import LEGACY_PARAMS, VehicleParams
 
-VERSIONS = ("v1", "v2")
-VERSION = "v2"  # 現在の版
+VERSIONS = ("v1", "v2", "v3")
+VERSION = "v3"  # 現在の版
 RESULTS = Path(__file__).resolve().parents[1] / "app" / "results"
 
 
@@ -55,10 +59,24 @@ COURSES_BY_VERSION = {
         ("standard-2", "標準2", "standard", 20039, "s_curve"),
         ("hard-1", "難しい1", "hard", 20120, "chicane"),
     ],
+    "v3": [
+        ("easy-1", "易しい1", "easy", 20967, "oval"),
+        ("easy-2", "易しい2", "easy", 20231, "mixed"),
+        ("standard-1", "標準1", "standard", 20655, "hairpin"),
+        ("standard-2", "標準2", "standard", 20108, "s_curve"),
+        ("hard-1", "難しい1", "hard", 20982, "chicane"),
+    ],
 }
 COURSES = COURSES_BY_VERSION[VERSION]
 # v2の生成条件: 公式プレイマットに収める。幅は、toio本体（約23ユニット）の約2倍
 V2_CONDITIONS = CourseConditions(width=(40.0, 52.0), fit_mat=True)
+# v3の生成条件: A4（横）1枚に、実寸で収める。幅30〜38ユニット（約41〜52mm）は、toio本体（31.8mm）の約1.3〜1.6倍
+V3_CONDITIONS = CourseConditions(width=(30.0, 38.0), fit_a4=True)
+
+
+def vehicle_params_for(version: str) -> VehicleParams:
+    """その版のコースを計測したときの車両。v1・v2は旧い仮置き、v3以降は実寸。"""
+    return LEGACY_PARAMS if version in ("v1", "v2") else VehicleParams()
 
 
 def build(version: str = VERSION) -> dict:
@@ -68,7 +86,8 @@ def build(version: str = VERSION) -> dict:
         if version == "v1":
             t = generate_track(seed)
         else:
-            t = generate_track(seed, conditions=replace(V2_CONDITIONS, shape=entry[4]))
+            base = V3_CONDITIONS if version == "v3" else V2_CONDITIONS
+            t = generate_track(seed, conditions=replace(base, shape=entry[4]))
         course = {
             "id": cid,
             "label": label,
@@ -83,16 +102,25 @@ def build(version: str = VERSION) -> dict:
         if version != "v1":
             course["shape"] = entry[4]
         courses.append(course)
-    return {"version": version, "courses": courses}
+    out = {"version": version, "courses": courses}
+    if version == "v3":  # アプリが、車の大きさ・速さを知るため
+        p = vehicle_params_for(version)
+        out["vehicle"] = {
+            "wheel_base": round(p.wheel_base, 3),
+            "max_speed": round(p.max_speed, 3),
+            "body": round(mm_to_units(CUBE_BODY_MM), 3),
+        }
+    return out
 
 
 def load(path: Path = PATH) -> list[dict]:
     """固定コースの一覧。各要素に ``track``（Track）を加えて返す。"""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
+    params = vehicle_params_for(data.get("version", "v1"))
     out = []
     for c in data["courses"]:
         track = Track(c["centerline"], c["width"], closed=c["closed"], track_id=c["id"], name=c["label"])
-        out.append({**c, "track": track})
+        out.append({**c, "track": track, "vehicle_params": params})
     return out
 
 
@@ -107,7 +135,10 @@ def run_benchmark(
     from .learning.replay import run_lap
 
     courses = courses or load()
-    laps = {c["id"]: run_lap(policy_factory, c["track"], action_mode, reaction, offtrack_mode) for c in courses}
+    laps = {
+        c["id"]: run_lap(policy_factory, c["track"], action_mode, reaction, offtrack_mode, c.get("vehicle_params"))
+        for c in courses
+    }
     times = {cid: (lap["lap_time"] if lap["completed"] else None) for cid, lap in laps.items()}
     done = [t for t in times.values() if t is not None]
     summary = {

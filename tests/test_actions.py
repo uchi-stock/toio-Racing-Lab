@@ -47,8 +47,10 @@ def test_forward_distance_depends_on_speed_level_and_time_is_fixed():
         x, y = v.x, v.y
         _, _, _, _, info = env.step(index)
         dists.append(math.hypot(v.x - x, v.y - y))
-        assert info["elapsed"] == pytest.approx(0.5)
-    assert dists == pytest.approx([15.0, 30.0, 50.0], abs=1e-4)
+        assert info["elapsed"] == pytest.approx(ActionSet().step_time)
+    vmax = env.vehicle.params.max_speed
+    expected = [r * vmax * ActionSet().step_time for r in (0.3, 0.6, 1.0)]
+    assert dists == pytest.approx(expected, abs=1e-4)
 
 
 def test_three_curve_levels_turn_more_when_sharper():
@@ -67,7 +69,8 @@ def test_action_set_is_configurable_and_validates_turn_speed():
     env = RacingEnv(seeds=[3], action_mode="discrete", action_set=custom)
     assert env.discrete_actions[0].steps == 40
     with pytest.raises(ValueError):
-        ActionSet(turn_time=0.1).build(26.0, 100.0)
+        p = env.vehicle.params
+        ActionSet(turn_time=0.05).build(p.wheel_base, p.max_speed)
 
 
 def test_discrete_pure_pursuit_completes_fixed_courses():

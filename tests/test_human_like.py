@@ -62,11 +62,28 @@ def test_reward_uses_true_state_not_delayed():
     assert np.isfinite(r)
 
 
-@pytest.mark.parametrize("mode", ["continuous", "discrete"])
-def test_pure_pursuit_still_completes_with_human_reaction(mode):
-    """基準のPure Pursuitは、反応の遅れの影響を受けない（真の状態で動く）。"""
-    r = benchmark.run_benchmark(pure_pursuit_factory, action_mode=mode, reaction="human")["summary"]
+@pytest.mark.parametrize("mode,reaction", [("continuous", "fast"), ("discrete", "fast"), ("discrete", "human")])
+def test_pure_pursuit_still_completes_with_reaction(mode, reaction):
+    """基準のPure Pursuitは、観測の遅れの影響を受けない（真の状態で動く）。"""
+    r = benchmark.run_benchmark(pure_pursuit_factory, action_mode=mode, reaction=reaction)["summary"]
     assert r["completed"] == r["courses"]
+
+
+def test_human_reaction_needs_slower_driving_in_continuous_mode():
+    """実寸では、人間並みの判断間隔（0.25秒で約64ユニット進む）だと、速度を落とさないと完走できない。"""
+    from toio_racer.controller.pure_pursuit import PurePursuit
+
+    def factory(ratio):
+        def f(env):
+            pp = PurePursuit(env.track, env.vehicle.params, speed_ratio=ratio)
+            return lambda _o: pp.action(env.vehicle.x, env.vehicle.y, env.vehicle.theta, env.vehicle.speed)
+
+        return f
+
+    slow = benchmark.run_benchmark(factory(0.5), reaction="human")["summary"]
+    assert slow["completed"] == slow["courses"]
+    fast = benchmark.run_benchmark(factory(0.7), reaction="human")["summary"]
+    assert fast["completed"] < fast["courses"]
 
 
 def test_replay_frames_cover_every_substep():
