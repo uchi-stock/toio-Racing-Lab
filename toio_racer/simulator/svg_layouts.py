@@ -108,6 +108,31 @@ def relax(p: np.ndarray, rmin: float, iters: int = 8000) -> np.ndarray:
     return p
 
 
+def shape_gap(a: np.ndarray, b: np.ndarray, n: int = 240) -> float:
+    """2つの形（閉じた中心線）の、形の違い。大きさ・位置・向き（左右反転・小さな傾き）の違いは、除いて比べる。
+
+    どちらも、重心を原点にして、対角線の長さを1にそろえる。そのうえで、``a`` の点から、``b`` の最も近い点までの
+    距離の平均と、``b`` の点から ``a`` の最も近い点までの距離の平均を、足して2で割る（片方向だけだと、
+    ``b`` の一部だけをなぞる、単純な輪も、近いと見えてしまうため）。左右反転と±20度の傾きの中で、いちばん小さくなる
+    組み合わせで返す（0なら、同じ形。0.05なら、対角線の5%）。
+    """
+    def norm(p: np.ndarray) -> np.ndarray:
+        q = resample(p, float(np.sum(np.linalg.norm(np.diff(np.vstack([p, p[0]]), axis=0), axis=1))) / n)
+        q = q - q.mean(axis=0)
+        return q / np.linalg.norm(q.max(axis=0) - q.min(axis=0))
+
+    ra, rb = norm(a), norm(b)
+    best = np.inf
+    for flip in (1.0, -1.0):
+        for deg in range(-20, 21, 4):
+            t = np.radians(deg)
+            rot = np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]])
+            q = (ra * np.array([flip, 1.0])) @ rot.T
+            dist = np.linalg.norm(q[:, None, :] - rb[None, :, :], axis=2)
+            best = min(best, float(0.5 * (dist.min(axis=1).mean() + dist.min(axis=0).mean())))
+    return best
+
+
 def _scale_to_a4(p: np.ndarray, width: float) -> tuple[np.ndarray, float]:
     aw, ah, margin = mat.a4_fit_area()
     bb = p.max(0) - p.min(0)
