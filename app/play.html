@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1e2128">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="toio Lab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>toio AI Racing Lab - 人が走る</title>
 <style>
   :root { color-scheme: dark; }
@@ -268,6 +275,12 @@
   // 動作確認用（画面の操作には使わない）
   window.__play = { setInput: (l, r) => { input = [l, r]; }, state: () => st, course: () => course, start, DT };
 })();
+</script>
+<script>
+  // ホーム画面に追加したときに、オフラインでも開けるようにする。非対応の環境では、何もしない
+  if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
 </script>
 </body>
 </html>
