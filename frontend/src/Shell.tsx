@@ -1,9 +1,14 @@
 import type { ReactNode } from 'react'
+import ServiceWorkerRegistration from './pwa/ServiceWorkerRegistration.jsx'
+import UpdateNotifier from './pwa/UpdateNotifier.jsx'
 
 // 3画面共通の見出しとタブ。タイム表・手動運転は、移すまで、今の画面（results.html・play.html）へ移る。
 export default function Shell({ active, children }: { active?: 'preview'; children: ReactNode }) {
   return (
     <>
+      {/* 標準のPWA（#52）。Service Worker を登録し、新しい版が出たら、「更新する」を出す */}
+      <ServiceWorkerRegistration />
+      <UpdateNotifier />
       <h1>toio AI Racing Lab</h1>
       <nav className="tabs">
         <a href="./" className={active === 'preview' ? 'on' : ''}>プレビュー</a>
