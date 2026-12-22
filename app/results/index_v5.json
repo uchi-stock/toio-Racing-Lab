@@ -15,6 +15,11 @@
      "oval": 3.6,
      "fuji": 3.65,
      "driving-school": 3.25
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
     }
    },
    "offtrack": "respawn",
@@ -43,6 +48,11 @@
      "oval": 1.9,
      "fuji": null,
      "driving-school": 18.5
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 10,
+     "driving-school": 8
     }
    },
    "timesteps": 200000,
@@ -117,6 +127,11 @@
      "oval": 6.8,
      "fuji": null,
      "driving-school": null
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 75,
+     "driving-school": 115
     }
    },
    "timesteps": 200000,
@@ -192,6 +207,11 @@
      "oval": 4.38,
      "fuji": 7.0,
      "driving-school": 6.88
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
     }
    },
    "offtrack": "respawn",
@@ -220,6 +240,11 @@
      "oval": null,
      "fuji": null,
      "driving-school": null
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
     }
    },
    "timesteps": 200000,
@@ -295,6 +320,11 @@
      "oval": null,
      "fuji": null,
      "driving-school": null
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
     }
    },
    "timesteps": 200000,
@@ -371,6 +401,11 @@
      "oval": 12.93,
      "fuji": null,
      "driving-school": 26.48
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 2
     }
    },
    "timesteps": 200000,
@@ -448,6 +483,11 @@
      "oval": 4.62,
      "fuji": 31.18,
      "driving-school": 28.18
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 10,
+     "driving-school": 9
     }
    },
    "timesteps": 200000,
@@ -525,6 +565,11 @@
      "oval": 8.8,
      "fuji": null,
      "driving-school": null
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 2
     }
    },
    "timesteps": 200000,
@@ -602,6 +647,11 @@
      "oval": null,
      "fuji": null,
      "driving-school": null
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
     }
    },
    "timesteps": 200000,
@@ -680,6 +730,11 @@
      "oval": 4.5,
      "fuji": 24.98,
      "driving-school": 21.2
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 7,
+     "driving-school": 6
     }
    },
    "timesteps": 200000,
@@ -758,6 +813,11 @@
      "oval": 4.58,
      "fuji": 25.4,
      "driving-school": 29.6
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 7,
+     "driving-school": 11
     }
    },
    "timesteps": 200000,
@@ -837,6 +897,11 @@
      "oval": 4.72,
      "fuji": 18.98,
      "driving-school": 19.5
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 3,
+     "driving-school": 5
     }
    },
    "timesteps": 200000,
@@ -916,6 +981,11 @@
      "oval": 4.78,
      "fuji": 16.82,
      "driving-school": 16.9
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 3,
+     "driving-school": 4
     }
    },
    "timesteps": 200000,
@@ -995,6 +1065,11 @@
      "oval": 4.88,
      "fuji": 18.93,
      "driving-school": 19.65
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 3,
+     "driving-school": 5
     }
    },
    "timesteps": 200000,
@@ -1074,6 +1149,11 @@
      "oval": 4.72,
      "fuji": 20.55,
      "driving-school": 17.75
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 4,
+     "driving-school": 4
     }
    },
    "timesteps": 200000,
@@ -1153,6 +1233,11 @@
      "oval": 4.83,
      "fuji": 15.5,
      "driving-school": 14.88
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 2,
+     "driving-school": 3
     }
    },
    "timesteps": 100000,

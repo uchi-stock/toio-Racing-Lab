@@ -184,6 +184,7 @@ def run_benchmark(
         "courses": len(courses),
         "total_time": round(float(np.sum(done)), 2) if done else None,
         "lap_times": times,
+        "respawns": {cid: lap["respawns"] for cid, lap in laps.items()},  # コースごとの、コースアウトの回数（一覧画面で見せる。#140）
     }
     return {"summary": summary, "laps": laps}
 
