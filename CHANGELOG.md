@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.3.1...v1.4.0) (2026-12-22)
+
+
+### Features
+
+* **generator:** 学習用のコースに、曲がりの下限と、型を混ぜる指定を足す ([#100](https://github.com/uchi-stock/toio-Racing-Lab/issues/100)) ([396ad52](https://github.com/uchi-stock/toio-Racing-Lab/commit/396ad5212cea77a2ff0cb0c77291dfbaf1eddf41)), closes [#99](https://github.com/uchi-stock/toio-Racing-Lab/issues/99) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57)
+
 ## [1.3.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.3.0...v1.3.1) (2026-12-22)
 
 
