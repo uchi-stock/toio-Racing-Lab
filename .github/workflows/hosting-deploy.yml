@@ -89,6 +89,17 @@ jobs:
           echo "存在しないパス: $(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/nothing")"
           echo "書き込み（POST）: $(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$DOMAIN/")"
           echo "ヘッダー: $(curl -sI "https://$DOMAIN/" | grep -i -E '^(strict-transport-security|x-content-type-options|x-frame-options)' | tr -d '\r' | tr '\n' ' ')"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: ブラウザで3画面の動作確認
+        env:
+          DOMAIN: ${{ steps.out.outputs.domain }}
+        run: |
+          # スマホ幅の画面で、プレビュー・タイム表・手動運転と、アドレスの形・manifest・Service Workerを確かめる
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          node scripts/e2e-hosting.js "https://$DOMAIN"
       - name: 結果（失敗したリソースだけ表示する）
         if: failure()
         run: |
