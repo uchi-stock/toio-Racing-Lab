@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 
 import numpy as np
 
@@ -25,7 +25,9 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "any")
+# shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
+ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
 
 
 @dataclass(frozen=True)
@@ -42,6 +44,9 @@ class CourseConditions:
     shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane
     fit_mat: bool = False  # 公式プレイマットに収める（路面を含めて、縁から余白を残す）
     fit_a4: bool = False  # A4（横）1枚に、実寸で印刷できる大きさに収める（#47）。マットの中心に置く
+    # 曲がりの下限（中心線の最小曲率半径 / コース幅）。小さいほど、急な曲がりのコースも作る。既定は、これまでと同じ（#99）。
+    # 富士・教習所（固定コース）は、約0.4〜0.5
+    min_radius_ratio: float = MIN_RADIUS_RATIO
 
     def validate(self) -> "CourseConditions":
         """走行不能・不正な条件は、理由を付けて拒否する。"""
@@ -54,8 +59,10 @@ class CourseConditions:
                 raise ValueError(f"{label}は正の値にしてください（最小 {lo}）")
         if self.shape not in SHAPES:
             raise ValueError(f"コースの型は {', '.join(SHAPES)} のどれかを指定してください: {self.shape!r}")
+        if not 0.2 <= self.min_radius_ratio <= 3.0:
+            raise ValueError(f"曲がりの下限（min_radius_ratio）は 0.2〜3.0 で指定してください: {self.min_radius_ratio}")
         longest = self.size[1] * max(1.0, self.aspect[1])
-        if MIN_RADIUS_RATIO * self.width[0] > longest:
+        if self.min_radius_ratio * self.width[0] > longest:
             raise ValueError(
                 f"コース幅（最小 {self.width[0]}）に対して、コースが小さすぎます。"
                 f"幅を狭くするか、コースの大きさ（最大 {self.size[1]}）を大きくしてください"
@@ -73,7 +80,7 @@ class CourseConditions:
         return self
 
     def to_dict(self) -> dict:
-        return {k: (v if isinstance(v, (str, bool)) else list(v)) for k, v in asdict(self).items()}
+        return {k: (v if isinstance(v, (str, bool, float)) else list(v)) for k, v in asdict(self).items()}
 
     @classmethod
     def preset(cls, name: str) -> "CourseConditions":
@@ -92,6 +99,12 @@ class CourseConditions:
             if key == "shape":
                 values[key] = raw
                 continue
+            if key == "min_radius_ratio":
+                try:
+                    values[key] = float(raw)
+                except ValueError:
+                    raise ValueError(f"min_radius_ratio は数で指定してください: {item!r}") from None
+                continue
             if key in ("fit_mat", "fit_a4"):
                 if raw.lower() not in ("true", "false", "1", "0", "on", "off"):
                     raise ValueError(f"{key} は true / false で指定してください: {item!r}")
@@ -102,7 +115,7 @@ class CourseConditions:
                 values[key] = (float(lo), float(hi if sep else lo))
             except ValueError:
                 raise ValueError(f"範囲は 最小-最大 で指定してください: {item!r}") from None
-        return cls(**{k: (v if isinstance(v, (str, bool)) else tuple(v)) for k, v in values.items()}).validate()
+        return cls(**{k: (v if isinstance(v, (str, bool, float)) else tuple(v)) for k, v in values.items()}).validate()
 
 
 # 難易度の3段階。難しさの指標（最小の曲率半径 / 幅）の中央値は、易しい 約1.4、標準 約1.1、難しい 約0.9
@@ -161,7 +174,7 @@ def _try_generate(rng: np.random.Generator, spacing: float, cond: CourseConditio
     if pts is None:
         return None
     track = Track(pts, width, closed=True, spacing=spacing)
-    if track.min_radius() < MIN_RADIUS_RATIO * width:
+    if track.min_radius() < cond.min_radius_ratio * width:
         return None
     if track.min_separation() < MIN_SEPARATION_RATIO * width:
         return None
@@ -223,7 +236,7 @@ def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions)
     if pts is None:
         return None
     track = Track(pts, width, closed=True, spacing=spacing)
-    if track.min_radius() < MIN_RADIUS_RATIO * width:
+    if track.min_radius() < cond.min_radius_ratio * width:
         return None
     if track.min_separation() < MIN_SEPARATION_RATIO * width:
         return None
@@ -239,6 +252,8 @@ def generate_track(
 ) -> Track:
     """シードからコースを生成する。同じ条件とシードなら、同じコースを返す。"""
     cond = (conditions or CourseConditions()).validate()
+    if cond.shape == "any":
+        cond = replace(cond, shape=ANY_SHAPES[seed % len(ANY_SHAPES)])
     rng = np.random.default_rng(seed)
     for _ in range(max_attempts):
         track = (_try_generate if cond.shape == "mixed" else _try_shape)(rng, spacing, cond)
