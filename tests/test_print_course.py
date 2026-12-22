@@ -63,7 +63,40 @@ def test_invalid_style_rejected(tmp_path):
         pc.render_pdf(generate_track(20024), tmp_path / "x.pdf", title="t", style="oops")
 
 
-def test_build_all_makes_two_pdfs_per_fixed_course(tmp_path):
+def test_build_all_makes_three_pdfs_per_fixed_course(tmp_path):
     rows = pc.build_all(tmp_path)
-    assert len(rows) == 2 * len(benchmark.COURSES)
+    assert len(rows) == 3 * len(benchmark.COURSES)
     assert all((tmp_path / r["file"]).stat().st_size > 1000 for r in rows)
+    one = [r for r in rows if r["style"] == "1page"]
+    assert len(one) == len(benchmark.COURSES) and all(r["pages"] == 1 for r in one)
+
+
+# ---- A4 1枚に収める（#36）----
+def test_fit_one_page_makes_a_single_reduced_page(tmp_path):
+    track = generate_track(20024)
+    full = pc.render_pdf(track, tmp_path / "full.pdf", title="t")
+    assert full.pages > 1
+    one = pc.render_pdf(track, tmp_path / "one.pdf", title="t", fit_one_page=True)
+    assert one.pages == 1
+    assert one.scale < pc.MM_PER_UNIT
+    assert one.road_mm == pytest.approx(track.width * one.scale)
+
+
+def test_fit_scale_keeps_actual_size_when_it_already_fits(tmp_path):
+    from toio_racer.simulator.track import Track
+    import numpy as np
+    t = np.linspace(0, 2 * np.pi, 200, endpoint=False)
+    small = Track(np.stack([40 * np.cos(t) + 100, 30 * np.sin(t) + 100], axis=1), 20.0, closed=True, spacing=2.0)
+    assert pc.fit_scale(small) == pc.MM_PER_UNIT
+    plan = pc.render_pdf(small, tmp_path / "s.pdf", title="t", fit_one_page=True)
+    assert plan.pages == 1 and plan.scale == pc.MM_PER_UNIT
+
+
+def test_narrow_road_warning(tmp_path):
+    track = generate_track(20024)
+    one = pc.render_pdf(track, tmp_path / "one.pdf", title="t", fit_one_page=True)
+    assert one.road_mm < pc.TOIO_WIDTH_MM
+    assert "narrower than toio" in pc.road_warning(one)
+    # 実寸なら、道幅は toio より広いので、警告は出ない
+    full = pc.render_pdf(track, tmp_path / "full.pdf", title="t")
+    assert pc.road_warning(full) is None
