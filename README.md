@@ -14,6 +14,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 固定コース5本での同条件のタイム計測と、結果の保存・振り返り（スマホアプリ）
 - アプリ（GitHub Pages）: https://uchi-stock.github.io/toio-Racing-Lab/
 - 選択式の操作（実機相当）、反応の速さ（人間並み）、学習回数の上限、コースの実寸印刷（A4のPDF）
+- 自分で走ってAIと勝負する画面（アプリの「自分で走って、AIと勝負する」）
 - 仕様・使い方は [docs/simulator.md](docs/simulator.md)
 
 ```bash
