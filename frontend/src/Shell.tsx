@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { LoginArea } from './LoginButton'
 import ServiceWorkerRegistration from './pwa/ServiceWorkerRegistration.jsx'
 import UpdateNotifier from './pwa/UpdateNotifier.jsx'
 
@@ -10,6 +11,7 @@ export default function Shell({ active, children }: { active?: 'preview' | 'resu
       <ServiceWorkerRegistration />
       <UpdateNotifier />
       <h1>toio AI Racing Lab</h1>
+      <LoginArea />
       <nav className="tabs">
         <a href="./" className={active === 'preview' ? 'on' : ''}>プレビュー</a>
         <a href="results.html" className={active === 'results' ? 'on' : ''}>タイム表</a>
