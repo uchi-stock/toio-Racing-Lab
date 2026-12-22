@@ -20,9 +20,11 @@ from pathlib import Path
 
 from .. import benchmark
 from ..environment.racing_env import RacingEnv
-from .evaluate import PolicyFactory, model_factory, pure_pursuit_factory
+from ..simulator.generator import VALIDATION_SEEDS, CourseConditions
+from .evaluate import PolicyFactory, evaluate, model_factory, pure_pursuit_factory
 
 RESULTS_DIR = benchmark.PATH.parent
+VALIDATION_EPISODES = 20  # 検証のコース数（学習に使っていない、別のシード）
 
 
 def save_run(
@@ -61,8 +63,30 @@ def save_run(
         "summary": result["summary"],
         **(meta or {}),
     }
+    entry["validation"] = measure_validation(
+        policy_factory, action_mode=action_mode, reaction=reaction, course_conditions=entry.get("course_conditions"))
     _register(results_dir, version, entry)
     return entry
+
+
+def measure_validation(policy_factory: PolicyFactory, *, action_mode: str, reaction: str, course_conditions=None) -> dict:
+    """学習に使っていないシード（``VALIDATION_SEEDS``）のコースで、検証する（#123）。
+
+    ``wide``: 広いランダムな道（これまでの検証）。``same``: 学習と同じ条件（例: 富士風）の、別のシードのコース。
+    ``same`` は、学習の条件が分かる（既定の条件でない）ときだけ入る。
+    """
+    seeds = list(VALIDATION_SEEDS)[:VALIDATION_EPISODES]
+    kw = dict(action_mode=action_mode, reaction=reaction, offtrack_mode=benchmark.OFFTRACK_MODE,
+              time_limit_ratio=benchmark.TIME_LIMIT_RATIO)
+
+    def brief(r: dict) -> dict:
+        return {"completion_rate": round(r["completion_rate"], 3),
+                "mean_lap_time": None if r["mean_lap_time"] is None else round(r["mean_lap_time"], 2)}
+
+    out = {"episodes": len(seeds), "wide": brief(evaluate(policy_factory, seeds, **kw))}
+    if isinstance(course_conditions, dict):
+        out["same"] = brief(evaluate(policy_factory, seeds, conditions=CourseConditions.from_dict(course_conditions), **kw))
+    return out
 
 
 def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reaction: str) -> dict:
@@ -105,6 +129,9 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -
             factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
         result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
         entry = {**old, "offtrack": benchmark.OFFTRACK_MODE, "summary": result["summary"]}
+        entry["validation"] = measure_validation(
+            factory, action_mode=old.get("action_mode", "continuous"), reaction=old.get("reaction", "none"),
+            course_conditions=old.get("course_conditions"))
         if version == "v5" and old["kind"] == "ppo" and old.get("action_mode") == "discrete" and "note" not in old:
             entry["note"] = (
                 "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。"

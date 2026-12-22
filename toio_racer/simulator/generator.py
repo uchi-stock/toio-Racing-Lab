@@ -95,6 +95,11 @@ class CourseConditions:
         return {k: (v if isinstance(v, (str, bool, float)) else list(v)) for k, v in asdict(self).items()}
 
     @classmethod
+    def from_dict(cls, data: dict) -> "CourseConditions":
+        """``to_dict()`` で保存した条件を、元に戻す（範囲は、リストからタプルへ）。"""
+        return cls(**{k: (tuple(v) if isinstance(v, list) else v) for k, v in data.items()}).validate()
+
+    @classmethod
     def preset(cls, name: str) -> "CourseConditions":
         if name not in PRESETS:
             raise ValueError(f"難易度は {', '.join(PRESETS)} のどれかを指定してください: {name!r}")

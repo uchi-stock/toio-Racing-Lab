@@ -1,521 +1,891 @@
 {
-  "benchmark_version": "v5",
-  "runs": [
-    {
-      "id": "pure-pursuit",
-      "name": "Pure Pursuit（基準）",
-      "kind": "pure_pursuit",
-      "created": "2026-12-21T23:25:45+00:00",
-      "model": null,
-      "summary": {
-        "completed": 3,
-        "courses": 3,
-        "total_time": 10.5,
-        "lap_times": {
-          "oval": 3.6,
-          "fuji": 3.65,
-          "driving-school": 3.25
-        }
-      },
-      "offtrack": "respawn"
-    },
-    {
-      "id": "20261222-ppo-200k",
-      "name": "ppo-200k",
-      "kind": "ppo",
-      "action_mode": "continuous",
-      "reaction": "none",
-      "created": "2026-12-22T01:35:50+00:00",
-      "model": "results/20261222-ppo-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 1.9,
-        "lap_times": {
-          "oval": 1.9,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 91.2,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0
-      },
-      "resume_from": null,
-      "offtrack": "respawn"
-    },
-    {
-      "id": "20261222-ppo-discrete-200k",
-      "name": "ppo-discrete-200k",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "created": "2026-12-22T01:39:10+00:00",
-      "model": "results/20261222-ppo-discrete-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 6.8,
-        "lap_times": {
-          "oval": 6.8,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 195.0,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0
-      },
-      "resume_from": null,
-      "note": "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、走れません。再学習は #57 で扱います。",
-      "offtrack": "respawn"
-    },
-    {
-      "id": "pure-pursuit-discrete",
-      "name": "Pure Pursuit（選択式）",
-      "kind": "pure_pursuit",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "created": "2026-12-22T03:57:39+00:00",
-      "model": null,
-      "summary": {
-        "completed": 3,
-        "courses": 3,
-        "total_time": 18.26,
-        "lap_times": {
-          "oval": 4.38,
-          "fuji": 7.0,
-          "driving-school": 6.88
-        }
-      },
-      "offtrack": "respawn"
-    },
-    {
-      "id": "20261222-ppo-discrete13-narrow-200k",
-      "name": "PPO（選択式13種類・細い道・20万・失敗）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T04:21:28+00:00",
-      "model": "results/20261222-ppo-discrete13-narrow-200k/model.zip",
-      "summary": {
-        "completed": 0,
-        "courses": 3,
-        "total_time": null,
-        "lap_times": {
-          "oval": null,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 221.4,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0
-      },
-      "resume_from": null,
-      "note": "13種類の操作・幅16〜28の細い道で、20万ステップ学習した結果です。動かずに、その場で回り続ける方策になり、完走0本です（コースアウトの罰が重く、動かないほうが得になったため）。報酬の見直しが必要です（#57）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-respawn-200k",
-      "name": "PPO（選択式13種類・スピン再開・20万・失敗）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T04:42:33+00:00",
-      "model": "results/20261222-ppo-discrete13-respawn-200k/model.zip",
-      "summary": {
-        "completed": 0,
-        "courses": 3,
-        "total_time": null,
-        "lap_times": {
-          "oval": null,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 188.4,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0
-      },
-      "resume_from": null,
-      "note": "13種類の操作・細い道で、スピンして再開する設定（#88）で学習した結果です。45度の旋回を左右交互に繰り返し、その場から動かないAIになり、完走0本です。動くとコースアウトで減点され、動かなくても時間への減点が無いため、動かないことが得になりました。時間の減点を足して学び直しました（#93）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-timecost-200k",
-      "name": "PPO（選択式13種類・時間の減点0.3・20万・完走2/3）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T04:48:58+00:00",
-      "model": "results/20261222-ppo-discrete13-timecost-200k/model.zip",
-      "summary": {
-        "completed": 2,
-        "courses": 3,
-        "total_time": 39.41,
-        "lap_times": {
-          "oval": 12.93,
-          "fuji": null,
-          "driving-school": 26.48
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 200.3,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.3
-      },
-      "resume_from": null,
-      "note": "時間の減点（0.3）を足して学習した結果です。動くようになりましたが、減点が重く、いちばん遅い前進を選び続けて、制限時間（短め）で時間切れになり、完走は1/3（オーバルだけ）です。減点を0.1に下げ、学習中の制限時間も長くして、学び直しました（#93）。 制限時間を1.5倍にして計り直すと、教習所は26.48秒で完走し、完走は2/3（オーバルと教習所）になりました（#112）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-timecost01-200k",
-      "name": "PPO（選択式13種類・時間の減点0.1・20万）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T04:54:59+00:00",
-      "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 4.62,
-        "lap_times": {
-          "oval": 4.62,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 201.0,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1
-      },
-      "resume_from": null,
-      "note": "13種類の操作・細い道・スピンして再開・時間の減点0.1で学習した結果です。学習時のランダムな20本では、完走率100%です。固定3コースでは、オーバルだけ完走（4.62秒）で、富士・教習所は、道幅がtoio本体より狭く、学習した道の範囲外のため、再開を使い切って未完走です（#93）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-narrow10-18-200k",
-      "name": "PPO（選択式13種類・道幅10〜18で学習・20万）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T05:02:38+00:00",
-      "model": "results/20261222-ppo-discrete13-narrow10-18-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 8.8,
-        "lap_times": {
-          "oval": 8.8,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 185.0,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1
-      },
-      "resume_from": null,
-      "note": "道幅10〜18の細い道で学習した結果です。学習ランダムの検証は完走率100%ですが、平均21.0秒と遅くなりました（道幅16〜28では9.6秒）。固定3コースは、オーバルだけ完走（8.80秒）。富士は、再開なしで時間切れ、教習所は再開2回のうえ未完走です。細い道だけで学習しても、富士・教習所は走れるようになりませんでした（#57）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-tight-200k",
-      "name": "PPO（選択式13種類・急な曲がりの細い道・20万・失敗）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T05:12:23+00:00",
-      "model": "results/20261222-ppo-discrete13-tight-200k/model.zip",
-      "summary": {
-        "completed": 0,
-        "courses": 3,
-        "total_time": null,
-        "lap_times": {
-          "oval": null,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 200.0,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1
-      },
-      "resume_from": null,
-      "note": "道幅10〜18・曲がりの下限0.4・型を混ぜた道（富士・教習所に近い条件）で、最初から学習した結果です。動かないAIになり、完走0本です。急な曲がりでコースアウトの減点が続き、動かないほうが得になったと考えられます。段階的に学ぶ（易しい道から、継続学習で）必要があります（#99）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-resume-sharp-200k",
-      "name": "PPO（選択式13種類・前回の続きから急な曲がりへ・20万）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T05:36:16+00:00",
-      "model": "results/20261222-ppo-discrete13-resume-sharp-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 4.5,
-        "lap_times": {
-          "oval": 4.5,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 239.9,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1
-      },
-      "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-timecost01-200k/model.zip",
-      "note": "前回のモデル（幅16〜28、検証100%）を出発点に、幅10〜18・急な曲がり・型を混ぜた道で、さらに20万ステップ学習しました。動かないAIには落ちず、検証は完走100%（9.28秒）です。ただし固定3コースは、オーバルのみ完走です。富士と教習所は、3回コースアウトして打ち切りでした（#57）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-idleturn-200k",
-      "name": "PPO（選択式13種類・旋回の減点・急な曲がりの続き・20万）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T06:04:00+00:00",
-      "model": "results/20261222-ppo-discrete13-idleturn-200k/model.zip",
-      "summary": {
-        "completed": 1,
-        "courses": 3,
-        "total_time": 4.58,
-        "lap_times": {
-          "oval": 4.58,
-          "fuji": null,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 213.8,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1,
-        "idle_turn": 0.3
-      },
-      "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-resume-sharp-200k/model.zip",
-      "note": "前回のモデル（急な曲がりの道で学習済み）を出発点に、「前に進まない旋回を損失にする」報酬（idle_turn=0.3）で、さらに20万ステップ学習しました。検証は完走100%（9.27秒）で、前回（9.28秒）と同じです。固定3コースも、オーバルのみ完走（4.58秒）で、富士・教習所は3回コースアウトして打ち切りでした。旋回の減点だけでは、改善しませんでした（#108・#57）。"
-    },
-    {
-      "id": "20261222-ppo-discrete13-fujilike-200k",
-      "name": "PPO（選択式13種類・富士風コースで学習・20万・富士を完走）",
-      "kind": "ppo",
-      "action_mode": "discrete",
-      "reaction": "none",
-      "offtrack": "respawn",
-      "created": "2026-12-22T06:38:12+00:00",
-      "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
-      "summary": {
-        "completed": 2,
-        "courses": 3,
-        "total_time": 23.7,
-        "lap_times": {
-          "oval": 4.72,
-          "fuji": 18.98,
-          "driving-school": null
-        }
-      },
-      "timesteps": 200000,
-      "train_seconds": 344.6,
-      "seed": 0,
-      "n_envs": 4,
-      "hyperparameters": {
-        "learning_rate": 0.0003,
-        "batch_size": 256,
-        "n_steps": 512,
-        "gamma": 0.99,
-        "ent_coef": 0.0
-      },
-      "reward_config": {
-        "progress": 1.0,
-        "speed": 0.1,
-        "lateral": 0.5,
-        "heading": 0.2,
-        "smoothness": 0.1,
-        "off_track_penalty": -100.0,
-        "finish_bonus": 100.0,
-        "respawn_time_loss": 10.0,
-        "time_cost": 0.1,
-        "idle_turn": 0.3
-      },
-      "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-idleturn-200k/model.zip",
-      "note": "前回のモデルを出発点に、富士を元に一部変えた練習用コース（shape=fuji_like、幅12〜20）で、さらに20万ステップ学習しました。固定コースの富士を、AIとして初めて完走しました（18.98秒。コースアウト3回＝上限ちょうど）。教習所は、まだ完走できません。なお、練習に富士の変形を使ったため、富士は「初めて見る形」ではなくなりました（#117・#57）。"
+ "benchmark_version": "v5",
+ "runs": [
+  {
+   "id": "pure-pursuit",
+   "name": "Pure Pursuit（基準）",
+   "kind": "pure_pursuit",
+   "created": "2026-12-21T23:25:45+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 10.5,
+    "lap_times": {
+     "oval": 3.6,
+     "fuji": 3.65,
+     "driving-school": 3.25
     }
-  ]
+   },
+   "offtrack": "respawn",
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 6.04
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-200k",
+   "name": "ppo-200k",
+   "kind": "ppo",
+   "action_mode": "continuous",
+   "reaction": "none",
+   "created": "2026-12-22T01:35:50+00:00",
+   "model": "results/20261222-ppo-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 1.9,
+    "lap_times": {
+     "oval": 1.9,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 91.2,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null,
+   "offtrack": "respawn",
+   "course_conditions": {
+    "width": [
+     30.0,
+     38.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 4.72
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 1.57
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete-200k",
+   "name": "ppo-discrete-200k",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "created": "2026-12-22T01:39:10+00:00",
+   "model": "results/20261222-ppo-discrete-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 6.8,
+    "lap_times": {
+     "oval": 6.8,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 195.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null,
+   "note": "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、走れません。再学習は #57 で扱います。",
+   "offtrack": "respawn",
+   "course_conditions": {
+    "width": [
+     30.0,
+     38.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 21.61
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 4.14
+    }
+   }
+  },
+  {
+   "id": "pure-pursuit-discrete",
+   "name": "Pure Pursuit（選択式）",
+   "kind": "pure_pursuit",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "created": "2026-12-22T03:57:39+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 18.26,
+    "lap_times": {
+     "oval": 4.38,
+     "fuji": 7.0,
+     "driving-school": 6.88
+    }
+   },
+   "offtrack": "respawn",
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 8.74
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-narrow-200k",
+   "name": "PPO（選択式13種類・細い道・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:21:28+00:00",
+   "model": "results/20261222-ppo-discrete13-narrow-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 221.4,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null,
+   "note": "13種類の操作・幅16〜28の細い道で、20万ステップ学習した結果です。動かずに、その場で回り続ける方策になり、完走0本です（コースアウトの罰が重く、動かないほうが得になったため）。報酬の見直しが必要です（#57）。",
+   "course_conditions": {
+    "width": [
+     16.0,
+     28.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    },
+    "same": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-respawn-200k",
+   "name": "PPO（選択式13種類・スピン再開・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:42:33+00:00",
+   "model": "results/20261222-ppo-discrete13-respawn-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 188.4,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0
+   },
+   "resume_from": null,
+   "note": "13種類の操作・細い道で、スピンして再開する設定（#88）で学習した結果です。45度の旋回を左右交互に繰り返し、その場から動かないAIになり、完走0本です。動くとコースアウトで減点され、動かなくても時間への減点が無いため、動かないことが得になりました。時間の減点を足して学び直しました（#93）。",
+   "course_conditions": {
+    "width": [
+     16.0,
+     28.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    },
+    "same": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-timecost-200k",
+   "name": "PPO（選択式13種類・時間の減点0.3・20万・完走2/3）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:48:58+00:00",
+   "model": "results/20261222-ppo-discrete13-timecost-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 3,
+    "total_time": 39.41,
+    "lap_times": {
+     "oval": 12.93,
+     "fuji": null,
+     "driving-school": 26.48
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 200.3,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.3
+   },
+   "resume_from": null,
+   "note": "時間の減点（0.3）を足して学習した結果です。動くようになりましたが、減点が重く、いちばん遅い前進を選び続けて、制限時間（短め）で時間切れになり、完走は1/3（オーバルだけ）です。減点を0.1に下げ、学習中の制限時間も長くして、学び直しました（#93）。 制限時間を1.5倍にして計り直すと、教習所は26.48秒で完走し、完走は2/3（オーバルと教習所）になりました（#112）。",
+   "course_conditions": {
+    "width": [
+     16.0,
+     28.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 26.33
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 11.6
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-timecost01-200k",
+   "name": "PPO（選択式13種類・時間の減点0.1・20万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T04:54:59+00:00",
+   "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 4.62,
+    "lap_times": {
+     "oval": 4.62,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 201.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": null,
+   "note": "13種類の操作・細い道・スピンして再開・時間の減点0.1で学習した結果です。学習時のランダムな20本では、完走率100%です。固定3コースでは、オーバルだけ完走（4.62秒）で、富士・教習所は、道幅がtoio本体より狭く、学習した道の範囲外のため、再開を使い切って未完走です（#93）。",
+   "course_conditions": {
+    "width": [
+     16.0,
+     28.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.55
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 4.21
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-narrow10-18-200k",
+   "name": "PPO（選択式13種類・道幅10〜18で学習・20万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T05:02:38+00:00",
+   "model": "results/20261222-ppo-discrete13-narrow10-18-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 8.8,
+    "lap_times": {
+     "oval": 8.8,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 185.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": null,
+   "note": "道幅10〜18の細い道で学習した結果です。学習ランダムの検証は完走率100%ですが、平均21.0秒と遅くなりました（道幅16〜28では9.6秒）。固定3コースは、オーバルだけ完走（8.80秒）。富士は、再開なしで時間切れ、教習所は再開2回のうえ未完走です。細い道だけで学習しても、富士・教習所は走れるようになりませんでした（#57）。",
+   "course_conditions": {
+    "width": [
+     10.0,
+     18.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "mixed",
+    "fit_mat": false,
+    "fit_a4": true
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 21.04
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 8.41
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-tight-200k",
+   "name": "PPO（選択式13種類・急な曲がりの細い道・20万・失敗）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T05:12:23+00:00",
+   "model": "results/20261222-ppo-discrete13-tight-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 200.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": null,
+   "note": "道幅10〜18・曲がりの下限0.4・型を混ぜた道（富士・教習所に近い条件）で、最初から学習した結果です。動かないAIになり、完走0本です。急な曲がりでコースアウトの減点が続き、動かないほうが得になったと考えられます。段階的に学ぶ（易しい道から、継続学習で）必要があります（#99）。",
+   "course_conditions": {
+    "width": [
+     10.0,
+     18.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "any",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    },
+    "same": {
+     "completion_rate": 0.0,
+     "mean_lap_time": null
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-resume-sharp-200k",
+   "name": "PPO（選択式13種類・前回の続きから急な曲がりへ・20万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T05:36:16+00:00",
+   "model": "results/20261222-ppo-discrete13-resume-sharp-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 4.5,
+    "lap_times": {
+     "oval": 4.5,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 239.9,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-timecost01-200k/model.zip",
+   "note": "前回のモデル（幅16〜28、検証100%）を出発点に、幅10〜18・急な曲がり・型を混ぜた道で、さらに20万ステップ学習しました。動かないAIには落ちず、検証は完走100%（9.28秒）です。ただし固定3コースは、オーバルのみ完走です。富士と教習所は、3回コースアウトして打ち切りでした（#57）。",
+   "course_conditions": {
+    "width": [
+     10.0,
+     18.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "any",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.28
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 7.44
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-idleturn-200k",
+   "name": "PPO（選択式13種類・旋回の減点・急な曲がりの続き・20万）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T06:04:00+00:00",
+   "model": "results/20261222-ppo-discrete13-idleturn-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 4.58,
+    "lap_times": {
+     "oval": 4.58,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 213.8,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-resume-sharp-200k/model.zip",
+   "note": "前回のモデル（急な曲がりの道で学習済み）を出発点に、「前に進まない旋回を損失にする」報酬（idle_turn=0.3）で、さらに20万ステップ学習しました。検証は完走100%（9.27秒）で、前回（9.28秒）と同じです。固定3コースも、オーバルのみ完走（4.58秒）で、富士・教習所は3回コースアウトして打ち切りでした。旋回の減点だけでは、改善しませんでした（#108・#57）。",
+   "course_conditions": {
+    "width": [
+     10.0,
+     18.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "any",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.27
+    },
+    "same": {
+     "completion_rate": 0.95,
+     "mean_lap_time": 7.03
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-discrete13-fujilike-200k",
+   "name": "PPO（選択式13種類・富士風コースで学習・20万・富士を完走）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T06:38:12+00:00",
+   "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 3,
+    "total_time": 23.7,
+    "lap_times": {
+     "oval": 4.72,
+     "fuji": 18.98,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 344.6,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-idleturn-200k/model.zip",
+   "note": "前回のモデルを出発点に、富士を元に一部変えた練習用コース（shape=fuji_like、幅12〜20）で、さらに20万ステップ学習しました。固定コースの富士を、AIとして初めて完走しました（18.98秒。コースアウト3回＝上限ちょうど）。教習所は、まだ完走できません。なお、練習に富士の変形を使ったため、富士は「初めて見る形」ではなくなりました（#117・#57）。",
+   "course_conditions": {
+    "width": [
+     12.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "fuji_like",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.58
+    },
+    "same": {
+     "completion_rate": 0.05,
+     "mean_lap_time": 16.35
+    }
+   }
+  }
+ ]
 }

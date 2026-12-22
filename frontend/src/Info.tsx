@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { MM_PER_UNIT, buildQuery, isRealScale, parseVersion, printDir, type Version } from './lib/query'
-import type { Course, Run } from './lib/types'
+import type { Course, Run, Validation } from './lib/types'
 import Shell from './Shell'
 
 const REACTION: Record<string, string> = {
@@ -50,6 +50,12 @@ export default function InfoScreen() {
   )
 }
 
+/** 検証の成績の文字（完走率と、完走したコースの平均タイム）。 */
+export function validationText(v: Validation): string {
+  const time = v.mean_lap_time == null ? '' : `・平均 ${v.mean_lap_time.toFixed(2)}秒`
+  return `完走 ${Math.round(v.completion_rate * 100)}%${time}`
+}
+
 export function Details({ course: c, run: r, version }: { course: Course; run: Run; version: Version }) {
   const dir = printDir(version)
   const rw = r.reward_config ?? {}
@@ -74,6 +80,12 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
       <div>操作: {r.action_mode === 'discrete' ? '選択式（実機相当の13種類）' : '連続値'}</div>
       {r.note && <div>{r.note}</div>}
       <div>登録日時: {formatJst(r.created)}</div>
+      {r.validation && (
+        <>
+          <div>{`検証（学習に使っていない、広いランダムな道 ${r.validation.episodes}本）: ${validationText(r.validation.wide)}`}</div>
+          {r.validation.same && <div>{`検証（学習と同じ条件の、別のコース ${r.validation.episodes}本）: ${validationText(r.validation.same)}`}</div>}
+        </>
+      )}
       {r.kind === 'ppo' ? (
         <>
           <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
