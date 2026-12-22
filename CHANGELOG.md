@@ -1,3 +1,10 @@
+## [1.17.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.1...v1.17.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **api:** パスの二重・末尾のスラッシュを取り除き、関数URLの動作確認が通るようにする ([#153](https://github.com/uchi-stock/toio-Racing-Lab/issues/153)) ([84b8fc4](https://github.com/uchi-stock/toio-Racing-Lab/commit/84b8fc47b69a715a6a703a03df7aa368ce3eb498)), closes [#55](https://github.com/uchi-stock/toio-Racing-Lab/issues/55) [#141](https://github.com/uchi-stock/toio-Racing-Lab/issues/141)
+
 ## [1.17.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.0...v1.17.1) (2026-12-22)
 
 
