@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 import numpy as np
 
 from ..simulator.track import Track, wrap_angle
@@ -60,35 +62,84 @@ class PurePursuit:
         return np.array([v_l, v_r]) / self.params.max_speed
 
 
-class DiscretePurePursuit(PurePursuit):
-    """選択式の操作で動かすPure Pursuit。
+class DiscretePurePursuit:
+    """選択式の操作で動かす基準の制御（#67）。
 
-    連続値の計画（目標の速さ・曲率）を、用意された操作のうち最も近いものに丸める。
-    目標点が大きく横にずれているときは、その場で90度旋回する。
+    コース上の目標点を追いかける代わりに、用意された11種類の操作を、数手先まで試して選ぶ。
+    各操作を実際の物理で先に動かし、「中心線に沿って進めた距離」から、
+    「中心線からのずれ」と「コースとの向きのずれ」の罰を引いた点数が、いちばん高い操作を選ぶ。
+    途中でコースアウトする操作は選ばない。
+
+    1回の操作が粗い（前進・カーブは0.2秒）ので、連続値の計画を最も近い操作に丸める方式では、
+    半径が小さく道幅の狭いコース（v5の富士・教習所）を回れなかった。先を試すと、回れる。
     """
 
-    def __init__(self, track: Track, params: VehicleParams | None = None, action_set=None, **kwargs):
-        super().__init__(track, params, **kwargs)
+    def __init__(
+        self,
+        track: Track,
+        params: VehicleParams | None = None,
+        action_set=None,
+        *,
+        depth: int = 2,
+        lateral_weight: float = 0.5,
+        heading_weight: float = 2.0,
+    ):
         from ..environment.actions import ActionSet
 
+        self.track = track
+        self.params = params or VehicleParams()
         self.action_set = action_set or ActionSet()
-        self.turn_threshold = np.radians(70.0)
-        self._curv = self.action_set.curve_curvatures(self.params.wheel_base)
-        # 操作の並び: 前進3, 左右旋回2, 左カーブ3, 右カーブ3（actions.pyと同じ）
-        self._n_forward = len(self.action_set.forward_speeds)
-        self._turn_left = self._n_forward
-        self._turn_right = self._n_forward + 1
-        self._curve_left = self._n_forward + 2
-        self._curve_right = self._curve_left + len(self._curv)
+        self.depth = depth
+        self.lateral_weight = lateral_weight
+        self.heading_weight = heading_weight
+        p = self.params
+        # 各操作を、（左の速さ, 右の速さ, 小ステップ数）にしておく。並びは actions.py と同じ
+        self._ops = [
+            (a.left * p.max_speed, a.right * p.max_speed, a.steps)
+            for a in self.action_set.build(p.wheel_base, p.max_speed)
+        ]
+        self._sub_dt = self.action_set.sub_dt
+        self._sequences = list(itertools.product(range(len(self._ops)), repeat=depth))
+
+    def _roll(self, pose, op, seg):
+        """操作 ``op`` を1回動かす。途中でコースアウトしたら ``None``。"""
+        x, y, th = pose
+        vl, vr, n = self._ops[op]
+        v, w, dt = (vl + vr) / 2.0, (vr - vl) / self.params.wheel_base, self._sub_dt
+        half = self.track.half_width
+        for _ in range(n):
+            mid = th + w * dt / 2.0
+            x += v * np.cos(mid) * dt
+            y += v * np.sin(mid) * dt
+            th = float(wrap_angle(th + w * dt))
+            s, lat, heading, seg = self.track.project((x, y), seg, window=10)
+            if abs(lat) > half:
+                return None
+        return (x, y, th), s, lat, heading, seg
 
     def action_index(self, x: float, y: float, theta: float, speed: float) -> int:
-        v, kappa, alpha = self.plan(x, y, theta, speed)
-        if abs(alpha) > self.turn_threshold:
-            return self._turn_left if alpha > 0 else self._turn_right
-        options = np.array([0.0] + self._curv)
-        k = int(np.argmin(np.abs(abs(kappa) - options)))
-        if k == 0:
-            speeds = np.array(self.action_set.forward_speeds)
-            return int(np.argmin(np.abs(speeds - v / self.params.max_speed)))
-        base = self._curve_left if kappa > 0 else self._curve_right
-        return base + (k - 1)
+        track = self.track
+        s0, _, _, seg0 = track.project((x, y))
+        best_score, best_first = -np.inf, 0
+        for seq in self._sequences:
+            pose, seg, last, ok = (x, y, theta), seg0, None, True
+            for op in seq:
+                r = self._roll(pose, op, seg)
+                if r is None:
+                    ok = False
+                    break
+                pose, _, _, _, seg = r
+                last = r
+            if not ok:
+                score = -1e6
+            else:
+                (_, _, th), s1, lat, heading, _ = last
+                head_err = abs(float(wrap_angle(heading - th)))
+                score = (
+                    track.progress_delta(s0, s1)
+                    - self.lateral_weight * abs(lat)
+                    - self.heading_weight * head_err * self.params.wheel_base / 4.0
+                )
+            if score > best_score:
+                best_score, best_first = score, seq[0]
+        return best_first

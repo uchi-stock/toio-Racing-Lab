@@ -26,13 +26,13 @@
    "created": "2026-12-21T23:45:17+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
+    "completed": 3,
     "courses": 3,
-    "total_time": 4.53,
+    "total_time": 18.67,
     "lap_times": {
-     "oval": 4.53,
-     "fuji": null,
-     "driving-school": null
+     "oval": 4.38,
+     "fuji": 7.17,
+     "driving-school": 7.12
     }
    }
   },
