@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.6.0...v1.7.0) (2026-12-22)
+
+
+### Features
+
+* **simulator:** コースアウトは、その場でスピンしてから、道路中央へ移動する ([#109](https://github.com/uchi-stock/toio-Racing-Lab/issues/109)) ([a026c27](https://github.com/uchi-stock/toio-Racing-Lab/commit/a026c27633b5c8a7c4e9d8b030ffcff3723da058)), closes [#107](https://github.com/uchi-stock/toio-Racing-Lab/issues/107)
+
 # [1.6.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.5.0...v1.6.0) (2026-12-22)
 
 
