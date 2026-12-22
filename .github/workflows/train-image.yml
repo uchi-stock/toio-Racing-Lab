@@ -1,0 +1,57 @@
+name: Train image
+
+# 学習のコンテナのイメージを、ECR（toio-lab-train）へ登録する（#142）。
+# main に入ったとき、イメージの中身（学習・計測のコード）が変わっていたら、作り直す。
+# このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクし、結果は成否だけを表示する。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "pyproject.toml"
+      - "flags.json"
+      - "toio_racer/**"
+      - "app/results/benchmark_*.json"
+      - ".github/workflows/train-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: train-image
+  cancel-in-progress: false
+
+jobs:
+  push:
+    name: "学習イメージを ECR へ登録"
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      REPOSITORY: toio-lab-train
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: アカウントIDをマスクし、ECRへログインする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+          echo "REGISTRY=$ACCOUNT.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com" >> "$GITHUB_ENV"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$ACCOUNT.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com" > /dev/null
+          echo "ECRへのログイン: OK"
+      - name: ビルドして登録する
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          docker build -t "$REGISTRY/$REPOSITORY:latest" -t "$REGISTRY/$REPOSITORY:$SHORT" . > /dev/null
+          docker run --rm "$REGISTRY/$REPOSITORY:latest" worker --help > /dev/null
+          docker push "$REGISTRY/$REPOSITORY:$SHORT" > /dev/null
+          docker push "$REGISTRY/$REPOSITORY:latest" > /dev/null
+          echo "登録: OK（タグ: latest, $SHORT）"
+      - name: 登録されたことを確かめる
+        run: |
+          aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag=latest --query 'imageDetails[0].imageSizeInBytes' --output text > size.txt
+          echo "イメージの大きさ（MB）: $(( $(cat size.txt) / 1000000 ))"

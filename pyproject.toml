@@ -17,6 +17,7 @@ dependencies = [
 render = ["pygame"]
 dev = ["pytest", "reportlab", "pyyaml"]
 print = ["reportlab"]
+aws = ["boto3"]  # クラウドの学習ジョブ（toio_racer.jobs worker）の保存先（S3・DynamoDB）
 
 [tool.setuptools.packages.find]
 include = ["toio_racer*"]

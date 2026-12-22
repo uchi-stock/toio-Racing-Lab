@@ -89,17 +89,24 @@ def measure_validation(policy_factory: PolicyFactory, *, action_mode: str, react
     return out
 
 
-def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reaction: str) -> dict:
-    """固定コース（指定の版）で計測し、走行軌跡を ``laps_<版>.json`` に書く。"""
+def measure_fixed(policy_factory, version: str, action_mode: str, reaction: str) -> tuple[dict, dict]:
+    """固定コース（指定の版）で計測する。戻り値は、``(計測の結果, 走行軌跡）``。走行軌跡は、``laps_<版>.json`` と同じ形。
+
+    リポジトリへの保存（``save_run``）と、クラウドの学習ジョブ（``toio_racer.jobs.worker``。#142）が、同じ計測を使う。
+    """
     courses = benchmark.load(benchmark.path_for(version))
     result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
     laps = {
         cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "respawns": lap["respawns"], "frames": lap["frames"]}
         for cid, lap in result["laps"].items()
     }
-    (run_dir / f"laps_{version}.json").write_text(
-        json.dumps({"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}, separators=(",", ":")), encoding="utf-8"
-    )
+    return result, {"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}
+
+
+def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reaction: str) -> dict:
+    """固定コース（指定の版）で計測し、走行軌跡を ``laps_<版>.json`` に書く。"""
+    result, payload = measure_fixed(policy_factory, version, action_mode, reaction)
+    (run_dir / f"laps_{version}.json").write_text(json.dumps(payload, separators=(",", ":")), encoding="utf-8")
     return result
 
 

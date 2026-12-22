@@ -35,7 +35,7 @@ CloudFormationのスタック `toio-lab-foundation`。使っていない間は�
 
 ## 次の弾
 
-1. 学習イメージのビルドとECRへの登録（GitHub Actions）
-2. Step Functionsで、学習ジョブを起動する（予算の確認・状態の更新・Spotの中断時の再実行）
-3. Lambda + API Gateway（学習の受付・進捗の取得）。**ログインの土台は、作成済み**（`infra/api.yml`。[docs/login.md](login.md)）。学習の受付は、#141
+1. 学習イメージのビルドとECRへの登録（`.github/workflows/train-image.yml`。#142で作成）
+2. 学習の受付API（#141で作成。[docs/training-api.md](training-api.md)）と、学習のコンテナ（#142で作成）。Step Functionsは使わず、APIがECSを直接起動する（Spotの中断は、利用者へ知らせて終わり）
+3. **初回の実際の学習**（#25。利用者の承認が要る）。承認後に、`TrainingStart` をオンにする
 4. Fargate Spotの実費の計測（[学習の実行コスト](../CLAUDE.md)の方針の範囲内）
