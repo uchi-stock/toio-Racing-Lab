@@ -30,7 +30,7 @@ export interface Run {
 
 export interface Benchmark {
   courses: Course[]
-  vehicle?: { body: number }
+  vehicle?: { body: number; wheel_base?: number; max_speed?: number }
 }
 
 export interface Lap {

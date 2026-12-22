@@ -123,14 +123,15 @@ export function paintCourse(ctx: CanvasRenderingContext2D, c: Course, e: Edges, 
 }
 
 /** マシン: toioのように、白い四角。進行方向に小さな三角の印。 */
-export function paintCar(ctx: CanvasRenderingContext2D, view: View, width: number, height: number, x: number, y: number, theta: number, body: number) {
+export function paintCar(ctx: CanvasRenderingContext2D, view: View, width: number, height: number, x: number, y: number, theta: number, body: number, color = '#ffffff', alpha = 1) {
   const s = width / view.size
   const a = Math.max(10, s * body)
   const [cx, cy] = toPx(view, width, height, x, y)
   ctx.save()
+  ctx.globalAlpha = alpha
   ctx.translate(cx, cy)
   ctx.rotate(-theta)
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = color
   ctx.beginPath()
   ctx.roundRect(-a / 2, -a / 2, a, a, a * 0.12)
   ctx.fill()
@@ -148,7 +149,7 @@ export function paintCar(ctx: CanvasRenderingContext2D, view: View, width: numbe
 }
 
 /** 走ってきた軌跡。 */
-export function paintTrail(ctx: CanvasRenderingContext2D, view: View, width: number, height: number, frames: [number, number, number][], upTo: number) {
+export function paintTrail(ctx: CanvasRenderingContext2D, view: View, width: number, height: number, frames: readonly (readonly number[])[], upTo: number) {
   const s = width / view.size
   ctx.strokeStyle = '#2f7fd6'
   ctx.lineWidth = Math.max(2, s * 1.5)

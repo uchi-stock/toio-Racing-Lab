@@ -1,5 +1,6 @@
 import type { Benchmark, Course, Run } from './types'
 import type { Version } from './query'
+import { DEFAULT_VEHICLE, type Vehicle } from './play'
 
 export async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url)
@@ -11,12 +12,19 @@ export interface Catalog {
   bench: Course[]
   runs: Run[]
   body: number
+  vehicle?: Vehicle // 手動運転の計算に使う、車両の数値（結果のデータに無いときは、実寸の既定値）
 }
 
 /** 版ごとの、コースと結果の一覧を読む。 */
 export async function loadCatalog(version: Version): Promise<Catalog> {
   const [idx, b] = await Promise.all([getJson<{ runs: Run[] }>(`results/index_${version}.json`), getJson<Benchmark>(`results/benchmark_${version}.json`)])
-  return { bench: b.courses, runs: idx.runs, body: b.vehicle?.body ?? 18 }
+  const v = b.vehicle
+  return {
+    bench: b.courses,
+    runs: idx.runs,
+    body: v?.body ?? 18,
+    vehicle: { wheelBase: v?.wheel_base ?? DEFAULT_VEHICLE.wheelBase, maxSpeed: v?.max_speed ?? DEFAULT_VEHICLE.maxSpeed, body: v?.body ?? DEFAULT_VEHICLE.body },
+  }
 }
 
 /** 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）。 */

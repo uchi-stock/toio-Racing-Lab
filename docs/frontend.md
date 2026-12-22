@@ -10,9 +10,9 @@
 | プレビュー（`/`） | `frontend/src/Preview.tsx` | 移した |
 | コースとモデルの情報（`info.html`） | `frontend/src/Info.tsx` | 移した（プレビューの下から、別画面に分けた。#74） |
 | タイム表（`results.html`） | `frontend/src/Results.tsx` | 移した（版の切り替え・強調・未完走の表示・プレビューへのリンクは、以前と同じ。#51） |
-| 手動運転（`play.html`） | `app/play.html` | 手書きのまま（最後に移す） |
+| 手動運転（`play.html`） | `frontend/src/Play.tsx` | 移した（ゲームの計算は `lib/play.ts` に切り出した。パッド・キーボード・自己ベスト・ゴーストは、以前と同じ。#51） |
 
-移していない画面は、そのまま動く。画面のあいだの移動は、通常のリンクで、アドレスの形（`?v=&course=&model=`）も、そのまま使える。
+4画面とも、Reactに移した。画面のあいだの移動は、通常のリンクで、アドレスの形（`?v=&course=&model=`）も、そのまま使える。
 
 ## ディレクトリ
 
@@ -20,10 +20,14 @@
 frontend/
 ├── index.html            プレビュー（React）の入口
 ├── info.html             コースとモデルの情報（React）の入口
-├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン・移していない画面）
+├── results.html          タイム表（React）の入口
+├── play.html             手動運転（React）の入口
+├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン）
 └── src/
     ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）。バージョンと更新日時（日本時間）を出す
     ├── Info.tsx          コースとモデルの情報。プレビューで選んだコース・モデルを、アドレスで引き継ぐ
+    ├── Results.tsx       タイム表。lib/results.ts に、説明文・表示・最速の判定
+    ├── Play.tsx          手動運転。lib/play.ts に、走行・コースアウト・ゴール・結果の文面の計算（画面に依存しない）
     ├── Shell.tsx         見出しとタブ（画面共通）
     ├── lib/data.ts       結果とコースの読み込み、アドレスから選択を決める
     ├── lib/format.ts     日時を日本時間（JST）に固定して表す

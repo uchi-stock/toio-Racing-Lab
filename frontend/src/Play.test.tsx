@@ -1,0 +1,92 @@
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Play from './Play'
+import type { Run } from './lib/types'
+
+const course = (id: string, label: string) => ({ id, label, width: 20, length: 600, min_radius_ratio: 1.2, centerline: [[0, 0], [200, 0], [200, 100], [0, 100]] as [number, number][] })
+const run = (id: string, name: string, extra: Partial<Run> = {}): Run => ({
+  id, name, kind: 'ppo', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 9.5 }, ...extra,
+})
+const RUNS = [run('pp', 'Pure Pursuit', { kind: 'pure-pursuit' }), run('human', 'PPO（人間並み）', { reaction: 'human' })]
+const LAPS = { dt: 0.1, laps: { box: { completed: true, lap_time: 4.2, frames: [[0, 0, 0], [1, 0, 0]] }, tri: { completed: false, lap_time: null, frames: [[0, 0, 0]] } } }
+
+const mockFetch = (fail = false) =>
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
+    const body = url.includes('index_v5') ? { runs: RUNS }
+      : url.includes('benchmark_v5') ? { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
+      : LAPS
+    return { ok: true, status: 200, json: async () => body } as Response
+  }))
+
+type Hook = { state: () => { phase: string } | null; course: () => { id: string } | null; start: () => void; setInput: (l: number, r: number) => void }
+const hook = () => (window as unknown as { __play: Hook }).__play
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null) // jsdomには、描画が無い
+  mockFetch()
+})
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+
+const loaded = async () => {
+  const r = render(<Play />)
+  await waitFor(() => expect(r.container.querySelectorAll('#courses button').length).toBe(2))
+  await waitFor(() => expect(hook().state()).not.toBeNull())
+  return r
+}
+
+describe('Play（手動運転）', () => {
+  it('コースと、勝負するAIを出す。AIの既定は「人間並み」。コースの寸法と、タブの現在地も出す', async () => {
+    const { container } = await loaded()
+    expect((container.querySelector('#ghost') as HTMLSelectElement).value).toBe('human')
+    expect(container.querySelectorAll('#ghost option').length).toBe(3) // なし＋2つ
+    expect(container.querySelector('#sub')?.textContent).toBe('箱（幅 20＝約28mm、全長 600＝約83cm）')
+    expect(container.querySelector('#courses button.on')?.textContent).toBe('箱')
+    expect(container.querySelector('.tabs a.on')?.textContent).toBe('手動運転')
+    expect(container.querySelector('#go')?.textContent).toBe('▶ スタート（3秒前から）')
+  })
+
+  it('コースを切り替えると、表示が変わり、最初から（スタート前）になる', async () => {
+    const { container } = await loaded()
+    fireEvent.click(container.querySelector('#courses button[data-id="tri"]') as HTMLElement)
+    await waitFor(() => expect(container.querySelector('#sub')?.textContent).toContain('三角'))
+    expect(container.querySelector('#courses button.on')?.textContent).toBe('三角')
+    expect(hook().course()?.id).toBe('tri')
+    expect(hook().state()?.phase).toBe('ready')
+  })
+
+  it('自己ベストがあれば、コースの説明に出す', async () => {
+    localStorage.setItem('toio-best-box', '12.345')
+    const { container } = await loaded()
+    await waitFor(() => expect(container.querySelector('#sub')?.textContent).toContain('自己ベスト 12.35 秒'))
+  })
+
+  it('スタートを押すと、カウントが始まる。AIを選び直すと、スタート前に戻る', async () => {
+    const { container } = await loaded()
+    fireEvent.click(container.querySelector('#go') as HTMLElement)
+    expect(hook().state()?.phase).toBe('count')
+    await waitFor(() => expect(container.querySelector('#state')?.textContent).toBe('3'))
+    fireEvent.change(container.querySelector('#ghost') as HTMLElement, { target: { value: '' } })
+    await waitFor(() => expect(hook().state()?.phase).toBe('ready'))
+  })
+
+  it('キーボード（左 W/S、右 I/K）で、パッドが動く。離すと戻る', async () => {
+    const { container } = await loaded()
+    const knob = (id: string) => (container.querySelector(`#${id} .knob`) as HTMLElement).style.top
+    expect(knob('padL')).toBe('50%')
+    act(() => { fireEvent.keyDown(window, { key: 'w' }); fireEvent.keyDown(window, { key: 'k' }) })
+    expect(knob('padL')).toBe('12%') // 前進
+    expect(knob('padR')).toBe('88%') // 後退
+    act(() => { fireEvent.keyUp(window, { key: 'w' }); fireEvent.keyUp(window, { key: 'k' }) })
+    expect(knob('padL')).toBe('50%')
+    expect(knob('padR')).toBe('50%')
+  })
+
+  it('読み込めないときは、メッセージを出す', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockFetch(true)
+    const { container } = render(<Play />)
+    await waitFor(() => expect(container.querySelector('#msg')?.textContent).toContain('読み込めませんでした'))
+  })
+})

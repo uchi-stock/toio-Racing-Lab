@@ -64,6 +64,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // コースアウトで止まる前の、速度が出る瞬間を待つ
   const moved = await pg.waitForFunction(() => window.__play.state().vl > 0, null, { timeout: 5000, polling: "raf" }).then(() => true, () => false);
   ok(moved, "手動運転: 操作が速度に反映される");
+  // 直進を続けると、コースアウトする。その場でスピンし、止めておけば、コース上に戻って再開する（#51）
+  const spun = await pg.waitForFunction(() => window.__play.state().phase === "spin", null, { timeout: 15000, polling: "raf" }).then(() => true, () => false);
+  await pg.evaluate(() => window.__play.setInput(0, 0));
+  ok(spun, "手動運転: コースアウトすると、その場でスピンする");
+  const resumed = await pg.waitForFunction(() => window.__play.state().phase === "run" && window.__play.state().respawns >= 1, null, { timeout: 8000, polling: "raf" }).then(() => true, () => false);
+  ok(resumed, "手動運転: スピンのあと、コース上に戻って再開する");
 
   // 4) 保存（Service Worker）と manifest
   const sw = await pg.evaluate(async () => !!(await navigator.serviceWorker.getRegistration()));
