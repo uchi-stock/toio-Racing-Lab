@@ -8,9 +8,30 @@ from toio_racer.learning.results import save_run
 from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
-def test_fixed_courses_are_five_and_not_in_training_seeds():
+def test_current_fixed_courses_are_the_three_hand_designed_ones():
+    """現在の版（v4）は、手で設計した3本。オーバルなど・富士スピードウェイ・教習所（#62）。"""
     courses = benchmark.load()
-    assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES]
+    assert benchmark.VERSION == "v4"
+    assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "driving-school"]
+    assert [c["label"] for c in courses] == ["オーバルなど", "富士スピードウェイ", "教習所"]
+    assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
+    assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
+
+
+def test_v4_courses_fit_a4_and_have_a_safe_road_width():
+    from toio_racer import mat
+
+    area_w, area_h, margin = mat.a4_fit_area()
+    for c in benchmark.load():
+        t = c["track"]
+        size = t.points.max(0) - t.points.min(0) + t.width
+        assert size[0] <= area_w - 2 * margin + 1e-6 and size[1] <= area_h - 2 * margin + 1e-6, c["id"]
+        assert t.width * mat.MM_PER_UNIT >= mat.CUBE_BODY_MM  # 道幅は、toio本体より広い
+        assert t.min_separation() >= 1.15 * t.width  # 離れた区間どうしが、近づきすぎない
+
+
+def test_v3_courses_are_five_random_ones_not_in_training_seeds():
+    courses = benchmark.load(benchmark.path_for("v3"))
     assert len(courses) == 5
     assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
     assert all(c["source_seed"] not in TRAIN_SEEDS for c in courses)
@@ -27,7 +48,7 @@ def test_fixed_course_file_matches_the_definition(version):
 def test_v2_courses_fit_the_official_mat_and_have_variety():
     from toio_racer import mat
 
-    courses = benchmark.load()
+    courses = benchmark.load(benchmark.path_for("v2"))
     assert {c["shape"] for c in courses} == {"oval", "mixed", "hairpin", "s_curve", "chicane"}
     for c in courses:
         p, hw = c["track"].points, c["track"].half_width
@@ -44,7 +65,7 @@ def test_v2_courses_fit_the_official_mat_and_have_variety():
 def test_same_policy_gets_same_times():
     a = benchmark.run_benchmark(pure_pursuit_factory)["summary"]
     b = benchmark.run_benchmark(pure_pursuit_factory)["summary"]
-    assert a == b and a["completed"] == a["courses"] == 5
+    assert a == b and a["completed"] == a["courses"] == 3
 
 
 def test_save_run_writes_files_and_replaces_same_id(tmp_path):

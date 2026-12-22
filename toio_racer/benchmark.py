@@ -8,7 +8,9 @@
 - v1: 従来の生成器のコース（最大約340ユニット角）。公式プレイマット（304×216）には載らない。比較用に残す
 - v2: 公式プレイマットに収まるコース（#41）。型（楕円・ヘアピン・S字・シケイン）を混ぜている
 - v3: A4（横）1枚に、実寸で印刷できるコース（#47）。道幅は toio 本体の約1.3〜1.6倍。車両も実寸（車輪間隔26.6mm、最高速度350mm/秒）。
-  現在の版。v1・v2 は、旧い仮置きの車両（``LEGACY_PARAMS``）で計測した。結果を混ぜない
+  v1・v2 は、旧い仮置きの車両（``LEGACY_PARAMS``）で計測した。結果を混ぜない
+- v4: 手で設計した3本（#62）。オーバルなど・富士スピードウェイ（カートコース風）・教習所。A4横1枚に実寸で収まる。車両はv3と同じ。
+  現在の版。形は ``simulator/layouts.py``。v3のランダム生成の5本とは、別の結果として扱う
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
 学習には一度も使われない。
@@ -28,11 +30,12 @@ import numpy as np
 from .environment.racing_env import RacingEnv
 from .mat import CUBE_BODY_MM, mm_to_units
 from .simulator.generator import CourseConditions, generate_track
+from .simulator.layouts import layout_track
 from .simulator.track import Track
 from .simulator.vehicle import LEGACY_PARAMS, VehicleParams
 
-VERSIONS = ("v1", "v2", "v3")
-VERSION = "v3"  # 現在の版
+VERSIONS = ("v1", "v2", "v3", "v4")
+VERSION = "v4"  # 現在の版
 RESULTS = Path(__file__).resolve().parents[1] / "app" / "results"
 
 
@@ -66,12 +69,26 @@ COURSES_BY_VERSION = {
         ("standard-2", "標準2", "standard", 20108, "s_curve"),
         ("hard-1", "難しい1", "hard", 20982, "chicane"),
     ],
+    # (id, 表示名, 難易度, 元のシード（手で設計したので無し）, 形の名前)
+    "v4": [
+        ("oval", "オーバルなど", "easy", None, "oval"),
+        ("fuji", "富士スピードウェイ", "standard", None, "fuji"),
+        ("driving-school", "教習所", "hard", None, "driving_school"),
+    ],
 }
 COURSES = COURSES_BY_VERSION[VERSION]
 # v2の生成条件: 公式プレイマットに収める。幅は、toio本体（約23ユニット）の約2倍
 V2_CONDITIONS = CourseConditions(width=(40.0, 52.0), fit_mat=True)
 # v3の生成条件: A4（横）1枚に、実寸で収める。幅30〜38ユニット（約41〜52mm）は、toio本体（31.8mm）の約1.3〜1.6倍
 V3_CONDITIONS = CourseConditions(width=(30.0, 38.0), fit_a4=True)
+
+
+# v4のコースの説明（アプリの情報欄に出す）
+V4_NOTES = {
+    "oval": "楕円を基本にした、やさしい形です。",
+    "fuji": "富士スピードウェイのカートコースの案内図を参考に、特徴（長いホームストレート・右端の折り返し・中央のS字・左の回り込み）を残して、A4に収まる形に簡略化しました。実物はうねるS字が連続しますが、toioが通れる道幅だとA4に収まらないため、S字は1つにしています。実際のコースとは、形も大きさも違います。",
+    "driving-school": "教習所を模した形です。段差のクランク・S字・直角に近い角が続きます。交差点や8の字（コースが交わる形）は、扱えないため入れていません。",
+}
 
 
 def vehicle_params_for(version: str) -> VehicleParams:
@@ -85,6 +102,8 @@ def build(version: str = VERSION) -> dict:
         cid, label, level, seed = entry[:4]
         if version == "v1":
             t = generate_track(seed)
+        elif version == "v4":
+            t = layout_track(entry[4])
         else:
             base = V3_CONDITIONS if version == "v3" else V2_CONDITIONS
             t = generate_track(seed, conditions=replace(base, shape=entry[4]))
@@ -101,9 +120,11 @@ def build(version: str = VERSION) -> dict:
         }
         if version != "v1":
             course["shape"] = entry[4]
+        if version == "v4":
+            course["note"] = V4_NOTES[cid]
         courses.append(course)
     out = {"version": version, "courses": courses}
-    if version == "v3":  # アプリが、車の大きさ・速さを知るため
+    if version in ("v3", "v4"):  # アプリが、車の大きさ・速さを知るため
         p = vehicle_params_for(version)
         out["vehicle"] = {
             "wheel_base": round(p.wheel_base, 3),

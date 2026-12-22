@@ -78,7 +78,7 @@ def test_deploy_workflow_masks_the_account_id_and_invalidates_the_cache():
 def test_deploy_workflow_checks_the_public_url_after_deploying():
     text = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
     assert text.index("create-invalidation") < text.index("公開URLの動作確認")
-    assert "results/benchmark_v3.json" in text and "print/easy-1-a4.pdf" in text
+    assert "results/benchmark_v4.json" in text and "print/fuji-a4.pdf" in text
 
 
 def test_deploy_workflow_runs_the_browser_check_on_the_public_url():

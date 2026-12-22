@@ -80,9 +80,10 @@ def test_human_reaction_needs_slower_driving_in_continuous_mode():
 
         return f
 
-    slow = benchmark.run_benchmark(factory(0.5), reaction="human")["summary"]
+    v3 = benchmark.load(benchmark.path_for("v3"))  # ランダムに作った5本（難しい形を含む）
+    slow = benchmark.run_benchmark(factory(0.5), v3, reaction="human")["summary"]
     assert slow["completed"] == slow["courses"]
-    fast = benchmark.run_benchmark(factory(0.7), reaction="human")["summary"]
+    fast = benchmark.run_benchmark(factory(0.7), v3, reaction="human")["summary"]
     assert fast["completed"] < fast["courses"]
 
 

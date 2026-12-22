@@ -46,7 +46,8 @@
 <nav class="nav"><a href="index.html">プレビュー</a><a href="results.html" class="on">タイム表</a><a href="play.html">手動運転</a></nav>
 <h2>タイム表（固定コース・秒）</h2>
 <div class="row" id="ver">
-  <button data-ver="v3">A4コース（v3）</button>
+  <button data-ver="v4">A4の3コース（v4）</button>
+  <button data-ver="v3">A4ランダム5本（v3）</button>
   <button data-ver="v2">旧コース（v2）</button>
   <button data-ver="v1">旧コース（v1）</button>
 </div>
@@ -58,14 +59,15 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const VERINFO = {
-    v3: "A4横1枚に、実寸で収まるコースです。toio本体と速さは、公式の仕様どおり（実寸）です。印刷してそのまま実機で走らせられます。",
+    v4: "手で設計した3コース（オーバルなど・富士スピードウェイ・教習所）です。A4横1枚に、実寸で収まります。toio本体と速さは、公式の仕様どおり（実寸）です。印刷してそのまま実機で走らせられます。",
+    v3: "ランダムに作った5コースです。A4横1枚に、実寸で収まります。toio本体と速さは、公式の仕様どおり（実寸）です。印刷してそのまま実機で走らせられます。",
     v2: "公式プレイマットに収まる大きさのコースです。toio本体と速さは、仮置きの値で計測しました。実寸のv3とは比べられません。",
     v1: "最初に作った固定コースです。公式プレイマットには載らない大きさのため、印刷用PDFはありません。比較のために残しています。",
   };
   const fmt = (t) => t == null ? "未完走" : t.toFixed(2);
   const short = (c) => c.label.replace("易しい", "易").replace("標準", "標").replace("難しい", "難");
   const vq = new URLSearchParams(location.search).get("v");
-  let version = ["v1", "v2", "v3"].includes(vq) ? vq : "v3";
+  let version = ["v1", "v2", "v3", "v4"].includes(vq) ? vq : "v4";
 
   async function load(v) {
     const [idx, b] = await Promise.all([

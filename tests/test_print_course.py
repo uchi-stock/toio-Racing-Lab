@@ -75,10 +75,10 @@ def test_fixed_courses_are_centered_on_the_mat_center():
 
 
 def test_fixed_course_roads_are_a_little_wider_than_toio():
-    """道幅は、toio本体（31.8mm）の1.2〜1.8倍（広すぎず、走れる）。"""
+    """道幅は、toio本体（31.8mm）の1.05〜1.8倍（広すぎず、走れる）。v4は、実物に近づけるため狭い（#62）。"""
     for course in benchmark.load():
         ratio = course["track"].width * mat.MM_PER_UNIT / mat.CUBE_BODY_MM
-        assert 1.2 <= ratio <= 1.8, (course["id"], ratio)
+        assert 1.05 <= ratio <= 1.8, (course["id"], ratio)
 
 
 def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):

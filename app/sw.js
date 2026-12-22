@@ -1,6 +1,6 @@
 // オフラインでも開けるようにする、最小のService Worker。
 // 方針: 通信できるときは常に最新を取り（古い画面が残らない）、取れたものを保存する。通信できないときだけ、保存したものを使う。
-const CACHE = "toio-lab-v3";
+const CACHE = "toio-lab-v4";
 const SHELL = ["./", "index.html", "results.html", "play.html", "manifest.webmanifest", "icons/icon-192.png", "icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
