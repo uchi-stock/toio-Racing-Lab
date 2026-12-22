@@ -1,3 +1,10 @@
+# [1.16.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.15.0...v1.16.0) (2026-12-22)
+
+
+### Features
+
+* **app:** 学習結果の一覧画面を追加する（成績の一覧とパラメータの確認） ([#147](https://github.com/uchi-stock/toio-Racing-Lab/issues/147)) ([c741570](https://github.com/uchi-stock/toio-Racing-Lab/commit/c74157098a3435044c584d929fe2faf64f7c3a6b)), closes [#140](https://github.com/uchi-stock/toio-Racing-Lab/issues/140)
+
 # [1.15.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.14.0...v1.15.0) (2026-12-22)
 
 
