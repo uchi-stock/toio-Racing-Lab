@@ -23,7 +23,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 画面の配信（S3 + CloudFront）は [docs/hosting.md](docs/hosting.md)
 - 画面（フロントエンド）の構成と、React への移行の状況は [docs/frontend.md](docs/frontend.md)
 - ログイン（Googleアカウント。ログイン前は、再生と閲覧だけ）は [docs/login.md](docs/login.md)
-- 学習の依頼API（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
+- 学習の依頼API・学習画面（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
 
 ```bash
 pip install -r requirements.txt

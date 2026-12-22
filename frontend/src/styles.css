@@ -21,10 +21,10 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 .info { font-size: .82rem; color: #9aa1b2; line-height: 1.7; }
 .info a { color: #7fb0ff; }
 #msg { color: #ff8a80; margin-top: 12px; }
-.tabs { display: flex; gap: 6px; margin-top: 8px; }
+.tabs { display: flex; gap: 4px; margin-top: 8px; }
 .tabs a {
-  flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
-  background: #353b49; color: #e6e8ee; text-decoration: none; font-size: .9rem;
+  flex: 1 1 0; min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+  background: #353b49; color: #e6e8ee; text-decoration: none; font-size: .8rem;
 }
 .tabs a.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
 label.pick { display: block; font-size: .8rem; color: #9aa1b2; margin: 12px 0 4px; }
@@ -90,3 +90,24 @@ td.sum { padding: 9px 4px; }
 .login-button { margin: 0; min-height: 40px; }
 .login-error { color: #e57373; font-size: 13px; margin-top: 6px; }
 .login-required { margin: 12px 0; }
+
+/* 学習画面（#143） */
+.train-form select, .train-form input[type=number] { width: 100%; min-height: 44px; border-radius: 8px; border: 1px solid #353b47; background: #262a33; color: inherit; padding: 0 10px; }
+.train-form details { margin-top: 10px; font-size: 14px; }
+.train-form summary { min-height: 44px; display: flex; align-items: center; color: #8ab4f8; cursor: pointer; }
+.train-form .chips button small { display: block; font-size: .7rem; color: #a6adbb; }
+.train-form .chips button.on small { color: #1e2128; }
+.weights { display: grid; gap: 8px; }
+.weight { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; align-items: center; font-size: 14px; }
+.weight small { display: block; font-size: 11px; color: #a6adbb; }
+.weight input { text-align: right; }
+.weight input.changed { border-color: #ffd479; color: #ffd479; }
+.estimate { margin-top: 12px; font-size: 14px; }
+.start-button { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 12px; border: 0; background: #ffbe3c; color: #1e2128; font-weight: 700; }
+.start-button:disabled { opacity: .5; }
+.progress-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.progress-row progress { flex: 1; height: 10px; }
+.tag.status-COMPLETED { color: #9fd3a8; }
+.tag.status-FAILED, .tag.status-BUDGET_EXCEEDED { color: #e57373; border-color: #e57373; }
+.sim-button { width: 100%; min-height: 44px; margin-top: 10px; border-radius: 10px; border: 1px solid #8ab4f8; background: transparent; color: #8ab4f8; }
+.sim { margin-top: 10px; }

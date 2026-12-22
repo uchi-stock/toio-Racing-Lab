@@ -1,0 +1,197 @@
+// 学習の依頼API（#141）の呼び出しと、画面に出す値の整え方。
+// 費用が出る操作（依頼）は、サーバー側が、ログイン・予算・1日の回数を確認する。ここは、見た目の案内。
+
+import type { Laps } from './types'
+
+export type JobStatus = 'QUEUED' | 'RUNNING' | 'CHECKPOINTING' | 'EVALUATING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'BUDGET_EXCEEDED'
+
+export interface FixedSummary {
+  completed: number
+  courses: number
+  total_time: number | null
+  lap_times: Record<string, number | null>
+  respawns?: Record<string, number>
+}
+export interface Evaluation {
+  fixed?: FixedSummary
+  validation?: { episodes: number; wide: { completion_rate: number; mean_lap_time: number | null }; same?: { completion_rate: number; mean_lap_time: number | null } }
+  version?: string
+  has_laps?: boolean
+  train_seconds?: number
+  timesteps_done?: number
+}
+
+export interface Job {
+  training_id: string
+  status: JobStatus
+  progress: number
+  created_at: string
+  started_at: string | null
+  completed_at: string | null
+  training_config: { timesteps: number; action_mode: string; reaction: string; seed: number; [k: string]: unknown }
+  reward_config: Record<string, number>
+  track_set: Record<string, unknown>
+  parent_model_id: string | null
+  estimated_cost: number
+  actual_cost_estimate: number
+  budget: number
+  evaluation_result: Evaluation | null
+  error: string | null
+}
+
+export interface Limits {
+  per_user_daily: number
+  used_today: number
+  remaining_today: number
+}
+export interface Options {
+  modes: Record<string, number>
+  max_timesteps: number
+  budget: number
+  action_modes: string[]
+  reactions: string[]
+  hyperparameters: string[]
+  reward_defaults: Record<string, number>
+  limits: Limits
+}
+export interface Estimate {
+  estimated_cost: number
+  seconds: number
+  budget: number
+  allowed: boolean
+  reason?: string
+}
+export interface TrainingRequest {
+  training_config: Record<string, unknown>
+  reward_config: Record<string, number>
+  track_set: Record<string, unknown>
+  parent_model_id?: string
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Fetch = typeof fetch
+
+/** APIの呼び出し口。``getToken`` は、ログイン済みのセッションの印（無ければ ``null``）。 */
+export function trainingApi(apiUrl: string, getToken: () => string | null, fetchFn: Fetch = (...a) => fetch(...a)) {
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const token = getToken()
+    if (!token) throw new ApiError('ログインしてください', 401)
+    let res: Response
+    try {
+      res = await fetchFn(`${apiUrl}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+    } catch {
+      throw new ApiError('通信できませんでした。電波の良い場所で、もう一度お試しください', 0)
+    }
+    const data = (await res.json().catch(() => ({}))) as T & { error?: string }
+    if (!res.ok) {
+      if (res.status === 401) throw new ApiError('ログインの期限が切れました。もう一度ログインしてください', 401)
+      throw new ApiError(data.error || '学習の操作に失敗しました。しばらくしてから、もう一度お試しください', res.status)
+    }
+    return data
+  }
+  return {
+    options: () => call<Options>('GET', '/trainings/options'),
+    estimate: (req: TrainingRequest) => call<Estimate>('POST', '/trainings/estimate', req),
+    create: (req: TrainingRequest) => call<{ training: Job; limits: Limits }>('POST', '/trainings', req),
+    list: () => call<{ trainings: Job[]; limits: Limits }>('GET', '/trainings'),
+    laps: (id: string) => call<Laps>('GET', `/trainings/${encodeURIComponent(id)}/laps`),
+  }
+}
+
+// ---- 画面に出す値 ----
+
+export const STATUS_LABEL: Record<JobStatus, string> = {
+  QUEUED: '順番待ち',
+  RUNNING: '学習中',
+  CHECKPOINTING: '学習中',
+  EVALUATING: 'タイムを計測中',
+  COMPLETED: '完了',
+  FAILED: '失敗',
+  CANCELLED: '中止',
+  BUDGET_EXCEEDED: '予算オーバー',
+}
+
+/** まだ終わっていない（結果が出るのを待つ）状態。 */
+export const isActive = (s: JobStatus) => s === 'QUEUED' || s === 'RUNNING' || s === 'CHECKPOINTING' || s === 'EVALUATING'
+
+export const MODE_LABEL: Record<string, string> = { quick: 'クイック', standard: '標準', deep: 'じっくり' }
+export const ACTION_LABEL: Record<string, string> = { continuous: 'なめらか（連続）', discrete: '実機と同じ（選択式）' }
+export const REACTION_LABEL: Record<string, string> = { none: 'なし', fast: '速い人', human: '人並み' }
+
+/** 報酬の重み（画面に出す項目と、説明）。 */
+export const REWARD_FIELDS: { key: string; label: string; hint: string }[] = [
+  { key: 'progress', label: '前に進む', hint: '大きいほど、前へ進むことを重く見る' },
+  { key: 'speed', label: '速さ', hint: '大きいほど、速く走ることを重く見る' },
+  { key: 'lateral', label: '道の真ん中', hint: '大きいほど、中心から外れないことを重く見る' },
+  { key: 'heading', label: '向き', hint: '大きいほど、進行方向を合わせることを重く見る' },
+  { key: 'smoothness', label: 'なめらかさ', hint: '大きいほど、急な操作を減らす' },
+  { key: 'time_cost', label: '時間の損', hint: '大きいほど、のんびりすることを嫌う' },
+  { key: 'idle_turn', label: 'その場の旋回の損', hint: '大きいほど、進まずに回り続けることを嫌う' },
+]
+
+/** コースの選び方（学習に使うコースの条件）。 */
+export const COURSE_CHOICES: { id: string; label: string; track_set: Record<string, unknown> }[] = [
+  { id: 'standard', label: '標準', track_set: { difficulty: 'standard' } },
+  { id: 'easy', label: '易しい', track_set: { difficulty: 'easy' } },
+  { id: 'hard', label: '難しい', track_set: { difficulty: 'hard' } },
+  { id: 'a4-tight', label: 'A4に収まる細い道（固定コースに近い）', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
+]
+
+export interface Form {
+  mode: string
+  actionMode: string
+  reaction: string
+  weights: Record<string, number>
+  course: string
+  parent: string
+}
+
+export function buildRequest(f: Form, defaults: Record<string, number>): TrainingRequest {
+  // 既定と違う重みだけを送る（既定のままなら、サーバーの既定に任せる）
+  const reward: Record<string, number> = {}
+  for (const { key } of REWARD_FIELDS) {
+    const v = f.weights[key]
+    if (typeof v === 'number' && Number.isFinite(v) && v !== defaults[key]) reward[key] = v
+  }
+  const choice = COURSE_CHOICES.find((c) => c.id === f.course) ?? COURSE_CHOICES[0]
+  return {
+    training_config: { mode: f.mode, action_mode: f.actionMode, reaction: f.reaction },
+    reward_config: reward,
+    track_set: choice.track_set,
+    ...(f.parent ? { parent_model_id: f.parent } : {}),
+  }
+}
+
+/** 見積もりの表示（円ではなくドル。小さい金額は、桁を保つ）。 */
+export function formatCost(usd: number): string {
+  return usd < 0.001 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(3)}`
+}
+
+export function formatSeconds(s: number): string {
+  if (s < 90) return `約${Math.round(s)}秒`
+  return `約${Math.round(s / 60)}分`
+}
+
+/** 固定コースの合計タイムと、完走数の見出し。 */
+export function summaryLine(e: Evaluation | null): string {
+  const f = e?.fixed
+  if (!f) return '結果を計測中です'
+  return f.total_time == null ? `完走 ${f.completed}/${f.courses}` : `合計 ${f.total_time.toFixed(1)} 秒（完走 ${f.completed}/${f.courses}）`
+}
+
+/** 学習の依頼の、設定の要約（一覧の1行）。 */
+export function configLine(j: Job): string {
+  const tc = j.training_config
+  return `${tc.timesteps.toLocaleString('ja-JP')}ステップ ／ ${ACTION_LABEL[tc.action_mode] ?? tc.action_mode}`
+}
