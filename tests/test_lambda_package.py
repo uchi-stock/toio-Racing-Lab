@@ -2,6 +2,8 @@
 
 一覧に足りないファイルがあると、Lambdaが起動できない（デプロイしてから分かると、直すのに時間がかかる）。
 一覧のファイルだけを、空のディレクトリへ写し、別のPythonで、ハンドラーを読み込む。
+別のPythonは、環境変数（PYTHONPATHなど）だけを無視する（``-E``）。隔離モード（``-I``）は、ユーザー用のsite-packages
+（CIでは、numpyがそこに入る）も読まないので、使わない。
 """
 
 import shutil
@@ -38,7 +40,7 @@ def test_handler_and_job_validation_load_from_the_list_alone(tmp_path):
         f"assert h.__file__.startswith({str(tmp_path)!r}) and r.__file__.startswith({str(tmp_path)!r}); "
         "print(sorted(m for m in sys.modules if m in ('gymnasium', 'torch', 'pygame', 'stable_baselines3')))"
     )
-    res = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True, cwd=tmp_path, timeout=60)
+    res = subprocess.run([sys.executable, "-E", "-c", code], capture_output=True, text=True, cwd=tmp_path, timeout=60)
     assert res.returncode == 0, res.stderr
     assert res.stdout.strip() == "[]"  # 学習・描画の重い部品は、読み込まない（Lambdaに入れていない）
 
