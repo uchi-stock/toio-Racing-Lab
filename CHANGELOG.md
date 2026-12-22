@@ -1,3 +1,10 @@
+# [1.13.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.12.0...v1.13.0) (2026-12-22)
+
+
+### Features
+
+* **benchmark:** 制限時間をさらに1.5倍にし、富士風コースで続けて学習した結果を残す ([#130](https://github.com/uchi-stock/toio-Racing-Lab/issues/130)) ([321d588](https://github.com/uchi-stock/toio-Racing-Lab/commit/321d5889a203514f1ccae52fb900de3f48a625f4)), closes [#129](https://github.com/uchi-stock/toio-Racing-Lab/issues/129) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57) [#123](https://github.com/uchi-stock/toio-Racing-Lab/issues/123)
+
 # [1.12.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.11.0...v1.12.0) (2026-12-22)
 
 
