@@ -22,7 +22,7 @@
   h1 { font-size: 1.05rem; margin: 14px 0 4px; }
   h2 { font-size: .95rem; margin: 20px 0 6px; }
   .sub { font-size: .85rem; color: #9aa1b2; margin-bottom: 8px; min-height: 1.2em; }
-  canvas { width: 100%; aspect-ratio: 1; background: #ffffff; border-radius: 12px; display: block; touch-action: none; }
+  canvas { width: 100%; aspect-ratio: 297 / 210; background: #ffffff; border-radius: 12px; display: block; touch-action: none; }
   .stat { display: flex; justify-content: space-between; font-size: 1rem; margin: 8px 0; font-variant-numeric: tabular-nums; }
   #state { color: #ffbe3c; font-weight: 700; }
   .pads { display: flex; gap: 12px; margin-top: 6px; }
@@ -103,10 +103,10 @@
       let tx = s1.tx + s2.tx, ty = s1.ty + s2.ty; const m = Math.hypot(tx, ty) || 1; tx /= m; ty /= m;
       L.push([p[i][0] - ty * h, p[i][1] + tx * h]); R.push([p[i][0] + ty * h, p[i][1] - tx * h]);
     }
-    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), pad = c.width;
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), pad = Math.max(c.width, 12) * 0.6;
     const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
-    const size = Math.max(x1 - x0, y1 - y0);   // 正方形の画面に、コースを中央に置く
-    view = { minX: (x0 + x1) / 2 - size / 2, minY: (y0 + y1) / 2 - size / 2, size };
+    const size = Math.max(x1 - x0, (y1 - y0) * ASPECT);   // A4横の枠に、コースを中央に置く
+    view = { minX: (x0 + x1) / 2 - size / 2, minY: (y0 + y1) / 2 - size / ASPECT / 2, size };
   }
   function project(x, y) {
     let best = null;
@@ -187,7 +187,8 @@
   }
 
   // ---- 描画 ----
-  function fit() { const d = window.devicePixelRatio || 1; cv.width = cv.height = Math.round(cv.clientWidth * d); draw(); }
+  const ASPECT = 297 / 210;   // 画面の枠は、印刷するA4横と同じ比率
+  function fit() { const d = window.devicePixelRatio || 1; cv.width = Math.round(cv.clientWidth * d); cv.height = Math.round(cv.width / ASPECT); draw(); }
   const px = (x, y) => { const s = cv.width / view.size; return [(x - view.minX) * s, cv.height - (y - view.minY) * s]; };
   function path(pts) { pts.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.closePath(); }
   function car(x, y, th, color, alpha) {
