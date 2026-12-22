@@ -74,6 +74,17 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
 
   // 3) 手動運転: 開始でき、操作が反映される
   await pg.goto(`${base}/play.html`);
+  // ログインが有効な公開版では、ログイン前は、ゲームではなく案内が出る（#55）。無効な版（ローカル）では、そのままゲームが出る
+  await pg.waitForFunction(() => document.querySelector("#login-required") || (window.__play && window.__play.course()), null, { timeout: 20000 });
+  if (await pg.locator("#login-required").count()) {
+    ok((await pg.locator("#login-required").textContent()).includes("手動運転は、ログイン後に使えます"), "ログイン: ログイン前の手動運転は、案内が出る");
+    ok((await pg.locator("#google-button").count()) === 1, "ログイン: Googleのログインのボタンが、1つ出る");
+    ok((await pg.locator("#cv, #padL").count()) === 0, "ログイン: ログイン前は、ゲームの操作が出ない");
+    // ログイン済みの状態にする（画面の見た目の確認。サーバー側の確認は、APIの動作確認で行う）
+    await pg.evaluate(() => localStorage.setItem("toio-session", JSON.stringify({ token: "e2e", expiresAt: Math.floor(Date.now() / 1000) + 3600, userId: "google:e2e" })));
+    await pg.reload();
+    ok((await pg.locator("#login-area").textContent()).includes("ログイン中"), "ログイン: ログイン済みの表示になる");
+  }
   await pg.waitForFunction(() => window.__play && window.__play.course(), null, { timeout: 20000 });
   await pg.evaluate(() => window.__play.start());
   await pg.waitForFunction(() => window.__play.state().phase === "run", null, { timeout: 10000 });

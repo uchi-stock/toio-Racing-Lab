@@ -40,11 +40,26 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: 画面をビルドする
+      - name: APIのURLを読む（ログインに使う。まだ無いときは、ログインを使わない）
+        id: api
+        run: |
+          URL=$(aws cloudformation describe-stacks --stack-name toio-lab-api --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text 2>/dev/null || true)
+          case "$URL" in
+            https://*) echo "url=$URL" >> "$GITHUB_OUTPUT"; echo "APIのURL: あり" ;;
+            *) echo "APIのURL: なし（ログインを使わない）" ;;
+          esac
+      - name: 画面のテスト（ログインの設定は渡さない。設定が無い状態を確かめる）
         working-directory: frontend
         run: |
           npm ci --no-audit --no-fund
           npm test
+      - name: 画面をビルドする（ログインの設定は、ここで渡す。どちらも公開の値）
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ steps.api.outputs.url }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+        run: |
+          echo "ログイン: $([ -n "$VITE_API_URL" ] && [ -n "$VITE_GOOGLE_CLIENT_ID" ] && echo 有効 || echo 無効)"
           npm run build
       - name: アカウントIDをマスクする
         run: |

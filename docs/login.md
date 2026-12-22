@@ -34,8 +34,18 @@
 
 - [x] 認証のコード（トークンの検証・セッションの発行と検証・Lambdaの入口）
 - [x] APIの土台（Lambda + HTTP API）のAWSへの配備（`infra/api.yml`。デプロイは `aws-deploy.yml`）。GoogleのクライアントIDは、GitHubのSecrets `GOOGLE_OAUTH_CLIENT_ID` を使う
-- [ ] 画面のログイン（ログイン前は、閲覧と再生だけ）
+- [x] 画面のログイン（ログイン前は、閲覧と再生だけ）。下の「画面のログイン」を参照
 - [ ] 利用者ごとの1日の上限
+
+## 画面のログイン（`frontend/src/LoginButton.tsx`・`lib/auth.ts`）
+
+- 全ての画面の見出しの下に、ログインの状態を出す。ログイン前は、案内とGoogleのボタン。ログイン後は「ログイン中」とログアウト
+- 押すと、Googleの画面が開く。戻ると、GoogleのIDトークンを、APIの `POST /auth/session` に渡し、セッション（30日）に交換する。セッションは、端末（`localStorage`）に保存する。期限が切れたら、ログイン前の扱いになる
+- 手動運転は、ログイン前は、操作を出さず、案内だけを出す。プレビュー・タイム表・学習結果・情報は、ログイン前でも使える
+- **画面の「ログインが要る」は、見た目の案内**。費用が出る操作（学習の依頼。#141）は、API（サーバー側）が、セッションを検証して守る
+- 設定（GoogleのクライアントIDとAPIのURL）が無いとき（ローカル開発・テスト）は、ログインの仕組みを出さず、全て使える。設定は、配信のときに、ビルドへ渡す（`hosting-deploy.yml`。クライアントIDはSecrets `GOOGLE_OAUTH_CLIENT_ID`、APIのURLはスタック `toio-lab-api` の出力）。どちらも公開の値
+- Googleのボタンは、Googleの部品（`accounts.google.com/gsi/client`）を、ログインが要るときだけ読み込んで出す
+- **Google側の設定**: 「承認済みのJavaScript生成元」に、画面のURL（`https://d30ikm157go1ne.cloudfront.net`）が入っている必要がある。入っていないと、ボタンを押しても、Googleがエラーを出す
 
 ## AWSでの構成（`infra/api.yml`）
 

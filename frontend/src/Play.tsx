@@ -8,6 +8,7 @@ import {
 import { MM_PER_UNIT } from './lib/query'
 import type { Laps } from './lib/types'
 import RunPicker from './RunPicker'
+import { RequireLogin } from './LoginButton'
 import Shell from './Shell'
 
 const START_LABEL = '▶ スタート（3秒前から）'
@@ -57,8 +58,18 @@ function Pad({ id, label, value, onChange }: { id: string; label: string; value:
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
 
-/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの版 v5 を使う。 */
+/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの版 v5 を使う。ログインが要る（#55）。 */
 export default function Play() {
+  return (
+    <Shell active="play">
+      <RequireLogin what="手動運転">
+        <PlayGame />
+      </RequireLogin>
+    </Shell>
+  )
+}
+
+function PlayGame() {
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState(false)
   const [courseId, setCourseId] = useState('')
@@ -233,7 +244,7 @@ export default function Play() {
     }
   }, [setPad])
 
-  if (error) return <Shell active="play"><div id="msg">データを読み込めませんでした。</div></Shell>
+  if (error) return <div id="msg">データを読み込めませんでした。</div>
 
   const sub = course
     ? `${course.label}（幅 ${course.width}＝約${Math.round(course.width * MM_PER_UNIT)}mm、全長 ${course.length}＝約${Math.round((course.length * MM_PER_UNIT) / 10)}cm）` +
@@ -241,7 +252,7 @@ export default function Play() {
     : '読み込み中…'
 
   return (
-    <Shell active="play">
+    <>
       <div className="play">
         <h2 style={{ marginTop: 12 }}>人が走る（AIと勝負）</h2>
         <div className="sub" id="sub">{sub}</div>
@@ -281,6 +292,6 @@ export default function Play() {
         />
         <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
       </div>
-    </Shell>
+    </>
   )
 }
