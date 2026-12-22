@@ -1,12 +1,15 @@
 name: Pages
 
+# 旧URL（GitHub Pages）には、新しいURLへのリンクだけの案内ページを置く（#50）。画面の配信は、hosting-deploy.yml（S3 + CloudFront）
+
 on:
   workflow_dispatch:
   push:
     branches:
       - main
     paths:
-      - "app/**"
+      - "legacy-notice/**"
+      - ".github/workflows/pages.yml"
 
 permissions:
   contents: read
@@ -31,6 +34,6 @@ jobs:
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: app
+          path: legacy-notice
       - id: deployment
         uses: actions/deploy-pages@v4
