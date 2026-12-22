@@ -19,6 +19,7 @@ export interface Run {
   summary: { completed: number; total_time: number | null }
   action_mode?: string
   reaction?: string
+  offtrack?: string // 計測のコースアウトの扱い。respawn=スピンして再開。無い古い結果は、コースアウトで終了（#82）
   timesteps?: number
   train_seconds?: number
   seed?: number

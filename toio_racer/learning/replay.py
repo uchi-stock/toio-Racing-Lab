@@ -11,10 +11,16 @@ from .evaluate import PolicyFactory
 
 
 def run_lap(policy_factory: PolicyFactory, track: Track, action_mode: str = "continuous", reaction: str = "none",
-            offtrack_mode: str = "gameover", vehicle_params=None) -> dict:
-    """固定スタートで1周走らせる。完走しなくても、そこまでの軌跡を返す。"""
+            offtrack_mode: str = "respawn", vehicle_params=None, time_limit_ratio: float | None = None) -> dict:
+    """固定スタートで1周走らせる。完走しなくても、そこまでの軌跡を返す。
+
+    既定は、コースアウトしたらその場で1回転して再開し、制限時間は長め（#82）。
+    """
+    from ..benchmark import TIME_LIMIT_RATIO
+
     env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode, reaction=reaction,
-                     offtrack_mode=offtrack_mode, vehicle_params=vehicle_params)
+                     offtrack_mode=offtrack_mode, vehicle_params=vehicle_params,
+                     time_limit_ratio=TIME_LIMIT_RATIO if time_limit_ratio is None else time_limit_ratio)
     obs, _ = env.reset(seed=0)
     act = policy_factory(env)
     term = trunc = False

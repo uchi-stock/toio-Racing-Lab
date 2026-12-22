@@ -79,3 +79,28 @@ def test_evaluate_counts_every_off_track_event():
 
     r = evaluate(straight, [3], offtrack_mode="respawn")
     assert r["off_track_count"] >= 2 and r["completion_rate"] == 0.0
+
+
+def test_benchmark_and_replay_respawn_by_default_with_a_longer_time_limit():
+    """アプリに載る結果（計測・再生）は、コースアウトしたらスピンして再開し、制限時間が長い（#82）。学習は、そのまま。"""
+    from toio_racer.learning.replay import run_lap
+
+    assert benchmark.OFFTRACK_MODE == "respawn"
+    assert benchmark.TIME_LIMIT_RATIO < 0.25  # 学習の既定（25%）より、長い
+    track = benchmark.load()[0]["track"]
+    straight = lambda env: (lambda obs: np.array([1.0, 1.0]))  # noqa: E731
+    lap = run_lap(straight, track)  # コースアウトしても、すぐには終わらない
+    assert lap["respawns"] >= 1
+    train = RacingEnv(tracks=[track])  # 学習の環境は、今までどおり
+    assert train.offtrack_mode == "gameover" and train.time_limit_ratio == 0.25
+
+
+def test_time_limit_ratio_lengthens_the_limit():
+    track = benchmark.load()[0]["track"]
+    base = RacingEnv(tracks=[track], randomize_start=False)
+    longer = RacingEnv(tracks=[track], randomize_start=False, time_limit_ratio=0.1)
+    base.reset(seed=0)
+    longer.reset(seed=0)
+    assert longer._max_time == pytest.approx(base._max_time * 2.5, rel=0.02)
+    with pytest.raises(ValueError):
+        RacingEnv(tracks=[track], time_limit_ratio=0.0)

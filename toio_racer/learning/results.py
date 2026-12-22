@@ -55,6 +55,7 @@ def save_run(
         "kind": kind,
         "action_mode": action_mode,
         "reaction": reaction,
+        "offtrack": benchmark.OFFTRACK_MODE,  # 計測の条件（#82）。この項目が無い古い結果は、コースアウトで終了
         "created": created or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "model": model_rel,
         "summary": result["summary"],
@@ -69,7 +70,7 @@ def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reac
     courses = benchmark.load(benchmark.path_for(version))
     result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
     laps = {
-        cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "frames": lap["frames"]}
+        cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "respawns": lap["respawns"], "frames": lap["frames"]}
         for cid, lap in result["laps"].items()
     }
     (run_dir / f"laps_{version}.json").write_text(
@@ -103,11 +104,11 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -
 
             factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
         result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
-        entry = {**old, "summary": result["summary"]}
+        entry = {**old, "offtrack": benchmark.OFFTRACK_MODE, "summary": result["summary"]}
         if version == "v5" and old["kind"] == "ppo" and old.get("action_mode") == "discrete":
             entry["note"] = (
                 "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。"
-                "v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、走れません。再学習は #57 で扱います。"
+                "v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、ほとんど走れません（スピンして再開しても、完走できるのはオーバルだけ）。再学習は #57 で扱います。"
             )
         _register(results_dir, version, entry)
         out.append(entry)
