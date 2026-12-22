@@ -66,7 +66,7 @@ export default function Results() {
                   const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
                   return (
                     <tr key={r.id}>
-                      <td>{r.name}</td>
+                      <td>{r.name}{r.archived && <span className="archived-tag">アーカイブ</span>}</td>
                       {catalog.bench.map((c) => {
                         const t = r.summary.lap_times?.[c.id] ?? null
                         const cls = [t == null ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()

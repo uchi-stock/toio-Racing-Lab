@@ -1,0 +1,47 @@
+import { fireEvent, render } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { splitRuns } from './lib/data'
+import type { Run } from './lib/types'
+import RunPicker from './RunPicker'
+
+const run = (id: string, archived = false): Run =>
+  ({ id, name: `モデル${id}`, kind: 'ppo', created: '', summary: { completed: 1, total_time: 1 }, ...(archived ? { archived: true } : {}) }) as Run
+
+const RUNS = [run('a', true), run('b', true), run('main1'), run('main2')]
+
+describe('RunPicker', () => {
+  it('選択欄には、メインだけが出て、アーカイブは別枠に分かれる（#126）', () => {
+    const { container } = render(<RunPicker id="model" runs={RUNS} value="main1" onChange={() => {}} />)
+    expect([...container.querySelectorAll('#model option')].map((o) => o.getAttribute('value'))).toEqual(['main1', 'main2'])
+    expect(container.querySelector('details.archive summary')?.textContent).toBe('アーカイブ（過去のモデル 2件）')
+    expect([...container.querySelectorAll('#model-archive option')].map((o) => o.getAttribute('value'))).toEqual(['', 'a', 'b'])
+    expect((container.querySelector('details.archive') as HTMLDetailsElement).open).toBe(false) // メインを選んでいる間は、閉じている
+  })
+
+  it('アーカイブのモデルを選んでいるときは、枠が開いて、そこで選ばれる', () => {
+    const { container } = render(<RunPicker id="model" runs={RUNS} value="b" onChange={() => {}} />)
+    expect((container.querySelector('details.archive') as HTMLDetailsElement).open).toBe(true)
+    expect((container.querySelector('#model-archive') as HTMLSelectElement).value).toBe('b')
+    expect(container.querySelector('#model option[disabled]')?.textContent).toContain('アーカイブのモデルを選択中')
+  })
+
+  it('どちらの選択欄からでも、選んだモデルのIDが渡る', () => {
+    const onChange = vi.fn()
+    const { container } = render(<RunPicker id="model" runs={RUNS} value="main1" onChange={onChange} />)
+    fireEvent.change(container.querySelector('#model') as HTMLElement, { target: { value: 'main2' } })
+    fireEvent.change(container.querySelector('#model-archive') as HTMLElement, { target: { value: 'a' } })
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual(['main2', 'a'])
+  })
+
+  it('アーカイブが無い（古い結果）ときは、枠を出さず、「なし」の選択肢も付けられる', () => {
+    const { container } = render(<RunPicker id="ghost" runs={[run('x'), run('y')]} value="" none="なし" onChange={() => {}} />)
+    expect(container.querySelector('details')).toBeNull()
+    expect([...container.querySelectorAll('#ghost option')].map((o) => o.getAttribute('value'))).toEqual(['', 'x', 'y'])
+  })
+
+  it('splitRuns: 印の無い結果は、メインに入る', () => {
+    const { main, archive } = splitRuns([{ archived: true }, {}, { archived: false }])
+    expect(main.length).toBe(2)
+    expect(archive.length).toBe(1)
+  })
+})

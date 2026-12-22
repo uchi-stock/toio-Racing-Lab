@@ -4,6 +4,7 @@ import { getJson, loadCatalog, pickDefaultRun, resolveSelection, type Catalog } 
 import { formatJst } from './lib/format'
 import { MM_PER_UNIT, VERSION_INFO, buildQuery, isRealScale, parseVersion } from './lib/query'
 import type { Lap, Laps } from './lib/types'
+import RunPicker from './RunPicker'
 import { APP_VERSION, BUILD_TIME } from './lib/version'
 
 const RATES = [0.5, 1, 2, 4]
@@ -165,11 +166,7 @@ export default function Preview() {
         ))}
       </div>
       <label className="pick" htmlFor="model">モデル</label>
-      <select id="model" value={runId} onChange={(e) => setRunId(e.target.value)}>
-        {data?.runs.map((r) => (
-          <option key={r.id} value={r.id}>{r.name}</option>
-        ))}
-      </select>
+      <RunPicker id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{VERSION_INFO[version]}</div>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(version, courseId, runId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>

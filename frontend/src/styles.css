@@ -60,3 +60,6 @@ td.sum { padding: 9px 4px; }
 #go { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 #result { font-size: 1rem; line-height: 1.8; margin-top: 10px; }
 #result b { color: #ffbe3c; }
+.archive { margin-top: 8px; }
+.archive summary { min-height: 44px; display: flex; align-items: center; color: #9aa3b5; font-size: 14px; cursor: pointer; }
+.archived-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #353b49; color: #9aa3b5; font-size: 11px; white-space: nowrap; }

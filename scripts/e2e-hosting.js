@@ -22,7 +22,11 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.goto(`${base}/?v=v5&course=fuji&model=pure-pursuit`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelector("#model").options.length > 1, null, { timeout: 20000 });
   ok(await pg.locator("#courses button").count() === 3, "プレビュー: 固定コースが3本ある");
-  ok((await pg.inputValue("#model")) === "pure-pursuit", "プレビュー: モデルがアドレスの指定どおり");
+  // アーカイブのモデルも、アドレスで指定できる。そのときは、アーカイブの枠が開いて、そこで選ばれている（#126）
+  ok((await pg.inputValue("#model-archive")) === "pure-pursuit", "プレビュー: アーカイブのモデルが、アドレスの指定どおり");
+  ok(await pg.locator("details.archive").evaluate((e) => e.open), "プレビュー: アーカイブの枠が開いている");
+  const mainOpts = await pg.locator("#model option:not([disabled])").count();
+  ok(mainOpts === 2, "プレビュー: メインの選択欄は、2件だけ（" + mainOpts + "件）");
   const active = await pg.locator("#courses button.on, #courses button.active, #courses button[aria-pressed=true]").first().getAttribute("data-id").catch(() => null);
   ok(active === "fuji" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
   // コースと結果の一覧が出たあとに、走行のデータを読む。読み込みが終わるまで待つ

@@ -24,7 +24,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 6.04
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-200k",
@@ -97,7 +98,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 1.57
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete-200k",
@@ -171,7 +173,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 4.14
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "pure-pursuit-discrete",
@@ -272,7 +275,8 @@
      "completion_rate": 0.0,
      "mean_lap_time": null
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-respawn-200k",
@@ -347,7 +351,8 @@
      "completion_rate": 0.0,
      "mean_lap_time": null
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-timecost-200k",
@@ -423,7 +428,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 11.6
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-timecost01-200k",
@@ -499,7 +505,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 4.21
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-narrow10-18-200k",
@@ -575,7 +582,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 8.41
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-tight-200k",
@@ -652,7 +660,8 @@
      "completion_rate": 0.0,
      "mean_lap_time": null
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-resume-sharp-200k",
@@ -729,7 +738,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 7.44
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-idleturn-200k",
@@ -807,7 +817,8 @@
      "completion_rate": 0.95,
      "mean_lap_time": 7.03
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-fujilike-200k",
