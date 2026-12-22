@@ -38,4 +38,14 @@ jobs:
           chk aws cloudformation list-stacks
           chk aws iam list-roles --max-items 1
           chk aws logs describe-log-groups --limit 1
+          chk aws ecs list-clusters
+          chk aws ecs list-task-definitions --max-items 1
+          chk aws ec2 describe-vpcs
+          chk aws ec2 describe-subnets --max-items 1
+          chk aws stepfunctions list-state-machines --max-results 1
+          chk aws events list-rules --limit 1
+          chk aws sqs list-queues
+          chk aws cloudfront list-distributions
+          chk aws ssm get-parameters-by-path --path /
+          echo "Batch(別リージョン us-east-1): $(aws batch describe-compute-environments --region us-east-1 > /dev/null 2>&1 && echo OK || echo 拒否)"
           echo "リージョン: $AWS_DEFAULT_REGION"
