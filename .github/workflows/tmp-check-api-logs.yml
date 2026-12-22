@@ -1,0 +1,28 @@
+name: tmp check api logs
+on:
+  push:
+    branches: ["claude/check-api-logs-1797940335"]
+permissions:
+  contents: read
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+    steps:
+      - name: APIのログ（エラーと、学習APIの呼び出しの様子。個人情報は出さない）
+        run: |
+          FN=$(aws cloudformation describe-stack-resources --stack-name toio-lab-api --query "StackResources[?ResourceType=='AWS::Lambda::Function'].PhysicalResourceId" --output text)
+          GROUP="/aws/lambda/$FN"
+          echo "ロググループ: あり=$(aws logs describe-log-groups --log-group-name-prefix "$GROUP" --query 'length(logGroups)' --output text)"
+          START=$(( ($(date +%s) - 7200) * 1000 ))
+          echo "--- 直近2時間のエラー行（Traceback・Error・Exception・失敗）"
+          aws logs filter-log-events --log-group-name "$GROUP" --start-time "$START" --filter-pattern '?Traceback ?Error ?Exception ?失敗' --query 'events[].message' --output text 2>&1 | head -40 | cut -c1-300
+          echo "--- 直近2時間の呼び出し回数とエラー応答（REPORT行）"
+          aws logs filter-log-events --log-group-name "$GROUP" --start-time "$START" --filter-pattern 'REPORT' --query 'length(events)' --output text 2>&1 | head -3
+      - name: 学習のジョブの件数と状態（中身は出さない）
+        run: |
+          T=$(aws cloudformation describe-stacks --stack-name toio-lab-foundation --query "Stacks[0].Outputs[?OutputKey=='JobTableName'].OutputValue" --output text)
+          aws dynamodb scan --table-name "$T" --select COUNT --query 'Count' --output text | sed 's/^/ジョブの件数: /'
