@@ -19,7 +19,7 @@ from gymnasium import spaces
 
 from .. import flags
 from ..simulator.generator import TRAIN_SEEDS, CourseConditions, generate_track
-from ..simulator.track import Track
+from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
 from .human_like import get as get_reaction
@@ -188,11 +188,13 @@ class RacingEnv(gym.Env):
             cmd = np.clip(np.asarray(action, dtype=np.float32), -1.0, 1.0)
             n = self.repeat
         half = track.half_width
-        ds_total, spent = 0.0, 0.0
+        ds_total, spent, yaw = 0.0, 0.0, 0.0  # yaw: このステップで、向きを変えた量の合計（絶対値）
         off_track = finished = False
         respawned = 0
         for _ in range(n):
+            theta_before = self.vehicle.theta
             self.vehicle.step(cmd, self.sub_dt)
+            yaw += abs(float(wrap_angle(self.vehicle.theta - theta_before)))
             s, lateral, th, self._seg = track.project(self.vehicle.pos, hint=self._seg)
             ds = track.progress_delta(self._s, s)
             self._s = s
@@ -239,6 +241,7 @@ class RacingEnv(gym.Env):
             off_track=off_track,
             finished=finished,
             time=(spent - respawned * self.respawn_penalty) / self._ref_time,  # 再開の停止時間は、別に引く
+            turn=yaw / (math.pi / 2.0),  # 前に進まない旋回の減点に使う（#108）
         )
         # 再開した分だけ、停止した時間に比例して減点する（時間のロスで損をする。#88）。停止時間は、タイムにも加算済み
         reward -= self.reward_config.respawn_time_loss * self.respawn_penalty * respawned
