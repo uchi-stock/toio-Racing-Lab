@@ -1,3 +1,10 @@
+# [1.12.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.11.0...v1.12.0) (2026-12-22)
+
+
+### Features
+
+* **app:** モデル選択欄を、メイン（一番走れているPPOと基準）とアーカイブに分ける ([#127](https://github.com/uchi-stock/toio-Racing-Lab/issues/127)) ([4fc09b5](https://github.com/uchi-stock/toio-Racing-Lab/commit/4fc09b513158b95f4058da7125f7b485b5374258)), closes [#126](https://github.com/uchi-stock/toio-Racing-Lab/issues/126)
+
 # [1.11.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.10.0...v1.11.0) (2026-12-22)
 
 
