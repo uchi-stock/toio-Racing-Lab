@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.10.0...v1.11.0) (2026-12-22)
+
+
+### Features
+
+* **results:** 学習と同じ条件の、別シードのコースで検証し、結果に載せる ([#124](https://github.com/uchi-stock/toio-Racing-Lab/issues/124)) ([7e2c354](https://github.com/uchi-stock/toio-Racing-Lab/commit/7e2c354b12535fdd17f00119b08a5c11e6c31cb0)), closes [#123](https://github.com/uchi-stock/toio-Racing-Lab/issues/123)
+
 # [1.10.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.9.0...v1.10.0) (2026-12-22)
 
 
