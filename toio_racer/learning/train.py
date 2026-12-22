@@ -23,7 +23,7 @@ from stable_baselines3.common.monitor import Monitor
 from .. import flags, guard
 from ..environment.racing_env import RacingEnv
 from ..environment.reward import RewardConfig
-from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS
+from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS, CourseConditions
 from .evaluate import evaluate, model_factory, pure_pursuit_factory
 
 
@@ -45,6 +45,7 @@ def train(
     publish: bool = False,
     action_mode: str = "continuous",
     reaction: str = "none",
+    conditions: CourseConditions | None = None,
 ) -> dict:
     # 学習を始める前に、フラグと1日の上限を確認する（無効・上限超過なら、ここで止まる）
     remaining = guard.authorize_training()
@@ -57,7 +58,7 @@ def train(
     os.makedirs(path, exist_ok=True)
 
     env = make_vec_env(
-        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction}
+        RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction, "conditions": conditions}
     )
     eval_env = Monitor(
         RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction)
@@ -99,6 +100,7 @@ def train(
         "seed": seed,
         "action_mode": action_mode,
         "reaction": reaction,
+        "course_conditions": conditions.to_dict() if conditions else "default",
         "n_envs": n_envs,
         "hyperparameters": {
             "learning_rate": learning_rate,
@@ -153,11 +155,20 @@ def main(argv=None):
                    help="continuous=連続値 / discrete=実機に合わせた選択式の操作")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none",
                    help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
+    p.add_argument("--difficulty", choices=["easy", "standard", "hard"],
+                   help="学習に使うコースの難易度（省略時は、全ての範囲からランダム）")
+    p.add_argument("--course", action="append", default=[], metavar="KEY=MIN-MAX",
+                   help="コース条件の範囲を上書きする。例: --course width=40-60（width / size / complexity / aspect）")
     p.add_argument("--resume-from", help="継続学習する既存モデル(zip)")
     p.add_argument("--publish", action="store_true", help="固定コースで計測し、結果をapp/results/に保存する")
     args = p.parse_args(argv)
     reward = RewardConfig(**{k: float(v) for k, v in (kv.split("=", 1) for kv in args.reward)})
-    kw = {k: v for k, v in vars(args).items() if k not in ("out_dir", "reward")}
+    conditions = None
+    if args.difficulty or args.course:
+        base = CourseConditions.preset(args.difficulty) if args.difficulty else None
+        conditions = CourseConditions.parse(args.course, base)
+    kw = {k: v for k, v in vars(args).items() if k not in ("out_dir", "reward", "difficulty", "course")}
+    kw["conditions"] = conditions
     meta = train(out_dir=args.out_dir, reward_config=reward, **kw)
     print(json.dumps(meta, ensure_ascii=False, indent=2))
 

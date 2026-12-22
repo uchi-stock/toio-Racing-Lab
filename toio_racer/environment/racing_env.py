@@ -18,7 +18,7 @@ import numpy as np
 from gymnasium import spaces
 
 from .. import flags
-from ..simulator.generator import TRAIN_SEEDS, generate_track
+from ..simulator.generator import TRAIN_SEEDS, CourseConditions, generate_track
 from ..simulator.track import Track
 from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
@@ -45,15 +45,22 @@ class RacingEnv(gym.Env):
         action_mode: str = "continuous",
         action_set: ActionSet | None = None,
         reaction: str = "none",
+        conditions: CourseConditions | None = None,
+        offtrack_mode: str = "gameover",
+        respawn_penalty: float = 2.0,
+        max_respawns: int = 3,
     ):
         super().__init__()
         if tracks is not None and seeds is not None:
             raise ValueError("tracksとseedsは同時に指定できません")
+        if offtrack_mode not in ("gameover", "respawn"):
+            raise ValueError("offtrack_modeは gameover か respawn を指定してください")
         if action_mode not in ("continuous", "discrete"):
             raise ValueError("action_modeは continuous か discrete を指定してください")
         self._fixed_tracks = list(tracks) if tracks is not None else None
         self._seeds = list(seeds) if seeds is not None else list(TRAIN_SEEDS)
         self._cache: dict[int, Track] = {}
+        self.conditions = conditions.validate() if conditions is not None else None
         self.reward_config = reward_config or RewardConfig()
         self.vehicle = Vehicle(vehicle_params)
         self.dt = dt
@@ -65,6 +72,10 @@ class RacingEnv(gym.Env):
             raise RuntimeError("選択式の操作（discrete_actions）は無効です")
         self.action_set = action_set or ActionSet()
         self.reaction = get_reaction(reaction)
+        # コースアウト時の挙動。gameover=その場で終了（学習の既定）/ respawn=スピンして再開（競技向け）
+        self.offtrack_mode = offtrack_mode
+        self.respawn_penalty = respawn_penalty  # 再開までの停止時間 [s]（タイムに加算する）
+        self.max_respawns = max_respawns  # 再開できる回数。超えたら終了
         p = self.vehicle.params
         self.discrete_actions = self.action_set.build(p.wheel_base, p.max_speed) if self.discrete else []
         # 1ステップの刻み（再生用の記録の刻みでもある）。報酬の正規化に使う基準時間も同じ
@@ -87,7 +98,7 @@ class RacingEnv(gym.Env):
             return self._fixed_tracks[int(self.np_random.integers(len(self._fixed_tracks)))]
         seed = self._seeds[int(self.np_random.integers(len(self._seeds)))]
         if seed not in self._cache:
-            self._cache[seed] = generate_track(seed)
+            self._cache[seed] = generate_track(seed, conditions=self.conditions)
         return self._cache[seed]
 
     def _pose(self) -> list[float]:
@@ -113,6 +124,8 @@ class RacingEnv(gym.Env):
         self._progress = 0.0
         self._steps = 0
         self._elapsed = 0.0
+        self._respawns = 0
+        self._off_events = 0
         self._prev_cmd = np.zeros(2, dtype=np.float32)
         self._max_time = math.ceil(
             track.length / (MIN_SPEED_RATIO * self.vehicle.params.max_speed * self.dt)
@@ -125,6 +138,25 @@ class RacingEnv(gym.Env):
         # 反応の遅れがあるときは、過去の観測を覚えておく（遅れの分だけ前の観測を渡すため）
         self._obs_hist = [(0.0, obs)] if self.reaction.delay > 0 else []
         return obs, {"track_id": track.track_id}
+
+    def _respawn(self, track: Track, s: float) -> None:
+        """コースアウトした地点に最も近い中心線上へ戻し、その場でスピンしてから再開する。
+
+        停止時間（respawn_penalty）はタイムに加算する。再生用に、スピンの様子も記録する。
+        """
+        self._respawns += 1
+        pos, heading = track.points_at(s)[0], track.heading_at(s)
+        n = max(1, round(self.respawn_penalty / self.sub_dt))
+        for k in range(1, n + 1):
+            self._elapsed += self.sub_dt
+            self._poses.append([round(float(pos[0]), 2), round(float(pos[1]), 2), round(heading + 2 * math.pi * k / n, 3)])
+            if self.reaction.delay > 0:
+                self._obs_hist.append((self._elapsed, self._obs_hist[-1][1]))
+        self.vehicle.reset(pos[0], pos[1], heading)
+        self._max_time += self.respawn_penalty
+        self._prev_cmd = np.zeros(2, dtype=np.float32)
+        self._s = s
+        self._trail.append(pos.copy())
 
     def _delayed_obs(self, current: np.ndarray) -> np.ndarray:
         """反応の遅れの分だけ前の観測を返す（遅れが無ければ現在の観測）。"""
@@ -153,6 +185,7 @@ class RacingEnv(gym.Env):
         half = track.half_width
         ds_total, spent = 0.0, 0.0
         off_track = finished = False
+        respawned = 0
         for _ in range(n):
             self.vehicle.step(cmd, self.sub_dt)
             s, lateral, th, self._seg = track.project(self.vehicle.pos, hint=self._seg)
@@ -169,6 +202,15 @@ class RacingEnv(gym.Env):
                     (self._elapsed, build_observation(track, self.vehicle, s, lateral, th))
                 )
             off_track = abs(lateral) > half
+            if off_track:
+                self._off_events += 1
+                if self.offtrack_mode == "respawn" and self._respawns < self.max_respawns:
+                    self._respawn(track, s)
+                    respawned += 1
+                    spent += self.respawn_penalty
+                    off_track = False
+                    lateral = 0.0
+                    continue
             finished = (
                 self._progress >= track.length if track.closed else s >= track.length - track.spacing
             )
@@ -192,6 +234,7 @@ class RacingEnv(gym.Env):
             off_track=off_track,
             finished=finished,
         )
+        reward += self.reward_config.off_track_penalty * 0.2 * respawned  # 再開1回ごとに、減点（時間ロスは別に加算済み）
         self._prev_cmd = cmd
         self._last_reward = reward
         info = {
@@ -202,6 +245,8 @@ class RacingEnv(gym.Env):
             "speed": self.vehicle.speed,
             "action_delta": du,
             "elapsed": self._elapsed,
+            "respawns": self._respawns,
+            "off_track_events": self._off_events,
             "substeps": int(round(spent / self.sub_dt)),
         }
         if finished:
