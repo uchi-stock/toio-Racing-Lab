@@ -19,7 +19,7 @@ from gymnasium import spaces
 
 from .. import flags
 from ..simulator.generator import TRAIN_SEEDS, CourseConditions, generate_track
-from ..simulator.track import Track
+from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
 from .human_like import get as get_reaction
@@ -27,6 +27,7 @@ from .observation import OBS_DIM, build_observation
 from .reward import RewardConfig, step_reward
 
 MIN_SPEED_RATIO = 0.25  # この平均速度（対最大速度）で走れば制限時間内に完走できる
+SPIN_SHARE = 0.75  # コースアウトの停止時間のうち、その場でスピンする割合（残りは、中心線へ移動。#107）
 
 
 class RacingEnv(gym.Env):
@@ -145,16 +146,25 @@ class RacingEnv(gym.Env):
         return obs, {"track_id": track.track_id}
 
     def _respawn(self, track: Track, s: float) -> None:
-        """コースアウトした地点に最も近い中心線上へ戻し、その場でスピンしてから再開する。
+        """コースアウトした地点で、その場でスピンし、そのあと、最寄りの中心線の上へ移動して、前を向いて再開する（#107）。
 
-        停止時間（respawn_penalty）はタイムに加算する。再生用に、スピンの様子も記録する。
+        停止時間（respawn_penalty）のうち、前半（SPIN_SHARE）がスピン、後半が移動。合計は変わらず、タイムに加算する。
+        再生用に、スピンと移動の様子も記録する。再開後の状態（中心線上・コースの向き・速度0）は、移動の仕方に関わらず同じ。
         """
         self._respawns += 1
         pos, heading = track.points_at(s)[0], track.heading_at(s)
+        x0, y0, th0 = float(self.vehicle.x), float(self.vehicle.y), float(self.vehicle.theta)
+        dth = float(wrap_angle(heading - th0))  # 向きは、近いほうへ回す
         n = max(1, round(self.respawn_penalty / self.sub_dt))
+        n_spin = n if n < 2 else min(n - 1, max(1, round(n * SPIN_SHARE)))
         for k in range(1, n + 1):
             self._elapsed += self.sub_dt
-            self._poses.append([round(float(pos[0]), 2), round(float(pos[1]), 2), round(heading + 2 * math.pi * k / n, 3)])
+            if k <= n_spin:  # その場で、1回転
+                x, y, th = x0, y0, th0 + 2 * math.pi * k / n_spin
+            else:  # 中心線の上へ、向きを合わせながら移動
+                u = (k - n_spin) / (n - n_spin)
+                x, y, th = x0 + (float(pos[0]) - x0) * u, y0 + (float(pos[1]) - y0) * u, th0 + dth * u
+            self._poses.append([round(x, 2), round(y, 2), round(th, 3)])
             if self.reaction.delay > 0:
                 self._obs_hist.append((self._elapsed, self._obs_hist[-1][1]))
         self.vehicle.reset(pos[0], pos[1], heading)
