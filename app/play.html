@@ -36,6 +36,10 @@
     position: absolute; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; top: 50%;
     border-radius: 50%; background: #3c7bff; opacity: .9;
   }
+  .nav { display: flex; gap: 6px; margin-top: 8px; }
+  .nav a { flex: 1; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+    background: #353b49; color: #e6e8ee; text-decoration: none; font-size: .9rem; }
+  .nav a.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
   .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   button, a.btn {
     flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 1rem; text-align: center;
@@ -51,7 +55,9 @@
 </style>
 </head>
 <body>
-<h1>人が走る（AIと勝負）</h1>
+<h1>toio AI Racing Lab</h1>
+<nav class="nav"><a href="index.html">プレビュー</a><a href="results.html">タイム表</a><a href="play.html" class="on">手動運転</a></nav>
+<h2 style="margin-top:12px">人が走る（AIと勝負）</h2>
 <div class="sub" id="sub">読み込み中…</div>
 <canvas id="cv"></canvas>
 <div class="stat"><span id="time">0.00 秒</span><span id="state"></span></div>
@@ -67,7 +73,6 @@
 <h2>勝負するAI（ゴースト）</h2>
 <select id="ghost"></select>
 <div class="info" style="margin-top:8px">コースアウトすると、その場で2秒スピンして、コース上に戻ります（タイムに加算）。3回までで、4回目は終了です。</div>
-<div class="row"><a class="btn" href="./">← AIの履歴に戻る</a></div>
 <div id="msg"></div>
 <script>
 (() => {
