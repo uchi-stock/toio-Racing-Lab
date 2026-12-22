@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.2...v1.18.0) (2026-12-22)
+
+
+### Features
+
+* **app:** 画面にGoogleログインを加え、手動運転はログイン後だけ使えるようにする ([#155](https://github.com/uchi-stock/toio-Racing-Lab/issues/155)) ([4640593](https://github.com/uchi-stock/toio-Racing-Lab/commit/464059367ca85f879a64cb3e8276d397bbc1accf)), closes [#55](https://github.com/uchi-stock/toio-Racing-Lab/issues/55)
+
 ## [1.17.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.1...v1.17.2) (2026-12-22)
 
 
