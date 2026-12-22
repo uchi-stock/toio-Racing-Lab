@@ -19,24 +19,6 @@
    }
   },
   {
-   "id": "pure-pursuit-discrete",
-   "name": "Pure Pursuit（選択式）",
-   "kind": "pure_pursuit",
-   "action_mode": "discrete",
-   "created": "2026-12-21T23:45:17+00:00",
-   "model": null,
-   "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 18.67,
-    "lap_times": {
-     "oval": 4.38,
-     "fuji": 7.17,
-     "driving-school": 7.12
-    }
-   }
-  },
-  {
    "id": "20261222-ppo-200k",
    "name": "ppo-200k",
    "kind": "ppo",
@@ -116,6 +98,25 @@
    },
    "resume_from": null,
    "note": "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、走れません。再学習は #57 で扱います。"
+  },
+  {
+   "id": "pure-pursuit-discrete",
+   "name": "Pure Pursuit（選択式）",
+   "kind": "pure_pursuit",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "created": "2026-12-22T03:57:39+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 18.26,
+    "lap_times": {
+     "oval": 4.38,
+     "fuji": 7.0,
+     "driving-school": 6.88
+    }
+   }
   }
  ]
 }

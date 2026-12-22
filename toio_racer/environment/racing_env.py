@@ -3,7 +3,7 @@
 - Observation: 13次元（``observation.py`` 参照）
 - Action: 2つのモード
   - ``continuous``: ``[left_motor, right_motor]``、各-1.0〜1.0。制御周期は ``dt``（既定0.05秒）
-  - ``discrete``: 実機に合わせた選択式の11種類（``actions.py`` 参照）。1回の操作は一定時間続く
+  - ``discrete``: 実機に合わせた選択式の13種類（``actions.py`` 参照）。1回の操作は一定時間続く
 - 終了: ゴール（一周）/ コースアウト。打ち切り: 制限時間
 - コースは ``tracks``（固定のコース群）か ``seeds``（シードから生成）で指定する
 """

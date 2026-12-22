@@ -18,26 +18,27 @@ def env_at_start():
     return env
 
 
-def test_eleven_actions():
+def test_thirteen_actions():
     env = env_at_start()
-    assert env.action_space.n == 11
+    assert env.action_space.n == 13
     names = [a.name for a in env.discrete_actions]
     assert names[:5] == ["前進（遅い）", "前進（ふつう）", "前進（速い）", "左に90度", "右に90度"]
+    assert names[11:] == ["左に45度", "右に45度"]  # 以前の番号は変えず、末尾に足す（#76）
 
 
 def test_gymnasium_api_discrete():
     check_env(RacingEnv(seeds=range(3), action_mode="discrete"), skip_render_check=True)
 
 
-@pytest.mark.parametrize("index,sign", [(3, 1), (4, -1)])
-def test_turn_is_exactly_90_degrees_in_place(index, sign):
+@pytest.mark.parametrize("index,sign,degrees", [(3, 1, 90), (4, -1, 90), (11, 1, 45), (12, -1, 45)])
+def test_turn_is_exactly_the_stated_angle_in_place(index, sign, degrees):
     env = env_at_start()
     v = env.vehicle
     x, y, th = v.x, v.y, v.theta
     env.step(index)
     assert math.hypot(v.x - x, v.y - y) < 1e-9
     d = (v.theta - th + math.pi) % (2 * math.pi) - math.pi
-    assert d == pytest.approx(sign * math.pi / 2, abs=1e-6)
+    assert d == pytest.approx(sign * math.radians(degrees), abs=1e-6)
 
 
 def test_forward_distance_depends_on_speed_level_and_time_is_fixed():
@@ -58,8 +59,8 @@ def test_forward_distance_depends_on_speed_level_and_time_is_fixed():
 
 def test_no_single_operation_moves_more_than_20_units():
     """前進・カーブのどの操作も、車の中心は、20ユニット以内にしか進まない（#66）。"""
-    for index in range(11):
-        if index in (3, 4):  # その場の旋回は、進まない
+    for index in range(13):
+        if index in (3, 4, 11, 12):  # その場の旋回は、進まない
             continue
         env = env_at_start()
         v = env.vehicle
