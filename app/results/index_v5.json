@@ -975,7 +975,8 @@
      "mean_lap_time": 20.35
     }
    },
-   "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（制限時間は、以前の2.25倍の長さ＝#129）。固定コースの富士は16.82秒（前回18.98秒）で完走し、富士風の別コース20本の完走は、5%から15%に上がりました。基準（100%）には、まだ大きく及びません。教習所は、まだ完走できません。1回の学習結果で、再現は確認していません（#57・#123）。"
+   "note": "富士風コースで学習したモデルの続きから、さらに20万ステップ学習しました（制限時間は、以前の2.25倍の長さ＝#129）。固定コースの富士は16.82秒（前回18.98秒）で完走し、富士風の別コース20本の完走は、5%から15%に上がりました。基準（100%）には、まだ大きく及びません。教習所は、まだ完走できません。1回の学習結果で、再現は確認していません（#57・#123）。",
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-fujilike3-200k",
@@ -1134,6 +1135,84 @@
    },
    "archived": true,
    "note": "累計40万のモデル（富士風コース）の続きから、前進の評価を2倍（progress 1.0→2.0）にして、さらに20万ステップ学習しました。コースアウトの再開の上限は、学習も計測もありません（#134）。結果は、累計40万のモデルより、わずかに遅くなりました（固定3コースの合計 43.02秒、前は38.5秒。富士風の別コース20本の平均 20.99秒、前は20.35秒）。前進の評価を上げる効果は、確認できませんでした（1回の結果。#133の案C）。"
+  },
+  {
+   "id": "20261222-ppo-discrete13-fujilike5-speed03-100k",
+   "name": "PPO（選択式13種類・富士風コース・速度の評価3倍・累計50万・最速）",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-22T08:56:11+00:00",
+   "model": "results/20261222-ppo-discrete13-fujilike5-speed03-100k/model.zip",
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 35.21,
+    "lap_times": {
+     "oval": 4.83,
+     "fuji": 15.5,
+     "driving-school": 14.88
+    }
+   },
+   "timesteps": 100000,
+   "train_seconds": 172.8,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.3,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models5/ppo-discrete13-fujilike2-200k/model.zip",
+   "course_conditions": {
+    "width": [
+     12.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     150.0
+    ],
+    "complexity": [
+     0.1,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "fuji_like",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 9.52
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 20.06
+    }
+   },
+   "note": "累計40万のモデル（富士風コース）の続きから、速度の評価を3倍（speed 0.1→0.3）にして、さらに10万ステップ（これまでの半分）学習しました。タイムで評価するための変更です。固定3コースの合計は35.21秒（累計40万のモデルは38.5秒）で、PPOでは最速になりました。富士風の別コース20本の平均は20.06秒（同20.35秒）で、ほぼ変わりません。基準（18.26秒、富士風8.27秒）には、まだ約2倍遅れています。1回の結果で、再現は確認していません（#133の案1）。"
   }
  ]
 }
