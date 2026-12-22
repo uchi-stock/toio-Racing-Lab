@@ -22,7 +22,7 @@
   h1 { font-size: 1.05rem; margin: 14px 0 4px; }
   h2 { font-size: .95rem; margin: 20px 0 6px; }
   .sub { font-size: .85rem; color: #9aa1b2; margin-bottom: 8px; min-height: 1.2em; }
-  canvas { width: 100%; aspect-ratio: 1; background: #1e2128; border-radius: 12px; display: block; touch-action: none; }
+  canvas { width: 100%; aspect-ratio: 1; background: #ffffff; border-radius: 12px; display: block; touch-action: none; }
   .stat { display: flex; justify-content: space-between; font-size: 1rem; margin: 8px 0; font-variant-numeric: tabular-nums; }
   #state { color: #ffbe3c; font-weight: 700; }
   .pads { display: flex; gap: 12px; margin-top: 6px; }
@@ -78,7 +78,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const cv = $("cv"), ctx = cv.getContext("2d");
-  // 車両モデルは、シミュレーター（toio_racer/simulator/vehicle.py）と同じ。数値は、コースのデータ（benchmark_v4.json）から読む
+  // 車両モデルは、シミュレーター（toio_racer/simulator/vehicle.py）と同じ。数値は、コースのデータ（benchmark_v5.json）から読む
   // （toio コア キューブの実寸: 車輪の間隔26.6mm、最高速度350mm/秒、本体31.8mm。1ユニット=1.38mm）
   let WHEEL = 19.275, VMAX = 253.623, BODY = 23.043;
   const DT = 0.05, SPIN = 2.0, MAX_RESPAWN = 3, COUNT = 3, MM = 1.38;
@@ -104,8 +104,9 @@
       L.push([p[i][0] - ty * h, p[i][1] + tx * h]); R.push([p[i][0] + ty * h, p[i][1] - tx * h]);
     }
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), pad = c.width;
-    const minX = Math.min(...xs) - pad, minY = Math.min(...ys) - pad;
-    view = { minX, minY, size: Math.max(Math.max(...xs) + pad - minX, Math.max(...ys) + pad - minY) };
+    const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+    const size = Math.max(x1 - x0, y1 - y0);   // 正方形の画面に、コースを中央に置く
+    view = { minX: (x0 + x1) / 2 - size / 2, minY: (y0 + y1) / 2 - size / 2, size };
   }
   function project(x, y) {
     let best = null;
@@ -193,22 +194,41 @@
     const s = cv.width / view.size, a = Math.max(10, s * BODY), [cx, cy] = px(x, y);
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(cx, cy); ctx.rotate(-th);
     ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(-a / 2, -a / 2, a, a, a * 0.12); ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = "#2a2f3a"; ctx.stroke();
     ctx.fillStyle = "#2a2f3a"; ctx.beginPath();
     ctx.moveTo(a * 0.36, 0); ctx.lineTo(a * 0.08, -a * 0.2); ctx.lineTo(a * 0.08, a * 0.2); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+  // サーキットのカラー: 白い背景に、グレーの路面、赤白の縁石、白い破線の中央線、チェッカーのスタート線
+  const BG = "#ffffff", ROAD = "#bfc1c1", CURB = "#d92b2b";
+  function paintCourse(c, L, R, s) {
+    // 路面は、中心線を、道幅の太さでなぞる（コースの向きに関わらず、正しく塗れる）
+    ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.strokeStyle = ROAD; ctx.lineWidth = c.width * s;
+    ctx.beginPath(); c.centerline.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.stroke();
+    const dash = Math.max(4, s * 3.2);
+    ctx.lineWidth = Math.max(2, s * 1.3); ctx.strokeStyle = CURB;
+    ctx.beginPath(); path(L); ctx.stroke(); ctx.beginPath(); path(R); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.setLineDash([dash, dash]);
+    ctx.beginPath(); path(L); ctx.stroke(); ctx.beginPath(); path(R); ctx.stroke();
+    ctx.lineWidth = Math.max(1.5, s * 0.5); ctx.setLineDash([dash * 1.4, dash * 1.8]);
+    ctx.beginPath(); c.centerline.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+    const [ax, ay] = px(L[0][0], L[0][1]), [bx, by] = px(R[0][0], R[0][1]);
+    const cells = 6, nx = (bx - ax) / cells, ny = (by - ay) / cells, tx = -ny, ty = nx;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < cells; i++) {
+      ctx.fillStyle = (i + j) % 2 ? "#ffffff" : "#1b1d22";
+      const x0 = ax + nx * i + tx * j, y0 = ay + ny * i + ty * j;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + nx, y0 + ny); ctx.lineTo(x0 + nx + tx, y0 + ny + ty); ctx.lineTo(x0 + tx, y0 + ty); ctx.closePath(); ctx.fill();
+    }
+  }
+
   function draw() {
     if (!course || !st) return;
     const s = cv.width / view.size;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.fillStyle = "#464b55"; ctx.beginPath(); path(L); ctx.fill();
-    ctx.fillStyle = "#1e2128"; ctx.beginPath(); path(R); ctx.fill();
-    ctx.lineWidth = Math.max(2, s * 1.5); ctx.strokeStyle = "#e6e6eb";
-    ctx.beginPath(); path(L); ctx.stroke(); ctx.beginPath(); path(R); ctx.stroke();
-    const [sx, sy] = px(L[0][0], L[0][1]), [ex, ey] = px(R[0][0], R[0][1]);
-    ctx.strokeStyle = "#3c7bff"; ctx.lineWidth = Math.max(3, s * 2.5);
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-    ctx.strokeStyle = "#50c8ff"; ctx.lineWidth = Math.max(2, s * 1.5); ctx.beginPath();
+    paintCourse(course, L, R, s);
+    ctx.strokeStyle = "#2f7fd6"; ctx.lineWidth = Math.max(2, s * 1.5); ctx.beginPath();
     st.trail.forEach((p, i) => { const [x, y] = px(p[0], p[1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
     ctx.stroke();
     if (ghost) {
@@ -256,14 +276,14 @@
   async function chooseGhost() {
     const rid = $("ghost").value;
     if (!rid) { ghost = null; return; }
-    if (!laps[rid]) laps[rid] = await fetch(`results/${rid}/laps_v4.json`).then(r => r.json());
+    if (!laps[rid]) laps[rid] = await fetch(`results/${rid}/laps_v5.json`).then(r => r.json());
     const lap = laps[rid].laps[course.id], run = runs.find(r => r.id === rid);
     ghost = lap && lap.completed ? { ...lap, dt: laps[rid].dt, name: run.name } : null;
   }
   $("ghost").onchange = async () => { await chooseGhost(); if (st && st.phase !== "run") reset(); };
   $("go").onclick = () => start();
 
-  Promise.all([fetch("results/index_v4.json").then(r => r.json()), fetch("results/benchmark_v4.json").then(r => r.json())])
+  Promise.all([fetch("results/index_v5.json").then(r => r.json()), fetch("results/benchmark_v5.json").then(r => r.json())])
     .then(async ([idx, b]) => {
       bench = b.courses; runs = idx.runs;
       if (b.vehicle) { WHEEL = b.vehicle.wheel_base; VMAX = b.vehicle.max_speed; BODY = b.vehicle.body; }

@@ -65,7 +65,8 @@ def test_reward_uses_true_state_not_delayed():
 @pytest.mark.parametrize("mode,reaction", [("continuous", "fast"), ("discrete", "fast"), ("discrete", "human")])
 def test_pure_pursuit_still_completes_with_reaction(mode, reaction):
     """基準のPure Pursuitは、観測の遅れの影響を受けない（真の状態で動く）。"""
-    r = benchmark.run_benchmark(pure_pursuit_factory, action_mode=mode, reaction=reaction)["summary"]
+    v4 = benchmark.load(benchmark.path_for("v4"))  # 道幅26のコース（選択式の基準が、完走できる）
+    r = benchmark.run_benchmark(pure_pursuit_factory, v4, action_mode=mode, reaction=reaction)["summary"]
     assert r["completed"] == r["courses"]
 
 

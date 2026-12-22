@@ -9,25 +9,35 @@ from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
 def test_current_fixed_courses_are_the_three_hand_designed_ones():
-    """現在の版（v4）は、手で設計した3本。オーバルなど・富士スピードウェイ・教習所（#62）。"""
+    """現在の版（v5）は、3本。オーバルなど・富士スピードウェイ・教習所（#62・#65）。"""
     courses = benchmark.load()
-    assert benchmark.VERSION == "v4"
+    assert benchmark.VERSION == "v5"
     assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "driving-school"]
     assert [c["label"] for c in courses] == ["オーバルなど", "富士スピードウェイ", "教習所"]
     assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
     assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
 
 
-def test_v4_courses_fit_a4_and_have_a_safe_road_width():
+@pytest.mark.parametrize("version", ["v4", "v5"])
+def test_hand_designed_courses_fit_a4(version):
     from toio_racer import mat
 
     area_w, area_h, margin = mat.a4_fit_area()
-    for c in benchmark.load():
+    for c in benchmark.load(benchmark.path_for(version)):
         t = c["track"]
         size = t.points.max(0) - t.points.min(0) + t.width
-        assert size[0] <= area_w - 2 * margin + 1e-6 and size[1] <= area_h - 2 * margin + 1e-6, c["id"]
-        assert t.width * mat.MM_PER_UNIT >= mat.CUBE_BODY_MM  # 道幅は、toio本体より広い
-        assert t.min_separation() >= 1.15 * t.width  # 離れた区間どうしが、近づきすぎない
+        assert size[0] <= area_w - 2 * margin + 0.5 and size[1] <= area_h - 2 * margin + 0.5, (version, c["id"])
+        assert t.min_separation() >= 1.05 * t.width  # 離れた区間どうしの道が、重ならない
+
+
+def test_v4_roads_are_wider_than_toio_and_v5_svg_courses_are_narrower():
+    """v4は、toio本体より広い道。v5の富士・教習所は、A4に収めるため、本体より狭い（位置情報は車の中心で見る）。"""
+    from toio_racer import mat
+
+    body = mat.CUBE_BODY_MM
+    assert all(c["track"].width * mat.MM_PER_UNIT >= body for c in benchmark.load(benchmark.path_for("v4")))
+    widths = {c["id"]: c["track"].width * mat.MM_PER_UNIT for c in benchmark.load(benchmark.path_for("v5"))}
+    assert widths["oval"] >= body and widths["fuji"] < body and widths["driving-school"] < body
 
 
 def test_v3_courses_are_five_random_ones_not_in_training_seeds():

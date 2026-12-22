@@ -1,0 +1,121 @@
+{
+ "benchmark_version": "v5",
+ "runs": [
+  {
+   "id": "pure-pursuit",
+   "name": "Pure Pursuit（基準）",
+   "kind": "pure_pursuit",
+   "created": "2026-12-21T23:25:45+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 10.5,
+    "lap_times": {
+     "oval": 3.6,
+     "fuji": 3.65,
+     "driving-school": 3.25
+    }
+   }
+  },
+  {
+   "id": "pure-pursuit-discrete",
+   "name": "Pure Pursuit（選択式）",
+   "kind": "pure_pursuit",
+   "action_mode": "discrete",
+   "created": "2026-12-21T23:45:17+00:00",
+   "model": null,
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 4.53,
+    "lap_times": {
+     "oval": 4.53,
+     "fuji": null,
+     "driving-school": null
+    }
+   }
+  },
+  {
+   "id": "20261222-ppo-200k",
+   "name": "ppo-200k",
+   "kind": "ppo",
+   "action_mode": "continuous",
+   "reaction": "none",
+   "created": "2026-12-22T01:35:50+00:00",
+   "model": "results/20261222-ppo-200k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 3,
+    "total_time": 1.9,
+    "lap_times": {
+     "oval": 1.9,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 91.2,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
+  },
+  {
+   "id": "20261222-ppo-discrete-200k",
+   "name": "ppo-discrete-200k",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "created": "2026-12-22T01:39:10+00:00",
+   "model": "results/20261222-ppo-discrete-200k/model.zip",
+   "summary": {
+    "completed": 0,
+    "courses": 3,
+    "total_time": null,
+    "lap_times": {
+     "oval": null,
+     "fuji": null,
+     "driving-school": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 195.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null,
+   "note": "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。v5の操作（1回の前進は最大20ユニット）とは意味がずれるため、走れません。再学習は #57 で扱います。"
+  }
+ ]
+}

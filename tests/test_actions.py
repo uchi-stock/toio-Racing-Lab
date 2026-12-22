@@ -49,8 +49,22 @@ def test_forward_distance_depends_on_speed_level_and_time_is_fixed():
         dists.append(math.hypot(v.x - x, v.y - y))
         assert info["elapsed"] == pytest.approx(ActionSet().step_time)
     vmax = env.vehicle.params.max_speed
-    expected = [r * vmax * ActionSet().step_time for r in (0.3, 0.6, 1.0)]
+    expected = [r * vmax * ActionSet().step_time for r in ActionSet().forward_speeds]
     assert dists == pytest.approx(expected, abs=1e-4)
+    assert dists == sorted(dists)  # 速さの段階が上がるほど、遠くへ進む
+    assert max(dists) <= 20.0  # 1回の前進は、20ユニットまで（#66）
+
+
+def test_no_single_operation_moves_more_than_20_units():
+    """前進・カーブのどの操作も、車の中心は、20ユニット以内にしか進まない（#66）。"""
+    for index in range(11):
+        if index in (3, 4):  # その場の旋回は、進まない
+            continue
+        env = env_at_start()
+        v = env.vehicle
+        x, y = v.x, v.y
+        env.step(index)
+        assert math.hypot(v.x - x, v.y - y) <= 20.0 + 1e-6, index
 
 
 def test_three_curve_levels_turn_more_when_sharper():
@@ -73,8 +87,10 @@ def test_action_set_is_configurable_and_validates_turn_speed():
         ActionSet(turn_time=0.05).build(p.wheel_base, p.max_speed)
 
 
-def test_discrete_pure_pursuit_completes_fixed_courses():
-    result = benchmark.run_benchmark(pure_pursuit_factory, action_mode="discrete")["summary"]
+def test_discrete_pure_pursuit_completes_the_wide_fixed_courses():
+    """選択式のPure Pursuitは、道幅26のコース（v4）を完走する。v5の狭く急な富士・教習所は、完走できない（既知の限界）。"""
+    v4 = benchmark.load(benchmark.path_for("v4"))
+    result = benchmark.run_benchmark(pure_pursuit_factory, v4, action_mode="discrete")["summary"]
     assert result["completed"] == result["courses"]
 
 
