@@ -12,7 +12,8 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 学習に使っていないコースでも完走できることをテストで確認済み
 - 学習1回の計算時間・費用の見積もりは [docs/benchmark-phase1.md](docs/benchmark-phase1.md)
 - 固定コース5本での同条件のタイム計測と、結果の保存・振り返り（スマホアプリ）
-- アプリ（GitHub Pages）: https://uchi-stock.github.io/toio-Racing-Lab/
+- アプリ（S3 + CloudFront）: https://d30ikm157go1ne.cloudfront.net/
+  - 旧URL（GitHub Pages: https://uchi-stock.github.io/toio-Racing-Lab/）は、新URLへのリンクだけの案内ページ
 - 選択式の操作（実機相当）、反応の速さ（人間並み）、学習回数の上限
 - 固定コース（v3）は、A4横1枚に実寸で収まる。toio本体・速さも、公式の仕様どおり（実寸）。印刷用のPDF（A4実寸、A3マット版。どちらも1枚）を、アプリから取得できる。発注や印刷は、ユーザーが自分で行う
 - 自分で走ってAIと勝負する画面（アプリの「自分で走って、AIと勝負する」）

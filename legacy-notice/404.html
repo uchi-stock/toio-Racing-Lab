@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>toio AI Racing Lab は移転しました</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #0f1419; color: #e8eaed; line-height: 1.7; }
+  main { max-width: 480px; margin: 12vh auto 0; }
+  h1 { font-size: 1.25rem; }
+  a.go { display: block; margin: 24px 0; padding: 16px; border-radius: 12px; background: #3b82f6; color: #fff; text-align: center; font-weight: 700; text-decoration: none; font-size: 1.1rem; }
+  p.small { color: #9aa0a6; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>toio AI Racing Lab は、新しいURLに移転しました</h1>
+  <p>下のボタンから、新しいURLを開いてください。ブックマークやホーム画面のアイコンは、新しいURLで作り直してください。</p>
+  <a class="go" id="go" href="https://d30ikm157go1ne.cloudfront.net/">新しいURLを開く</a>
+  <p class="small" id="url">https://d30ikm157go1ne.cloudfront.net/</p>
+</main>
+<script>
+  // 開いていたページと同じ場所へ、リンクを向ける（自動では移動しない）
+  var p = location.pathname.replace(/^\/(toio-Racing-Lab\/?)?/, "");
+  var to = "https://d30ikm157go1ne.cloudfront.net/" + p + location.search + location.hash;
+  document.getElementById("go").href = to;
+  document.getElementById("url").textContent = to;
+</script>
+</body>
+</html>
