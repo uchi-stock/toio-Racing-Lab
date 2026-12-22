@@ -33,7 +33,9 @@ jobs:
           ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
           echo "::add-mask::$ACCOUNT"
       - name: テンプレートを検証する
-        run: aws cloudformation validate-template --template-body file://infra/foundation.yml > /dev/null && echo "テンプレート: OK"
+        run: |
+          aws cloudformation validate-template --template-body file://infra/foundation.yml > /dev/null
+          echo "テンプレート: OK"
       - name: スタックを作成・更新する
         run: |
           aws cloudformation deploy \

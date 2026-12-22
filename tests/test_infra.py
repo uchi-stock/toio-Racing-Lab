@@ -64,3 +64,10 @@ def test_no_account_id_or_secret_is_written_in_the_repo_files():
     assert not re.search(r"(?<![\w-])\d{12}(?![\w-])", text)  # アカウントID（12桁）
     assert not re.search(r"AKIA[0-9A-Z]{16}", text)  # アクセスキー
     assert "secrets.AWS_ACCESS_KEY_ID" in text  # キーは、Secretsから参照する
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / ".github" / "workflows").glob("*.yml")), ids=lambda p: p.name)
+def test_workflow_files_are_valid_yaml(path):
+    """GitHub Actionsのworkflowが、YAMLとして読める（読めないと、ジョブが1つも起動せずに失敗する）。"""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert isinstance(data, dict) and "jobs" in data
