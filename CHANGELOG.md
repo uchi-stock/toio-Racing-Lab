@@ -1,3 +1,10 @@
+## [1.17.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.0...v1.17.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **infra:** APIの入口をLambdaの関数URL、署名鍵をDynamoDBにして、デプロイ用ユーザーの権限で作れるようにする ([#151](https://github.com/uchi-stock/toio-Racing-Lab/issues/151)) ([38cd610](https://github.com/uchi-stock/toio-Racing-Lab/commit/38cd61009ae04b5d4c1dacd9b78821eb054d88df)), closes [#55](https://github.com/uchi-stock/toio-Racing-Lab/issues/55) [#141](https://github.com/uchi-stock/toio-Racing-Lab/issues/141)
+
 # [1.17.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.16.0...v1.17.0) (2026-12-22)
 
 
