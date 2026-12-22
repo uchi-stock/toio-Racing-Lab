@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.2.0...v1.3.0) (2026-12-22)
+
+
+### Features
+
+* **learning:** 学習・評価の既定を「スピンして再開」にし、再開を時間のロスで減点する ([#89](https://github.com/uchi-stock/toio-Racing-Lab/issues/89)) ([9b81f27](https://github.com/uchi-stock/toio-Racing-Lab/commit/9b81f277b03f71c26ade23b264b5e59812068d35)), closes [#88](https://github.com/uchi-stock/toio-Racing-Lab/issues/88) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57)
+
 # [1.2.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.1.0...v1.2.0) (2026-12-22)
 
 
