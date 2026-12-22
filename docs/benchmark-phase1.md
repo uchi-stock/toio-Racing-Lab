@@ -49,3 +49,32 @@
 taskset -c 0 python -m toio_racer.learning.train --timesteps 200000 --name bench200k
 cat models/bench200k/meta.json
 ```
+
+## ジョブの管理と、費用の概算の仕組み（#4）
+
+`toio_racer/jobs/` に、AWSに依存しない部分を実装した。AWSへの載せ替えは、保存先と成果物の置き場所を差し替えて行う。
+
+- 状態: QUEUED / RUNNING / CHECKPOINTING / EVALUATING / COMPLETED / FAILED / CANCELLED / BUDGET_EXCEEDED
+  - 許可する遷移だけを通す。終わったジョブは動かせない
+  - Spotの中断は、RUNNING から QUEUED に戻して、チェックポイントから再実行する（3回まで）
+- 概算: 実行時間 = ステップ数 ÷ 1 vCPUでの速さ。費用 = 実行時間 × 時間あたりの料金（Spotの係数と、安全係数1.3を掛ける）
+  - 料金・Spotの係数は仮置き。Phase 2で、AWSの請求額に合わせて直す
+  - 速さは、この文書の測定値。測っていない組み合わせは、仮置き
+- 予算: 概算が予算（既定 $0.10）を超えるときは、開始させず BUDGET_EXCEEDED で記録する
+- 実行時間の上限: 予算から求める。超えたら、チェックポイントを残して止める
+- 学習量のモード: quick 5万 / standard 20万 / deep 100万ステップ
+
+| 条件 | 20万ステップの概算（Spot） | 通常Fargate |
+| --- | --- | --- |
+| 連続値 | 約$0.0004 | 約$0.0014 |
+| 選択式 | 約$0.0018 | 約$0.006 |
+
+どのモードも、予算 $0.10 より2桁ほど小さい。予算の確認が効くのは、実行時間が長いとき（上限は、Spotで約5時間）。
+
+```
+python -m toio_racer.jobs estimate --mode standard --action-mode discrete   # 概算（学習は実行しない）
+python -m toio_racer.jobs run --request request.json                        # 受付から学習まで
+```
+
+Dockerイメージは `Dockerfile`。この環境ではDockerが動かないので、ビルドは GitHub Actions（`docker.yml`）で確かめる。
+

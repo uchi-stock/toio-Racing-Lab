@@ -1,0 +1,10 @@
+.git
+dev-standards
+node_modules
+app
+docs
+tests
+models
+jobs
+**/__pycache__
+*.egg-info
