@@ -27,6 +27,7 @@ describe('InfoScreen', () => {
     expect(text).toContain('登録日時: 2026-12-22 10:35:50 (JST)')
     expect(text).toContain('人間並み（判断0.25秒・遅れ0.3秒）')
     expect(text).toContain('選択式（実機相当の13種類）')
+    expect(text).toContain('コースアウト: その時点で終了') // offtrack の無い古い結果
     expect(text).toContain('学習: 200,000 ステップ、30 秒、シード 7')
     expect(text).toContain('speed 0.3') // 指定した重み
     expect(text).toContain('progress 1') // 指定が無い重みは、既定値
@@ -60,5 +61,15 @@ describe('InfoScreen', () => {
     history.replaceState(null, '', '/info.html')
     render(<InfoScreen />)
     await waitFor(() => expect(document.querySelector('#info')?.textContent).toBe('読み込めませんでした。'))
+  })
+
+  it('スピンして再開で計測した結果には、その旨が出る（#82）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('index_') ? { runs: [{ ...pp, offtrack: 'respawn' }] } : { courses: [course('oval', 'オーバルなど')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウト: その場で1回転して再開'))
   })
 })

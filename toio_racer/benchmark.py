@@ -38,6 +38,9 @@ from .simulator.vehicle import LEGACY_PARAMS, VehicleParams
 
 VERSIONS = ("v1", "v2", "v3", "v4", "v5")
 VERSION = "v5"  # 現在の版
+# アプリに載る結果（計測・再生）の条件（#82）。学習（訓練）は、これと別で、今までどおり（ゲームオーバー・制限時間は既定）
+OFFTRACK_MODE = "respawn"  # コースアウトしたら、その場で1回転して再開する
+TIME_LIMIT_RATIO = 0.1  # 最高速度の10%の平均速度で走れば間に合う長さ（学習の既定は25%。約2.5倍）
 RESULTS = Path(__file__).resolve().parents[1] / "app" / "results"
 
 
@@ -159,9 +162,11 @@ def load(path: Path = PATH) -> list[dict]:
 
 def run_benchmark(
     policy_factory: Callable[[RacingEnv], Callable], courses=None, action_mode: str = "continuous", reaction: str = "none",
-    offtrack_mode: str = "gameover",
+    offtrack_mode: str = OFFTRACK_MODE,
 ) -> dict:
     """全固定コースを、同じ条件（固定スタート・決定的な方策）で走らせる。
+
+    コースアウトしたら、その場で1回転して再開し、制限時間は長め（#82）。
 
     戻り値の ``lap_times`` は完走したコースだけ秒数が入り、未完走は ``None``。
     """

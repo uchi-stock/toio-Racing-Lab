@@ -49,6 +49,7 @@ class RacingEnv(gym.Env):
         offtrack_mode: str = "gameover",
         respawn_penalty: float = 2.0,
         max_respawns: int = 3,
+        time_limit_ratio: float = MIN_SPEED_RATIO,
     ):
         super().__init__()
         if tracks is not None and seeds is not None:
@@ -76,6 +77,10 @@ class RacingEnv(gym.Env):
         self.offtrack_mode = offtrack_mode
         self.respawn_penalty = respawn_penalty  # 再開までの停止時間 [s]（タイムに加算する）
         self.max_respawns = max_respawns  # 再開できる回数。超えたら終了
+        # 制限時間を決める、最低の平均速度（対最大速度）。小さいほど、制限時間が長い。学習は既定（0.25）のまま、計測・再生は長くする（#82）
+        if not 0.0 < time_limit_ratio <= 1.0:
+            raise ValueError("time_limit_ratioは 0より大きく1以下で指定してください")
+        self.time_limit_ratio = time_limit_ratio
         p = self.vehicle.params
         self.discrete_actions = self.action_set.build(p.wheel_base, p.max_speed) if self.discrete else []
         # 1ステップの刻み（再生用の記録の刻みでもある）。報酬の正規化に使う基準時間も同じ
@@ -128,7 +133,7 @@ class RacingEnv(gym.Env):
         self._off_events = 0
         self._prev_cmd = np.zeros(2, dtype=np.float32)
         self._max_time = math.ceil(
-            track.length / (MIN_SPEED_RATIO * self.vehicle.params.max_speed * self.dt)
+            track.length / (self.time_limit_ratio * self.vehicle.params.max_speed * self.dt)
         ) * self.dt
         self._trail = [pos.copy()]
         self._poses = [self._pose()]
