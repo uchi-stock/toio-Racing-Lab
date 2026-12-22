@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.7.0...v1.8.0) (2026-12-22)
+
+
+### Features
+
+* **reward:** 前に進まない旋回（ハンドルを切ってばかり）を損失にする ([#111](https://github.com/uchi-stock/toio-Racing-Lab/issues/111)) ([bd1b189](https://github.com/uchi-stock/toio-Racing-Lab/commit/bd1b1894d6d659ccd26622abfce54834433cd6a2)), closes [#108](https://github.com/uchi-stock/toio-Racing-Lab/issues/108)
+
 # [1.7.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.6.0...v1.7.0) (2026-12-22)
 
 
