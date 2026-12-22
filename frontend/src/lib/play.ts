@@ -5,7 +5,7 @@ import type { Course, Pt } from './types'
 export const DT = 0.05 // 1ステップの秒数
 export const SPIN = 2.0 // コースアウトしたときの停止時間（秒。タイムに加算）。前半は、その場でスピン。後半は、道路中央へ移動
 export const SPIN_SHARE = 0.75 // 停止時間のうち、その場でスピンする割合（シミュレーターの SPIN_SHARE と同じ。#107）
-export const MAX_RESPAWN = 3 // 4回目のコースアウトで終了
+// コースアウトの再開の回数に、上限は無い（#134）。終わるのは、ゴールしたときだけ
 export const COUNT = 3 // スタートまでのカウント（秒）
 const GO_FLASH = 0.6 // 「GO!」を出しておく秒数
 
@@ -180,16 +180,14 @@ export function stepGame(g: Game, t: Track, v: Vehicle, input: readonly [number,
   g.progress += ds
   if (pr.d > t.width / 2) {
     g.offs++
-    if (g.respawns < MAX_RESPAWN) {
-      g.respawns++
-      g.phase = 'spin'
-      g.spin = 0
-      g.vl = g.vr = 0
-      // その場（コースアウトした地点）でスピンし、そのあと、最寄りの中心線の上へ移動する（#107）
-      g.spinFrom = { x: g.x, y: g.y, th: g.th }
-      g.spinTo = { x: pr.qx, y: pr.qy, th: Math.atan2(pr.ty, pr.tx) }
-      g.banner = `コースアウト ${g.respawns}/${MAX_RESPAWN}`
-    } else finish(g, false)
+    g.respawns++
+    g.phase = 'spin'
+    g.spin = 0
+    g.vl = g.vr = 0
+    // その場（コースアウトした地点）でスピンし、そのあと、最寄りの中心線の上へ移動する（#107）
+    g.spinFrom = { x: g.x, y: g.y, th: g.th }
+    g.spinTo = { x: pr.qx, y: pr.qy, th: Math.atan2(pr.ty, pr.tx) }
+    g.banner = `コースアウト ${g.respawns}回目`
     return
   }
   if (g.progress >= t.total) finish(g, true)

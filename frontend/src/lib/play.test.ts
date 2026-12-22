@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNT, DEFAULT_VEHICLE, DT, MAX_RESPAWN, SPIN, SPIN_SHARE, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, timeText, type Ghost } from './play'
+import { COUNT, DEFAULT_VEHICLE, DT, SPIN, SPIN_SHARE, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, timeText, type Ghost } from './play'
 import type { Course } from './types'
 
 // 横200・縦100の長方形のコース（反時計回り）。道幅20
@@ -54,7 +54,7 @@ describe('走行', () => {
     g.x = 100
     g.y = 11 // 道幅の半分（10）より外
     stepGame(g, track, V, [0, 0])
-    expect(g).toMatchObject({ phase: 'spin', respawns: 1, offs: 1, banner: `コースアウト 1/${MAX_RESPAWN}` })
+    expect(g).toMatchObject({ phase: 'spin', respawns: 1, offs: 1, banner: 'コースアウト 1回目' })
     expect(g.y).toBeCloseTo(11) // コースアウトした地点のまま（先に、中央へは戻らない）
     const before = g.elapsed
     // 前半: その場で回る。位置は変わらず、向きだけが変わる
@@ -73,15 +73,14 @@ describe('走行', () => {
     expect(g.y).toBeCloseTo(0)
     expect(g.th).toBeCloseTo(0)
     expect(g.elapsed - before).toBeCloseTo(SPIN) // 停止時間の分が、タイムに入る
-    for (let i = 2; i <= MAX_RESPAWN; i++) {
+    // 回数の上限は無い（#134）。以前の上限（3回）を超えても、終わらず、スピンして再開する
+    for (let i = 2; i <= 6; i++) {
       g.y = 11
       stepGame(g, track, V, [0, 0])
-      expect(g.respawns).toBe(i)
+      expect(g).toMatchObject({ phase: 'spin', respawns: i, banner: `コースアウト ${i}回目` })
       run(SPIN / DT, () => stepGame(g, track, V, [0, 0]))
+      expect(g.phase).toBe('run')
     }
-    g.y = 11
-    stepGame(g, track, V, [0, 0]) // 4回目
-    expect(g).toMatchObject({ phase: 'done', ok: false, banner: '終了' })
   })
 
   it('1周すると、ゴール', () => {

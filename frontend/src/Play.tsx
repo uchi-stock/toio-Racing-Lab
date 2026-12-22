@@ -279,7 +279,7 @@ export default function Play() {
             if (gameRef.current && gameRef.current.phase !== 'run') resetGame()
           }}
         />
-        <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。3回までで、4回目は終了です。</div>
+        <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
       </div>
     </Shell>
   )

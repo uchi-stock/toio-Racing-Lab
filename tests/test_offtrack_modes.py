@@ -50,6 +50,22 @@ def test_respawn_gives_up_after_the_limit():
     assert term and info["respawns"] == 2 and info["off_track_events"] == 3
 
 
+def test_respawn_has_no_limit_by_default_and_ends_only_by_finish_or_time_limit():
+    """再開の回数に、上限は無い（#134）。終わるのは、完走か、制限時間のとき。"""
+    env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn")
+    assert env.max_respawns is None
+    env.reset(seed=0)
+    respawns, truncated, terminated, info = 0, False, False, {}
+    for _ in range(5000):  # 壁に向かって走り続ける（毎回コースアウトする）
+        _, _, terminated, truncated, info = env.step([1.0, 1.0])
+        if terminated or truncated:
+            break
+    assert info["respawns"] > 3  # 以前の上限（3回）を、超えて続く
+    # 終わったのは、完走したとき（コースアウトの回数では、終わらない）。壁に向かって走り続けても、再開を重ねて完走できる。
+    # そのぶん、再開のたびに2秒がタイムに足される（コースアウトで損をする設計）。完走だけでは、うまさを測れない（コースアウトの回数・タイムを見る）
+    assert terminated and not truncated and info["is_success"]
+
+
 def test_spin_is_recorded_for_replay():
     env = RacingEnv(seeds=[3], randomize_start=False, offtrack_mode="respawn")
     env.reset(seed=0)
@@ -92,7 +108,8 @@ def test_evaluate_counts_every_off_track_event():
         return lambda obs: np.array([1.0, 1.0])
 
     r = evaluate(straight, [3], offtrack_mode="respawn")
-    assert r["off_track_count"] >= 2 and r["completion_rate"] == 0.0
+    # 再開の上限が無いため（#134）、再開を重ねて完走する。コースアウトは、再開した分も、全て数える
+    assert r["off_track_count"] >= 2 and r["completion_rate"] == 1.0
 
 
 def test_benchmark_and_replay_respawn_by_default_with_a_longer_time_limit():
@@ -154,7 +171,7 @@ def test_training_and_evaluation_default_to_respawn():
 
     assert inspect.signature(train_mod.train).parameters["offtrack_mode"].default == "respawn"
     assert inspect.signature(evaluate).parameters["offtrack_mode"].default == "respawn"
-    assert train_mod.TRAIN_MAX_RESPAWNS > 3  # 競技の計測（3回）より多く、失敗から学べる
+    assert train_mod.TRAIN_MAX_RESPAWNS is None  # 学習も、計測と同じ、上限なし（#134）
 
 
 def test_standing_still_costs_reward_through_the_time_cost():
