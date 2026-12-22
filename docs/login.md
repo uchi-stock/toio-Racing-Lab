@@ -33,6 +33,16 @@
 ## 残りの作業（#55）
 
 - [x] 認証のコード（トークンの検証・セッションの発行と検証・Lambdaの入口）
-- [ ] APIの土台（Lambda + HTTP API）のAWSへの配備（利用者の作業: GoogleのクライアントIDの発行）
+- [x] APIの土台（Lambda + HTTP API）のAWSへの配備（`infra/api.yml`。デプロイは `aws-deploy.yml`）。GoogleのクライアントIDは、GitHubのSecrets `GOOGLE_OAUTH_CLIENT_ID` を使う
 - [ ] 画面のログイン（ログイン前は、閲覧と再生だけ）
 - [ ] 利用者ごとの1日の上限
+
+## AWSでの構成（`infra/api.yml`）
+
+- Lambda（Python 3.12）+ HTTP API。呼ばれた分だけ費用がかかる（使っていない間は、ほぼ0）
+- 署名鍵（`SESSION_SECRET`）は、Secrets Managerが**ランダムに作る**。利用者もリポジトリも、値を知らない。Lambdaの環境変数には、ARNだけを置き、起動時に1回読む。Lambdaが読める秘密は、この1つだけ
+- GoogleのクライアントIDは、GitHubのSecrets（`GOOGLE_OAUTH_CLIENT_ID`）から、デプロイ時にパラメータで渡す（公開の値）。リポジトリには、書かない
+- CORSは、画面のURLとローカル開発（`localhost:5173`）だけ許す。APIには、呼び出し回数の上限を付けた（毎秒10回・瞬間20回）
+- 配布物（`build/api.zip`）は、`scripts/build_lambda.sh` が作る。`toio_racer/api` と `google-auth` だけを入れる（純Python）。版ごとのキー（コミットのid）で、土台のS3バケットに置く
+- デプロイの最後に、動作確認をする: ログインなしの `GET /me` と、不正なトークンの `POST /auth/session` が、401で断られること
+

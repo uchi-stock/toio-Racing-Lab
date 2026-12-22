@@ -8,7 +8,7 @@ import pytest
 from toio_racer.api.auth import (
     AuthError, exchange_google_token, google_verifier, issue_session, verify_session,
 )
-from toio_racer.api.handler import Config, handle
+from toio_racer.api.handler import Config, config_from_env, handle
 
 SECRET = "test-secret-not-real"
 
@@ -107,3 +107,21 @@ def test_handler_accepts_lowercase_authorization_header():
     event = _event("POST", "/auth/session")
     event["headers"] = {"authorization": "bearer good-google-token"}
     assert handle(event, CONFIG)["statusCode"] == 200
+
+
+def test_config_reads_the_session_secret_from_secrets_manager_when_arn_is_given():
+    calls = []
+
+    def fake_fetch(arn):
+        calls.append(arn)
+        return "secret-from-manager"
+
+    env = {"SESSION_SECRET_ARN": "arn:aws:secretsmanager:ap-northeast-1:000000000000:secret:x", "SESSION_SECRET": "ignored",
+           "GOOGLE_CLIENT_ID": "client-id"}
+    config = config_from_env(env, fetch_secret=fake_fetch)
+    assert config.session_secret == "secret-from-manager" and calls == [env["SESSION_SECRET_ARN"]]  # ARNがあれば、ARNを使う
+
+
+def test_config_falls_back_to_the_plain_secret_for_local_use():
+    config = config_from_env({"SESSION_SECRET": "local-secret", "GOOGLE_CLIENT_ID": "client-id"}, fetch_secret=lambda _: 1 / 0)
+    assert config.session_secret == "local-secret"
