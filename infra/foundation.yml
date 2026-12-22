@@ -189,3 +189,7 @@ Outputs:
     Value: !Ref Cluster
   TaskDefinitionFamily:
     Value: !Sub "${Prefix}-train"
+  ExecutionRoleArn:
+    Value: !GetAtt ExecutionRole.Arn
+  TaskRoleArn:
+    Value: !GetAtt TaskRole.Arn

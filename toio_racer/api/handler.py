@@ -5,10 +5,14 @@
 - ``SESSION_SECRET_TABLE``: セッショントークンの署名鍵（秘密）を入れた、DynamoDBのテーブル名。起動時に1回だけ読む（無ければ、作る）。
   鍵の値を、Lambdaの環境変数（コンソールで見える場所）には、置かない
 - ``SESSION_SECRET``: 署名鍵を直接渡す（テスト・ローカル用。テーブル名があれば、テーブルを使う）
+- 学習の依頼API（#141）: ``JOB_TABLE``（ジョブのテーブル）・``CLUSTER_NAME``・``TASK_FAMILY``・``SUBNET_IDS``・``SECURITY_GROUP_IDS``
+  （カンマ区切り）・``MODEL_BUCKET``（結果のバケット）・``DAILY_LIMIT_PER_USER``・``DAILY_LIMIT_ALL``。``JOB_TABLE`` が無ければ、学習のAPIは使えない。
+  ``TRAINING_START=on`` のときだけ、学習のコンテナを起動する（学習の実行基盤ができるまでは、オフ。#142）
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -17,19 +21,39 @@ from dataclasses import dataclass
 
 from toio_racer.api.auth import AuthError, exchange_google_token, google_verifier, verify_session
 from toio_racer.api.secret_store import get_or_create_secret
+from toio_racer.api.trainings import Limits, TrainingService
 
 
 @dataclass
 class Config:
     session_secret: str
     verify_google: Callable[[str], dict]
+    trainings: TrainingService | None = None
+
+
+def _trainings_from_env(env) -> TrainingService | None:
+    table = env.get("JOB_TABLE", "")
+    if not table:
+        return None
+    from toio_racer.api.launcher import EcsLauncher, S3LapsReader  # noqa: PLC0415
+    from toio_racer.jobs.dynamo_store import DynamoJobStore  # noqa: PLC0415
+
+    split = lambda v: [x.strip() for x in v.split(",") if x.strip()]  # noqa: E731
+    launcher = None
+    if env.get("TRAINING_START", "off") == "on":
+        launcher = EcsLauncher(env.get("CLUSTER_NAME", ""), env.get("TASK_FAMILY", ""), split(env.get("SUBNET_IDS", "")),
+                               split(env.get("SECURITY_GROUP_IDS", "")))
+    limits = Limits(per_user_daily=int(env.get("DAILY_LIMIT_PER_USER", "50")), global_daily=int(env.get("DAILY_LIMIT_ALL", "100")))
+    bucket = env.get("MODEL_BUCKET", "")
+    return TrainingService(DynamoJobStore(table), launcher, limits=limits, read_laps=S3LapsReader(bucket) if bucket else None)
 
 
 def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] = get_or_create_secret) -> Config:
     env = os.environ if env is None else env
     table = env.get("SESSION_SECRET_TABLE", "")
     secret = fetch_secret(table) if table else env.get("SESSION_SECRET", "")
-    return Config(session_secret=secret, verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")))
+    return Config(session_secret=secret, verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")),
+                  trainings=_trainings_from_env(env))
 
 
 def _response(status: int, body: dict) -> dict:
@@ -54,6 +78,46 @@ def normalize_path(path: str) -> str:
     return "/" + "/".join(part for part in re.split(r"/+", path) if part)
 
 
+def _json_body(event: dict) -> dict:
+    """リクエストの本文（JSON）。空なら ``{}``。オブジェクトでなければ ``ValueError``。"""
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded") and raw:
+        raw = base64.b64decode(raw).decode("utf-8")
+    if not raw.strip():
+        return {}
+    body = json.loads(raw)
+    if not isinstance(body, dict):
+        raise ValueError("本文は、JSONのオブジェクトにしてください")
+    return body
+
+
+def _trainings(method: str, path: str, event: dict, config: Config) -> dict | None:
+    """学習のAPI（``/trainings`` 以下）。該当しなければ ``None``。ログインが要る（無ければ ``AuthError``）。"""
+    parts = path.strip("/").split("/")
+    if parts[0] != "trainings":
+        return None
+    user_id = authenticate(event, config)["user_id"]
+    svc = config.trainings
+    if svc is None:
+        return _response(503, {"error": "学習のAPIは、まだ使えません"})
+    try:
+        if parts[1:] == [] and method == "GET":
+            return _response(*svc.list(user_id))
+        if parts[1:] == [] and method == "POST":
+            return _response(*svc.create(user_id, _json_body(event)))
+        if parts[1:] == ["options"] and method == "GET":
+            return _response(*svc.options(user_id))
+        if parts[1:] == ["estimate"] and method == "POST":
+            return _response(*svc.estimate(_json_body(event)))
+        if len(parts) == 2 and method == "GET":
+            return _response(*svc.get(user_id, parts[1]))
+        if len(parts) == 3 and parts[2] == "laps" and method == "GET":
+            return _response(*svc.laps(user_id, parts[1]))
+    except ValueError:  # JSONが不正（json.JSONDecodeError も、ValueError）
+        return _response(400, {"error": "リクエストの内容（JSON）が正しくありません"})
+    return None
+
+
 def handle(event: dict, config: Config) -> dict:
     http = (event.get("requestContext") or {}).get("http") or {}
     method = str(http.get("method") or event.get("httpMethod") or "").upper()
@@ -63,6 +127,9 @@ def handle(event: dict, config: Config) -> dict:
             return _response(200, exchange_google_token(_bearer(event), config.verify_google, config.session_secret))
         if method == "GET" and path == "/me":
             return _response(200, authenticate(event, config))
+        reply = _trainings(method, path, event, config)
+        if reply is not None:
+            return reply
         return _response(404, {"error": "見つかりません"})
     except AuthError as e:
         return _response(401, {"error": str(e)})

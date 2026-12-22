@@ -1,0 +1,13 @@
+# APIのLambdaの配布物に入れるファイル（scripts/build_lambda.sh が読む）。「/」で終わる行は、ディレクトリごと。
+# 学習の依頼の検証（toio_racer.jobs.runner）が読み込む部品だけ。学習そのもの（gymnasium・torch）や描画は、入れない。
+# 足りないと、Lambdaが起動できない。tests/test_lambda_package.py が、この一覧だけで読み込めることを確かめる。
+toio_racer/__init__.py
+toio_racer/mat.py
+toio_racer/api/
+toio_racer/jobs/
+toio_racer/environment/__init__.py
+toio_racer/environment/reward.py
+toio_racer/simulator/__init__.py
+toio_racer/simulator/generator.py
+toio_racer/simulator/svg_layouts.py
+toio_racer/simulator/track.py
