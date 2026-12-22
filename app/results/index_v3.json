@@ -81,6 +81,48 @@
     "finish_bonus": 100.0
    },
    "resume_from": null
+  },
+  {
+   "id": "20261222-ppo-discrete-200k",
+   "name": "ppo-discrete-200k",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "reaction": "none",
+   "created": "2026-12-22T01:39:10+00:00",
+   "model": "results/20261222-ppo-discrete-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 5,
+    "total_time": 4.98,
+    "lap_times": {
+     "easy-1": 2.4,
+     "easy-2": 2.58,
+     "standard-1": null,
+     "standard-2": null,
+     "hard-1": null
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 195.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
   }
  ]
 }

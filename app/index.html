@@ -71,13 +71,16 @@
 (() => {
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const $ = (id) => document.getElementById(id);
-  // 選択の状態は、アドレスに持つ（?v=v2&course=easy-1&model=<結果ID>）。タイム表から開く、開き直すときに、同じ状態へ戻れる
+  // 選択の状態は、アドレスに持つ（?v=v3&course=easy-1&model=<結果ID>）。タイム表から開く、開き直すときに、同じ状態へ戻れる
   const q = new URLSearchParams(location.search);
-  let version = q.get("v") === "v1" ? "v1" : "v2";
+  let version = ["v1", "v2", "v3"].includes(q.get("v")) ? q.get("v") : "v3";
   let bench, runs = [], laps = {}, runId, courseId, lap, edges, view;
+  const MM = 1.38;       // 1ユニットあたりのmm（公式プレイマットの座標から導いた値）
+  let body = 18;         // 本体の一辺（ユニット）。v3は、toio本体の実寸（31.8mm）をデータから読む
   let frame = 0, playing = false, rate = 1, last = 0, dt = 0.05;
   const VERINFO = {
-    v2: "",
+    v3: "",
+    v2: "旧コース（v2）を表示中です。公式プレイマット用の大きさで、toio本体は仮置きの大きさです。印刷用PDFはありません。",
     v1: "旧コース（v1）を表示中です。公式プレイマットには載らない大きさで、印刷用PDFはありません。",
   };
   const run = () => runs.find(r => r.id === runId);
@@ -119,7 +122,7 @@
     for (let i = 0; i <= fi; i++) { const [x, y] = px(f[i][0], f[i][1]); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
     ctx.stroke();
     // マシン: toioのように、白い四角。進行方向に小さな三角の印
-    const [cx, cy] = px(f[fi][0], f[fi][1]), a = Math.max(10, s * 18);
+    const [cx, cy] = px(f[fi][0], f[fi][1]), a = Math.max(10, s * body);
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-f[fi][2]);
     ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.roundRect(-a / 2, -a / 2, a, a, a * 0.12); ctx.fill();
     ctx.fillStyle = "#2a2f3a"; ctx.beginPath();
@@ -128,7 +131,7 @@
     const total = (f.length - 1) * dt;
     $("time").textContent = `${(fi * dt).toFixed(1)} / ${total.toFixed(1)} 秒`;
     const v = fi ? Math.hypot(f[fi][0] - f[fi - 1][0], f[fi][1] - f[fi - 1][1]) / dt : 0;
-    $("speed").textContent = `速度 ${v.toFixed(0)}`;
+    $("speed").textContent = version === "v3" ? `速度 ${(v * MM).toFixed(0)} mm/秒（最高 350）` : `速度 ${v.toFixed(0)}`;
     $("seek").value = fi;
   }
 
@@ -164,12 +167,13 @@
 
   function renderInfo() {
     const r = run(), c = course(), rows = [];
-    rows.push(`コース: ${c.label}（幅 ${c.width}、全長 ${c.length}、難しさの指標 ${c.min_radius_ratio}）`);
+    const mm = (u) => version === "v3" ? `（約${Math.round(u * MM)}mm）` : "";
+    rows.push(`コース: ${c.label}（幅 ${c.width}${mm(c.width)}、全長 ${c.length}${mm(c.length)}、難しさの指標 ${c.min_radius_ratio}）`);
     const RX = { none: "制限なし", fast: "速い（判断0.1秒・遅れ0.1秒）", human: "人間並み（判断0.25秒・遅れ0.3秒）" };
-    if (version === "v2") {
-      rows.push(`印刷サービスへの入稿用（A3横・公式プレイマットの座標どおり）: <a href="print/${c.id}-a3-mat.pdf">A3マット用PDF</a>`);
-      rows.push(`自宅のプリンター（実寸・A4を貼り合わせ）: <a href="print/${c.id}-a4-paper.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>（各ページに、マット上の置き場所を書いてあります）`);
-      rows.push(`印刷（A4 1枚・縮小）: <a href="print/${c.id}-a4-1page.pdf">1枚で印刷</a>（形の確認用。縮小すると道幅がtoioより狭くなることがあり、その場合はPDFに警告が出ます）`);
+    if (version === "v3") {
+      rows.push(`自宅のプリンター（A4横1枚・実寸。100%で印刷）: <a href="print/${c.id}-a4.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>`);
+      rows.push(`印刷サービスへの入稿用（A3横1枚・公式プレイマットの座標どおり）: <a href="print/${c.id}-a3-mat.pdf">A3マット用PDF</a>`);
+      rows.push("どちらも、位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。");
     }
     rows.push(`反応の速さ: ${RX[r.reaction || "none"]}`);
     rows.push(`操作: ${r.action_mode === "discrete" ? "選択式（実機相当の11種類）" : "連続値"}`);
@@ -197,7 +201,7 @@
   const short = (c) => c.label.replace("易しい", "易").replace("標準", "標").replace("難しい", "難");
   Promise.all([fetch(`results/index_${version}.json`).then(r => r.json()), fetch(`results/benchmark_${version}.json`).then(r => r.json())])
     .then(([idx, b]) => {
-      bench = b.courses; runs = idx.runs;
+      bench = b.courses; runs = idx.runs; if (b.vehicle) body = b.vehicle.body;
       $("verinfo").textContent = VERINFO[version];
       $("courses").innerHTML = bench.map(c => `<button data-id="${c.id}">${short(c)}</button>`).join("");
       document.querySelectorAll("#courses button").forEach(btn => btn.onclick = () => select(runId, btn.dataset.id));
