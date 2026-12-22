@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -48,10 +49,15 @@ def authenticate(event: dict, config: Config) -> dict:
     return {"user_id": claims["sub"]}
 
 
+def normalize_path(path: str) -> str:
+    """二重のスラッシュと、末尾のスラッシュを、取り除く（関数URLは、末尾が ``/`` で終わるため、``//me`` のように繋がることがある）。"""
+    return "/" + "/".join(part for part in re.split(r"/+", path) if part)
+
+
 def handle(event: dict, config: Config) -> dict:
     http = (event.get("requestContext") or {}).get("http") or {}
     method = str(http.get("method") or event.get("httpMethod") or "").upper()
-    path = str(event.get("rawPath") or http.get("path") or "")
+    path = normalize_path(str(event.get("rawPath") or http.get("path") or ""))
     try:
         if method == "POST" and path == "/auth/session":
             return _response(200, exchange_google_token(_bearer(event), config.verify_google, config.session_secret))

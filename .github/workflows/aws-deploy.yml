@@ -104,6 +104,7 @@ jobs:
         run: |
           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          URL="${URL%/}"  # 関数URLは、末尾が「/」で終わる。そのまま「/me」を足すと、「//me」になる
           echo "GET /me（ログインなし）: $(curl -s -o /dev/null -w '%{http_code}' "$URL/me")（401が正しい）"
           echo "POST /auth/session（不正なトークン）: $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")（401が正しい）"
           echo "GET /unknown: $(curl -s -o /dev/null -w '%{http_code}' "$URL/unknown")（404が正しい）"
