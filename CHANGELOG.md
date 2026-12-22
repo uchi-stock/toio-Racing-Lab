@@ -1,3 +1,10 @@
+# [1.19.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.18.0...v1.19.0) (2026-12-22)
+
+
+### Features
+
+* **api:** 学習の依頼API（依頼・一覧・状態・走行データ・概算）を加える ([#158](https://github.com/uchi-stock/toio-Racing-Lab/issues/158)) ([7e5b788](https://github.com/uchi-stock/toio-Racing-Lab/commit/7e5b78806ca6c06874f362d91187b336eb32c30a)), closes [#141](https://github.com/uchi-stock/toio-Racing-Lab/issues/141) [#144](https://github.com/uchi-stock/toio-Racing-Lab/issues/144)
+
 # [1.18.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.17.2...v1.18.0) (2026-12-22)
 
 
