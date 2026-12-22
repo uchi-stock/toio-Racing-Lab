@@ -22,6 +22,7 @@ from ..simulator.generator import TRAIN_SEEDS, generate_track
 from ..simulator.track import Track
 from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
+from .human_like import get as get_reaction
 from .observation import OBS_DIM, build_observation
 from .reward import RewardConfig, step_reward
 
@@ -43,6 +44,7 @@ class RacingEnv(gym.Env):
         render_mode: str | None = None,
         action_mode: str = "continuous",
         action_set: ActionSet | None = None,
+        reaction: str = "none",
     ):
         super().__init__()
         if tracks is not None and seeds is not None:
@@ -62,11 +64,14 @@ class RacingEnv(gym.Env):
         if self.discrete and not flags.is_enabled("discrete_actions"):
             raise RuntimeError("選択式の操作（discrete_actions）は無効です")
         self.action_set = action_set or ActionSet()
+        self.reaction = get_reaction(reaction)
         p = self.vehicle.params
         self.discrete_actions = self.action_set.build(p.wheel_base, p.max_speed) if self.discrete else []
         # 1ステップの刻み（再生用の記録の刻みでもある）。報酬の正規化に使う基準時間も同じ
         self.sub_dt = self.action_set.sub_dt if self.discrete else dt
-        self._ref_time = self.action_set.step_time if self.discrete else dt
+        # 連続値の操作は、判断の間隔のあいだ同じ操作を続ける（制限なしは1ステップごとに判断する）
+        self.repeat = 1 if self.discrete or reaction == "none" else max(1, round(self.reaction.decision_interval / dt))
+        self._ref_time = self.action_set.step_time if self.discrete else dt * self.repeat
         self.observation_space = spaces.Box(-1.0, 1.0, (OBS_DIM,), dtype=np.float32)
         self.action_space = (
             spaces.Discrete(len(self.discrete_actions))
@@ -117,7 +122,24 @@ class RacingEnv(gym.Env):
         self._last_reward = 0.0
         self._lateral, self._track_heading = lateral, th
         obs = build_observation(track, self.vehicle, s, lateral, th)
+        # 反応の遅れがあるときは、過去の観測を覚えておく（遅れの分だけ前の観測を渡すため）
+        self._obs_hist = [(0.0, obs)] if self.reaction.delay > 0 else []
         return obs, {"track_id": track.track_id}
+
+    def _delayed_obs(self, current: np.ndarray) -> np.ndarray:
+        """反応の遅れの分だけ前の観測を返す（遅れが無ければ現在の観測）。"""
+        if not self._obs_hist:
+            return current
+        target = self._elapsed - self.reaction.delay
+        chosen = self._obs_hist[0][1]
+        for t, o in self._obs_hist:
+            if t > target:
+                break
+            chosen = o
+        # 遅れより古い記録は捨てる（直近の1件は残す）
+        while len(self._obs_hist) > 2 and self._obs_hist[1][0] <= target:
+            self._obs_hist.pop(0)
+        return chosen
 
     def step(self, action):
         track = self.track
@@ -127,7 +149,7 @@ class RacingEnv(gym.Env):
             n = act.steps
         else:
             cmd = np.clip(np.asarray(action, dtype=np.float32), -1.0, 1.0)
-            n = 1
+            n = self.repeat
         half = track.half_width
         ds_total, spent = 0.0, 0.0
         off_track = finished = False
@@ -142,6 +164,10 @@ class RacingEnv(gym.Env):
             self._elapsed += self.sub_dt
             self._trail.append(self.vehicle.pos.copy())
             self._poses.append(self._pose())
+            if self.reaction.delay > 0:
+                self._obs_hist.append(
+                    (self._elapsed, build_observation(track, self.vehicle, s, lateral, th))
+                )
             off_track = abs(lateral) > half
             finished = (
                 self._progress >= track.length if track.closed else s >= track.length - track.spacing
@@ -153,14 +179,15 @@ class RacingEnv(gym.Env):
         truncated = (not off_track) and (not finished) and self._elapsed >= self._max_time - 1e-9
 
         vmax = self.vehicle.params.max_speed
-        obs = build_observation(track, self.vehicle, s, lateral, th)
+        obs_now = build_observation(track, self.vehicle, s, lateral, th)  # 報酬の計算には、遅れの無い観測を使う
+        obs = self._delayed_obs(obs_now)
         du = float(np.linalg.norm(cmd - self._prev_cmd) / 2.0)
         reward = step_reward(
             self.reward_config,
             progress=ds_total / (vmax * self._ref_time),
             speed=self.vehicle.speed / vmax,
             lateral=lateral / half,
-            heading=float(obs[1]),
+            heading=float(obs_now[1]),
             action_delta=du,
             off_track=off_track,
             finished=finished,

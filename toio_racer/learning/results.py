@@ -33,12 +33,13 @@ def save_run(
     results_dir: Path = RESULTS_DIR,
     created: str | None = None,
     action_mode: str = "continuous",
+    reaction: str = "none",
 ) -> dict:
     """固定コースで計測し、結果を保存して一覧に登録する。同じ ``run_id`` は上書きする。"""
     results_dir = Path(results_dir)
     run_dir = results_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    result = benchmark.run_benchmark(policy_factory, action_mode=action_mode)
+    result = benchmark.run_benchmark(policy_factory, action_mode=action_mode, reaction=reaction)
     laps = {
         cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "frames": lap["frames"]}
         for cid, lap in result["laps"].items()
@@ -56,6 +57,7 @@ def save_run(
         "name": name,
         "kind": kind,
         "action_mode": action_mode,
+        "reaction": reaction,
         "created": created or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "model": model_rel,
         "summary": result["summary"],
@@ -85,6 +87,7 @@ def main(argv=None):
     p.add_argument("--name", help="表示名")
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
     p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
+    p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     args = p.parse_args(argv)
     if args.baseline:
         if args.action_mode == "discrete":
@@ -103,7 +106,7 @@ def main(argv=None):
         model = PPO.load(args.model, device="cpu")
         entry = save_run(
             args.id or f"{_today()}-{name}", name, "ppo", model_factory(model), model_path=args.model, meta=meta,
-            action_mode=args.action_mode,
+            action_mode=args.action_mode, reaction=args.reaction,
         )
     else:
         p.error("--baseline か --model を指定してください")
