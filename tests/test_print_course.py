@@ -7,7 +7,7 @@ import pytest
 
 pytest.importorskip("reportlab")
 
-from toio_racer import benchmark, print_course as pc
+from toio_racer import benchmark, mat, print_course as pc
 from toio_racer.simulator.generator import generate_track
 
 
@@ -63,12 +63,43 @@ def test_invalid_style_rejected(tmp_path):
         pc.render_pdf(generate_track(20024), tmp_path / "x.pdf", title="t", style="oops")
 
 
-def test_build_all_makes_three_pdfs_per_fixed_course(tmp_path):
+def test_build_all_makes_four_pdfs_per_fixed_course(tmp_path):
     rows = pc.build_all(tmp_path)
-    assert len(rows) == 3 * len(benchmark.COURSES)
+    assert len(rows) == 4 * len(benchmark.COURSES)  # 紙・フィルム・A4 1枚・A3マット
     assert all((tmp_path / r["file"]).stat().st_size > 1000 for r in rows)
     one = [r for r in rows if r["style"] == "1page"]
     assert len(one) == len(benchmark.COURSES) and all(r["pages"] == 1 for r in one)
+    a3 = [r for r in rows if r["style"] == "a3-mat"]
+    assert len(a3) == len(benchmark.COURSES) and all(r["pages"] == 1 for r in a3)
+
+
+# ---- 公式プレイマット（A3横）の座標（#41）----
+def test_mat_pdf_is_a3_landscape_single_page(tmp_path):
+    track = benchmark.load()[0]["track"]
+    out = tmp_path / "m.pdf"
+    info = pc.render_mat_pdf(track, out, title="t")
+    data = out.read_bytes().decode("latin-1")
+    assert len(re.findall(r"/Type /Page\b(?!s)", data)) == 1
+    (w, h), = re.findall(r"/MediaBox \[ ?0 0 ([\d.]+) ([\d.]+) ?\]", data)
+    assert (float(w), float(h)) == pytest.approx([420 / 25.4 * 72, 297 / 25.4 * 72], abs=0.1)  # A3横
+    assert info["road_mm"] == pytest.approx(track.width * mat.MM_PER_UNIT)
+
+
+def test_mat_pdf_rejects_course_outside_the_mat(tmp_path):
+    big = benchmark.load(benchmark.path_for("v1"))[0]["track"]  # v1のコースは、マットに載らない
+    with pytest.raises(ValueError):
+        pc.render_mat_pdf(big, tmp_path / "x.pdf", title="t")
+
+
+def test_real_size_pages_tell_where_to_put_the_course_on_the_mat(tmp_path):
+    track = benchmark.load()[0]["track"]
+    plan = pc.render_pdf(track, tmp_path / "c.pdf", title="t")
+    assert plan.mat_left_mm is not None and plan.mat_top_mm is not None
+    # コースの枠は、マットの内側（A3の幅・高さの範囲）にある
+    assert 0 <= plan.mat_left_mm and plan.mat_left_mm + plan.course_w <= mat.MAT_PAGE_MM[0] + 1
+    assert 0 <= plan.mat_top_mm and plan.mat_top_mm + plan.course_h <= mat.MAT_PAGE_MM[1] + 1.5
+    one = pc.render_pdf(track, tmp_path / "o.pdf", title="t", fit_one_page=True)
+    assert one.mat_left_mm is None  # 縮小したときは、実寸ではないので、置き場所は書かない
 
 
 # ---- A4 1枚に収める（#36）----

@@ -1,0 +1,207 @@
+{
+ "benchmark_version": "v2",
+ "runs": [
+  {
+   "id": "pure-pursuit",
+   "name": "Pure Pursuit（基準）",
+   "kind": "pure_pursuit",
+   "created": "2026-12-21T23:25:45+00:00",
+   "model": null,
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 58.7,
+    "lap_times": {
+     "easy-1": 10.65,
+     "easy-2": 10.25,
+     "standard-1": 12.15,
+     "standard-2": 12.85,
+     "hard-1": 12.8
+    }
+   }
+  },
+  {
+   "id": "20261221-ppo-200k",
+   "name": "ppo-200k",
+   "kind": "ppo",
+   "created": "2026-12-21T23:25:51+00:00",
+   "model": "results/20261221-ppo-200k/model.zip",
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 29.45,
+    "lap_times": {
+     "easy-1": 5.5,
+     "easy-2": 5.2,
+     "standard-1": 6.4,
+     "standard-2": 6.15,
+     "hard-1": 6.2
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 76.2,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
+  },
+  {
+   "id": "20261221-ppo-speed",
+   "name": "ppo-speed",
+   "kind": "ppo",
+   "created": "2026-12-21T23:27:24+00:00",
+   "model": "results/20261221-ppo-speed/model.zip",
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 31.7,
+    "lap_times": {
+     "easy-1": 6.05,
+     "easy-2": 5.7,
+     "standard-1": 6.9,
+     "standard-2": 6.5,
+     "hard-1": 6.55
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 84.4,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.5,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
+  },
+  {
+   "id": "pure-pursuit-discrete",
+   "name": "Pure Pursuit（選択式）",
+   "kind": "pure_pursuit",
+   "action_mode": "discrete",
+   "created": "2026-12-21T23:45:17+00:00",
+   "model": null,
+   "summary": {
+    "completed": 5,
+    "courses": 5,
+    "total_time": 55.17,
+    "lap_times": {
+     "easy-1": 9.85,
+     "easy-2": 9.3,
+     "standard-1": 11.6,
+     "standard-2": 12.2,
+     "hard-1": 12.22
+    }
+   }
+  },
+  {
+   "id": "20261221-ppo-discrete-200k",
+   "name": "ppo-discrete-200k",
+   "kind": "ppo",
+   "action_mode": "discrete",
+   "created": "2026-12-21T23:45:20+00:00",
+   "model": "results/20261221-ppo-discrete-200k/model.zip",
+   "summary": {
+    "completed": 4,
+    "courses": 5,
+    "total_time": 41.28,
+    "lap_times": {
+     "easy-1": 10.03,
+     "easy-2": 8.62,
+     "standard-1": 11.43,
+     "standard-2": null,
+     "hard-1": 11.2
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 335.9,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": null
+  },
+  {
+   "id": "20261222-ppo-human-400k",
+   "name": "ppo-human-400k",
+   "kind": "ppo",
+   "action_mode": "continuous",
+   "reaction": "human",
+   "created": "2026-12-22T00:02:50+00:00",
+   "model": "results/20261222-ppo-human-400k/model.zip",
+   "summary": {
+    "completed": 1,
+    "courses": 5,
+    "total_time": 19.15,
+    "lap_times": {
+     "easy-1": 19.15,
+     "easy-2": null,
+     "standard-1": null,
+     "standard-2": null,
+     "hard-1": null
+    }
+   },
+   "timesteps": 400000,
+   "train_seconds": 195.0,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0
+   },
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models/ppo-human-200k/model.zip"
+  }
+ ]
+}

@@ -1,7 +1,10 @@
 """学習結果の永続化。
 
 モデル・設定・固定コース別のタイム・走行軌跡を ``app/results/<run_id>/`` に保存し、
-``app/results/index.json`` に一覧として登録する。スマホアプリがこの一覧から振り返る。
+``app/results/index_<版>.json`` に一覧として登録する。スマホアプリがこの一覧から振り返る。
+固定コースは版管理（``benchmark.py``）。走行軌跡は ``laps_<版>.json``。モデル（``model.zip``）は版に依らず共通。
+
+``python -m toio_racer.learning.results --rebuild v2``  # 登録済みの全モデルを、再学習せず、v2のコースで計り直す
 
 ``python -m toio_racer.learning.results --baseline``  # Pure Pursuitを基準として登録
 ``python -m toio_racer.learning.results --model models/x/model.zip --name my_racer``
@@ -34,19 +37,13 @@ def save_run(
     created: str | None = None,
     action_mode: str = "continuous",
     reaction: str = "none",
+    version: str = benchmark.VERSION,
 ) -> dict:
     """固定コースで計測し、結果を保存して一覧に登録する。同じ ``run_id`` は上書きする。"""
     results_dir = Path(results_dir)
     run_dir = results_dir / run_id
     run_dir.mkdir(parents=True, exist_ok=True)
-    result = benchmark.run_benchmark(policy_factory, action_mode=action_mode, reaction=reaction)
-    laps = {
-        cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "frames": lap["frames"]}
-        for cid, lap in result["laps"].items()
-    }
-    (run_dir / "laps.json").write_text(
-        json.dumps({"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}, separators=(",", ":")), encoding="utf-8"
-    )
+    result = _measure(policy_factory, run_dir, version, action_mode, reaction)
     model_rel = None
     if model_path:
         shutil.copyfile(model_path, run_dir / "model.zip")
@@ -63,17 +60,53 @@ def save_run(
         "summary": result["summary"],
         **(meta or {}),
     }
-    index_path = results_dir / "index.json"
+    _register(results_dir, version, entry)
+    return entry
+
+
+def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reaction: str) -> dict:
+    """固定コース（指定の版）で計測し、走行軌跡を ``laps_<版>.json`` に書く。"""
+    courses = benchmark.load(benchmark.path_for(version))
+    result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
+    laps = {
+        cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "frames": lap["frames"]}
+        for cid, lap in result["laps"].items()
+    }
+    (run_dir / f"laps_{version}.json").write_text(
+        json.dumps({"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}, separators=(",", ":")), encoding="utf-8"
+    )
+    return result
+
+
+def _register(results_dir: Path, version: str, entry: dict) -> None:
+    index_path = Path(results_dir) / f"index_{version}.json"
     index = (
         json.loads(index_path.read_text(encoding="utf-8"))
         if index_path.exists()
-        else {"benchmark_version": benchmark.VERSION, "runs": []}
+        else {"benchmark_version": version, "runs": []}
     )
-    index["runs"] = sorted(
-        [r for r in index["runs"] if r["id"] != run_id] + [entry], key=lambda r: r["created"]
-    )
+    index["runs"] = sorted([r for r in index["runs"] if r["id"] != entry["id"]] + [entry], key=lambda r: r["created"])
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
-    return entry
+
+
+def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -> list[dict]:
+    """登録済みの全ての結果を、再学習せずに、``version`` のコースで計り直して登録する。"""
+    results_dir = Path(results_dir)
+    src = json.loads((results_dir / f"index_{source}.json").read_text(encoding="utf-8"))
+    out = []
+    for old in src["runs"]:
+        run_dir = results_dir / old["id"]
+        if old["kind"] == "pure_pursuit":
+            factory = pure_pursuit_factory
+        else:
+            from stable_baselines3 import PPO
+
+            factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
+        result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
+        entry = {**old, "summary": result["summary"]}
+        _register(results_dir, version, entry)
+        out.append(entry)
+    return out
 
 
 def _today() -> str:
@@ -88,7 +121,13 @@ def main(argv=None):
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
     p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
+    p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
+    p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")
     args = p.parse_args(argv)
+    if args.rebuild:
+        for e in rebuild(args.rebuild, args.source):
+            print(e["id"], json.dumps(e["summary"], ensure_ascii=False))
+        return
     if args.baseline:
         if args.action_mode == "discrete":
             entry = save_run("pure-pursuit-discrete", "Pure Pursuit（選択式）", "pure_pursuit",

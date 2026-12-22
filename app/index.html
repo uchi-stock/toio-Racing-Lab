@@ -63,6 +63,11 @@
 </div>
 <div class="row"><a class="btn" href="play.html" style="background:#3c7bff;color:#fff;font-weight:700">🎮 自分で走って、AIと勝負する</a></div>
 <h2>履歴（固定コースのタイム・秒）</h2>
+<div class="row" id="ver">
+  <button data-ver="v2" class="on">マット用コース（v2）</button>
+  <button data-ver="v1">旧コース（v1）</button>
+</div>
+<div class="info" id="verinfo"></div>
 <div class="info">易=易しい 標=標準 難=難しい。数字をタップすると再生します。</div>
 <div class="tablewrap"><table id="table"></table></div>
 <div class="info" id="info"></div>
@@ -71,7 +76,11 @@
 (() => {
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const $ = (id) => document.getElementById(id);
-  let index, bench, runs = [], laps = {}, runId, courseId, lap, track, edges, view;
+  let index, bench, runs = [], laps = {}, runId, courseId, lap, track, edges, view, version = "v2";
+  const VERINFO = {
+    v2: "公式プレイマット（A3横）に収まるコースです。印刷してそのまま実機で走らせられます。",
+    v1: "最初に作った固定コースです。公式プレイマットには載らない大きさのため、印刷用PDFはありません。比較のために残しています。",
+  };
   let frame = 0, playing = false, rate = 1, last = 0, dt = 0.05;
 
   const fmt = (t) => t == null ? "未完走" : t.toFixed(2);
@@ -144,10 +153,11 @@
 
   async function select(rid, cid) {
     runId = rid; courseId = cid;
-    if (!laps[rid]) {
-      laps[rid] = await fetch(`results/${rid}/laps.json`).then(r => r.json());
+    const key = `${rid}:${version}`;
+    if (!laps[key]) {
+      laps[key] = await fetch(`results/${rid}/laps_${version}.json`).then(r => r.json());
     }
-    dt = laps[rid].dt; lap = laps[rid].laps[cid];
+    dt = laps[key].dt; lap = laps[key].laps[cid];
     const c = course(); track = c; edges = makeEdges(c); view = makeView(c); frame = 0;
     $("seek").max = lap.frames.length - 1;
     $("sub").textContent = `${run().name} ／ ${c.label}: ` + (lap.completed ? `${lap.lap_time.toFixed(2)} 秒` : "未完走（コースアウト等）");
@@ -177,8 +187,11 @@
     const r = run(), c = course(), rows = [];
     rows.push(`コース: ${c.label}（幅 ${c.width}、全長 ${c.length}、難しさの指標 ${c.min_radius_ratio}）`);
     const RX = { none: "制限なし", fast: "速い（判断0.1秒・遅れ0.1秒）", human: "人間並み（判断0.25秒・遅れ0.3秒）" };
-    rows.push(`印刷（実寸・A4を貼り合わせ）: <a href="print/${c.id}-a4-paper.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>`);
-    rows.push(`印刷（A4 1枚・縮小）: <a href="print/${c.id}-a4-1page.pdf">1枚で印刷</a>（形の確認用。縮小すると道幅がtoioより狭くなることがあり、その場合はPDFに警告が出ます）`);
+    if (version === "v2") {
+      rows.push(`印刷サービスへの入稿用（A3横・公式プレイマットの座標どおり）: <a href="print/${c.id}-a3-mat.pdf">A3マット用PDF</a>`);
+      rows.push(`自宅のプリンター（実寸・A4を貼り合わせ）: <a href="print/${c.id}-a4-paper.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>（各ページに、マット上の置き場所を書いてあります）`);
+      rows.push(`印刷（A4 1枚・縮小）: <a href="print/${c.id}-a4-1page.pdf">1枚で印刷</a>（形の確認用。縮小すると道幅がtoioより狭くなることがあり、その場合はPDFに警告が出ます）`);
+    }
     rows.push(`反応の速さ: ${RX[r.reaction || "none"]}`);
     rows.push(`操作: ${r.action_mode === "discrete" ? "選択式（実機相当の11種類）" : "連続値"}`);
     rows.push(`登録日時: ${r.created.replace("T", " ").replace(/\+.*/, "")} (UTC)`);
@@ -201,16 +214,24 @@
   $("seek").oninput = (e) => { setPlaying(false); frame = +e.target.value; draw(); };
   addEventListener("resize", fit);
 
-  Promise.all([fetch("results/index.json").then(r => r.json()), fetch("results/benchmark_v1.json").then(r => r.json())])
-    .then(([idx, b]) => {
-      index = idx; bench = b.courses; runs = idx.runs;
-      const ppo = runs.filter(r => r.kind === "ppo" && r.summary.total_time != null);
-      const top = ppo.sort((x, y) => x.summary.total_time - y.summary.total_time)[0] || runs[0];
-      fit();
-      requestAnimationFrame(tick);
-      select(top.id, bench[0].id);
-    })
-    .catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; console.error(e); });
+  // 固定コースの版を切り替える。タイムは、同じ版のコースの中だけで比べる
+  async function load(v) {
+    const [idx, b] = await Promise.all([
+      fetch(`results/index_${v}.json`).then(r => r.json()), fetch(`results/benchmark_${v}.json`).then(r => r.json())]);
+    version = v; index = idx; bench = b.courses; runs = idx.runs;
+    document.querySelectorAll("[data-ver]").forEach(x => x.classList.toggle("on", x.dataset.ver === v));
+    $("verinfo").textContent = VERINFO[v];
+    // 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）
+    const ppo = runs.filter(r => r.kind === "ppo" && r.summary.total_time != null);
+    const top = ppo.sort((x, y) => (y.summary.completed - x.summary.completed) || (x.summary.total_time - y.summary.total_time))[0] || runs[0];
+    await select(top.id, bench[0].id);
+  }
+  document.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => load(b.dataset.ver)
+    .catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; console.error(e); }));
+
+  fit();
+  requestAnimationFrame(tick);
+  load("v2").catch((e) => { $("msg").textContent = "データを読み込めませんでした。"; $("sub").textContent = ""; console.error(e); });
 })();
 </script>
 <script>
