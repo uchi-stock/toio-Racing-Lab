@@ -1,0 +1,50 @@
+# 画面（フロントエンド）の構成（#51）
+
+画面は、標準構成の React 19 + Vite + TypeScript + Bootstrap 5.3 に、**1画面ずつ**移している。
+標準の考え方は、`dev-standards/docs/client-only-vite-spa-pattern.md` を参照する。
+
+## 移行の状況
+
+| 画面 | 場所 | 状態 |
+| --- | --- | --- |
+| プレビュー（`/`） | `frontend/src/Preview.tsx` | 移した |
+| タイム表（`results.html`） | `app/results.html` | 手書きのまま（次に移す） |
+| 手動運転（`play.html`） | `app/play.html` | 手書きのまま（最後に移す） |
+
+移していない画面は、そのまま動く。画面のあいだの移動は、通常のリンクで、アドレスの形（`?v=&course=&model=`）も、そのまま使える。
+
+## ディレクトリ
+
+```text
+frontend/
+├── index.html            ルートの画面（React）の入口
+├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン・移していない画面）
+└── src/
+    ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）
+    ├── lib/course.ts     コースの描画（縁・路面・縁石・スタート線・マシン・軌跡）と、座標の変換
+    ├── lib/query.ts      アドレスの形・版（v1〜v5）の扱い
+    └── lib/types.ts      Pythonが書き出す結果データの型
+```
+
+- `app/` は、Pythonが結果（`results/`）と印刷PDF（`print/`）を書き出す場所でもある。ビルドは、`app/` を公開ディレクトリとして `frontend/dist/` へ、そのままコピーする
+- `vite.config.ts` は、dev-standards の共通設定（`createViteConfig.js`）と同じ内容を、直接書いている。共通CIのテストと配信workflowは、submodule を取得しないため、そこを読むと設定を読み込めない。共通設定が変わったら、見直す
+- ルートの画面は React なので、`app/index.html` は置かない（同名の出力と衝突するため。`tests/test_hosting.py` が守る）
+
+## 開発・確認
+
+```bash
+cd frontend
+npm ci
+npm test          # vitest（描画の計算・アドレス・画面の動き）
+npm run build     # frontend/dist/ に出力
+```
+
+- 配信は、`frontend/` をビルドして `frontend/dist/` を S3 へ送る（[`hosting.md`](hosting.md)）
+- 公開URLでの動作確認（12項目）は、`scripts/e2e-hosting.js`。移行の前後で、同じ確認が通る
+- 共通CIは、`packages` の `frontend` で、vitest を実行する
+
+## 標準構成のうち、まだ入れていないもの
+
+- 共通のナビゲーション・フォント・バージョン表示（`shared/ui`）。画面を移し終えてから、まとめて入れる
+- PWAの更新の反映・ローディング・アイコン（#52）。今は、手書きのService Workerのまま
+- lint の厳格化・カバレッジの閾値。次の段階（モダナイズ）で考える

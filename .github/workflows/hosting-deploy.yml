@@ -1,12 +1,14 @@
 name: Hosting deploy
 
-# 画面（app/）を、S3 + CloudFront へ配信する（#50）。GitHub Pages の配信（pages.yml）は、移行が済むまで残す。
+# 画面を、S3 + CloudFront へ配信する（#50）。frontend/ をビルドし、その出力（frontend/dist）を送る（#51）。
+# frontend/dist には、app/（結果のデータ・印刷PDF・アイコン・まだ移していない画面）も、そのまま含まれる。GitHub Pages の配信（pages.yml）は、移行が済むまで残す。
 # このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクする。
 on:
   push:
     branches: [main]
     paths:
       - "app/**"
+      - "frontend/**"
       - "infra/hosting.yml"
       - ".github/workflows/hosting-deploy.yml"
   workflow_dispatch:
@@ -31,6 +33,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 画面をビルドする
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
       - name: アカウントIDをマスクする
         run: |
           ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -56,8 +69,8 @@ jobs:
         env:
           BUCKET: ${{ steps.out.outputs.bucket }}
         run: |
-          aws s3 sync app "s3://$BUCKET" --delete --only-show-errors
-          aws s3 cp app/manifest.webmanifest "s3://$BUCKET/manifest.webmanifest" \
+          aws s3 sync frontend/dist "s3://$BUCKET" --delete --only-show-errors
+          aws s3 cp frontend/dist/manifest.webmanifest "s3://$BUCKET/manifest.webmanifest" \
             --content-type application/manifest+json --only-show-errors
       - name: キャッシュを無効化する
         env:

@@ -1,0 +1,44 @@
+// Pythonが書き出す結果のデータ（app/results/）の形。
+export type Pt = [number, number]
+
+export interface Course {
+  id: string
+  label: string
+  width: number
+  length: number
+  min_radius_ratio: number
+  centerline: Pt[]
+  note?: string
+}
+
+export interface Run {
+  id: string
+  name: string
+  kind: string
+  created: string
+  summary: { completed: number; total_time: number | null }
+  action_mode?: string
+  reaction?: string
+  timesteps?: number
+  train_seconds?: number
+  seed?: number
+  reward_config?: Record<string, number>
+  model?: string
+  note?: string
+}
+
+export interface Benchmark {
+  courses: Course[]
+  vehicle?: { body: number }
+}
+
+export interface Lap {
+  completed: boolean
+  lap_time: number | null
+  frames: [number, number, number][]
+}
+
+export interface Laps {
+  dt: number
+  laps: Record<string, Lap>
+}
