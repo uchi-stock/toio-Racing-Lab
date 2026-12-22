@@ -1,3 +1,10 @@
+# [1.14.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.13.0...v1.14.0) (2026-12-22)
+
+
+### Features
+
+* **env:** コースアウトの再開の回数の上限をなくし、前進の評価を2倍にした学習結果を残す ([#135](https://github.com/uchi-stock/toio-Racing-Lab/issues/135)) ([12e8e11](https://github.com/uchi-stock/toio-Racing-Lab/commit/12e8e11a7eef3eaa995d3c6670a6b361956caa0d)), closes [#134](https://github.com/uchi-stock/toio-Racing-Lab/issues/134) [#133](https://github.com/uchi-stock/toio-Racing-Lab/issues/133) [#57](https://github.com/uchi-stock/toio-Racing-Lab/issues/57)
+
 # [1.13.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.12.0...v1.13.0) (2026-12-22)
 
 
