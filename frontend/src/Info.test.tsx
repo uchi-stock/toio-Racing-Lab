@@ -70,6 +70,6 @@ describe('InfoScreen', () => {
     }))
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
     render(<InfoScreen />)
-    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウト: その場で1回転して再開'))
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウト: その場でスピンし、道路中央へ移動して再開'))
   })
 })

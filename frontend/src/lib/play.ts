@@ -3,7 +3,8 @@
 import type { Course, Pt } from './types'
 
 export const DT = 0.05 // 1ステップの秒数
-export const SPIN = 2.0 // コースアウトしたときの、その場のスピン（秒。タイムに加算）
+export const SPIN = 2.0 // コースアウトしたときの停止時間（秒。タイムに加算）。前半は、その場でスピン。後半は、道路中央へ移動
+export const SPIN_SHARE = 0.75 // 停止時間のうち、その場でスピンする割合（シミュレーターの SPIN_SHARE と同じ。#107）
 export const MAX_RESPAWN = 3 // 4回目のコースアウトで終了
 export const COUNT = 3 // スタートまでのカウント（秒）
 const GO_FLASH = 0.6 // 「GO!」を出しておく秒数
@@ -69,6 +70,11 @@ export function project(t: Track, x: number, y: number): Projection {
   return best as Projection
 }
 
+/** 角度を、-π〜π に直す（向きは、近いほうへ回す）。 */
+export function wrapAngle(a: number): number {
+  return Math.atan2(Math.sin(a), Math.cos(a))
+}
+
 export type Phase = 'ready' | 'count' | 'run' | 'spin' | 'done'
 
 export interface Game {
@@ -86,7 +92,8 @@ export interface Game {
   respawns: number
   offs: number
   trail: Pt[]
-  spinFrom: { x: number; y: number; th: number } | null
+  spinFrom: { x: number; y: number; th: number } | null // コースアウトした地点（その場でスピンする）
+  spinTo: { x: number; y: number; th: number } | null // 再開する地点（道路中央・コースの向き）
   ok: boolean | null // 終わったとき: ゴールしたか
   banner: string // 画面に出す短い文字（カウント・GO!・コースアウト n/3・ゴール!）
   goLeft: number // 「GO!」を出す、残りの秒数
@@ -97,7 +104,7 @@ export function createGame(t: Track): Game {
   const sg = t.segs[0]
   return {
     phase: 'ready', x: sg.a[0], y: sg.a[1], th: Math.atan2(sg.ty, sg.tx), vl: 0, vr: 0, s: 0, progress: 0,
-    elapsed: 0, count: COUNT, spin: 0, respawns: 0, offs: 0, trail: [[sg.a[0], sg.a[1]]], spinFrom: null, ok: null, banner: '', goLeft: 0,
+    elapsed: 0, count: COUNT, spin: 0, respawns: 0, offs: 0, trail: [[sg.a[0], sg.a[1]]], spinFrom: null, spinTo: null, ok: null, banner: '', goLeft: 0,
   }
 }
 
@@ -128,11 +135,22 @@ export function stepGame(g: Game, t: Track, v: Vehicle, input: readonly [number,
     g.spin += DT
     g.elapsed += DT
     const from = g.spinFrom as NonNullable<Game['spinFrom']>
-    g.th = from.th + 2 * Math.PI * Math.min(1, g.spin / SPIN)
+    const to = g.spinTo as NonNullable<Game['spinTo']>
+    const spinTime = SPIN * SPIN_SHARE
+    if (g.spin < spinTime) {
+      // 前半: コースアウトした地点で、その場で1回転する
+      g.th = from.th + (2 * Math.PI * g.spin) / spinTime
+    } else {
+      // 後半: 道路中央へ移動しながら、コースの向きに合わせる
+      const u = Math.min(1, (g.spin - spinTime) / (SPIN - spinTime))
+      g.x = from.x + (to.x - from.x) * u
+      g.y = from.y + (to.y - from.y) * u
+      g.th = from.th + wrapAngle(to.th - from.th) * u
+    }
     if (g.spin >= SPIN) {
-      g.x = from.x
-      g.y = from.y
-      g.th = from.th
+      g.x = to.x
+      g.y = to.y
+      g.th = to.th
       g.vl = g.vr = 0
       g.phase = 'run'
       g.banner = ''
@@ -167,9 +185,9 @@ export function stepGame(g: Game, t: Track, v: Vehicle, input: readonly [number,
       g.phase = 'spin'
       g.spin = 0
       g.vl = g.vr = 0
-      g.spinFrom = { x: pr.qx, y: pr.qy, th: Math.atan2(pr.ty, pr.tx) }
-      g.x = pr.qx
-      g.y = pr.qy
+      // その場（コースアウトした地点）でスピンし、そのあと、最寄りの中心線の上へ移動する（#107）
+      g.spinFrom = { x: g.x, y: g.y, th: g.th }
+      g.spinTo = { x: pr.qx, y: pr.qy, th: Math.atan2(pr.ty, pr.tx) }
       g.banner = `コースアウト ${g.respawns}/${MAX_RESPAWN}`
     } else finish(g, false)
     return

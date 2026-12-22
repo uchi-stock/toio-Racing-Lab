@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNT, DEFAULT_VEHICLE, DT, MAX_RESPAWN, SPIN, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, timeText, type Ghost } from './play'
+import { COUNT, DEFAULT_VEHICLE, DT, MAX_RESPAWN, SPIN, SPIN_SHARE, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, timeText, type Ghost } from './play'
 import type { Course } from './types'
 
 // 横200・縦100の長方形のコース（反時計回り）。道幅20
@@ -48,19 +48,31 @@ describe('走行', () => {
     expect(h.th).toBeGreaterThan(0)
   })
 
-  it('コースアウトすると、その場で2秒スピンして、コース上に戻る（タイムに加算）。3回まで', () => {
+  it('コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開する（合わせて2秒。タイムに加算）', () => {
     const g = startGame(track)
     g.phase = 'run'
     g.x = 100
     g.y = 11 // 道幅の半分（10）より外
     stepGame(g, track, V, [0, 0])
     expect(g).toMatchObject({ phase: 'spin', respawns: 1, offs: 1, banner: `コースアウト 1/${MAX_RESPAWN}` })
-    expect(g.y).toBeCloseTo(0) // 中心線の上に戻る
+    expect(g.y).toBeCloseTo(11) // コースアウトした地点のまま（先に、中央へは戻らない）
     const before = g.elapsed
-    run(SPIN / DT, () => stepGame(g, track, V, [1, 1]))
+    // 前半: その場で回る。位置は変わらず、向きだけが変わる
+    run(Math.round((SPIN * SPIN_SHARE) / DT / 2), () => stepGame(g, track, V, [1, 1]))
+    expect(g.phase).toBe('spin')
+    expect([g.x, g.y]).toEqual([100, 11])
+    expect(Math.abs(g.th)).toBeGreaterThan(0.5)
+    // 後半: 道路中央へ、少しずつ近づく
+    run(Math.round((SPIN * SPIN_SHARE) / DT / 2) + 3, () => stepGame(g, track, V, [1, 1]))
+    expect(g.phase).toBe('spin')
+    expect(g.y).toBeLessThan(11)
+    expect(g.y).toBeGreaterThan(0)
+    // 終わると、中央・コースの向きで、再開する
+    run(SPIN / DT, () => { if (g.phase === 'spin') stepGame(g, track, V, [1, 1]) })
     expect(g.phase).toBe('run')
-    expect(g.th).toBeCloseTo(0) // 前を向く
-    expect(g.elapsed - before).toBeCloseTo(SPIN) // スピンの分が、タイムに入る
+    expect(g.y).toBeCloseTo(0)
+    expect(g.th).toBeCloseTo(0)
+    expect(g.elapsed - before).toBeCloseTo(SPIN) // 停止時間の分が、タイムに入る
     for (let i = 2; i <= MAX_RESPAWN; i++) {
       g.y = 11
       stepGame(g, track, V, [0, 0])

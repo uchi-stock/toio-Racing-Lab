@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from toio_racer import benchmark
-from toio_racer.environment.racing_env import RacingEnv
+from toio_racer.environment.racing_env import SPIN_SHARE, RacingEnv
 from toio_racer.environment.reward import RewardConfig
 from toio_racer.learning.evaluate import evaluate, pure_pursuit_factory
 
@@ -58,9 +58,22 @@ def test_spin_is_recorded_for_replay():
         if info["respawns"]:
             break
     n = round(env.respawn_penalty / env.sub_dt)
-    spin = np.array(env._poses[-n:])
-    assert np.allclose(spin[:, 0], spin[0, 0]) and np.allclose(spin[:, 1], spin[0, 1])  # その場
-    assert spin[-1, 2] - spin[0, 2] > 2 * math.pi * 0.9  # 1回転
+    frames = np.array(env._poses[-n:])
+    n_spin = round(n * SPIN_SHARE)
+    spin, move = frames[:n_spin], frames[n_spin:]
+    # 前半: コースアウトした地点で、その場で1回転する（中心線へは、まだ移動しない）
+    assert np.allclose(spin[:, 0], spin[0, 0]) and np.allclose(spin[:, 1], spin[0, 1])
+    assert spin[-1, 2] - spin[0, 2] > 2 * math.pi * 0.9
+    _, lateral_at_spin, *_ = env.track.project(np.array(spin[0, :2]))
+    assert abs(lateral_at_spin) > env.track.half_width  # 道の外
+    # 後半: 中心線の上へ移動し、最後は、中心線の上で、コースの向きを向く
+    assert len(move) == n - n_spin and len(move) > 0
+    assert np.linalg.norm(move[0, :2] - spin[-1, :2]) < np.linalg.norm(spin[-1, :2] - move[-1, :2])  # 少しずつ近づく
+    s, lateral_end, *_ = env.track.project(np.array(move[-1, :2]))
+    assert abs(lateral_end) < 0.01
+    assert math.cos(move[-1, 2] - env.track.heading_at(s)) > 0.999
+    # 再開の停止時間は、これまでどおり（スピンと移動の合計）
+    assert n * env.sub_dt == pytest.approx(env.respawn_penalty)
 
 
 def test_invalid_mode_rejected():

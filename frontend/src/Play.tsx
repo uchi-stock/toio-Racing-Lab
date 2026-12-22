@@ -280,7 +280,7 @@ export default function Play() {
             <option key={r.id} value={r.id}>{r.name}（合計 {r.summary.total_time ?? '-'} 秒）</option>
           ))}
         </select>
-        <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場で2秒スピンして、コース上に戻ります（タイムに加算）。3回までで、4回目は終了です。</div>
+        <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。3回までで、4回目は終了です。</div>
       </div>
     </Shell>
   )
