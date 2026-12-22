@@ -145,6 +145,53 @@ def _poly(c, pts: np.ndarray, closed: bool):
     return p
 
 
+CURB_UNITS = 1.3  # 縁石（赤白の破線）の太さ[ユニット]
+CURB_DASH_UNITS = 3.5  # 破線の長さ[ユニット]
+
+
+def _curb(c, pts: np.ndarray, closed: bool, track: Track, style: str, s: float) -> None:
+    """縁に、赤白の破線（縁石）を描く。紙は赤い線の上に白い破線を重ねる。フィルムは、赤い破線だけ（隙間は透明）。"""
+    dash = CURB_DASH_UNITS * s
+    c.setLineWidth(CURB_UNITS * s)
+    c.setLineCap(0)
+    if style == "paper":
+        c.setStrokeColorRGB(0.85, 0.10, 0.10)
+        c.setDash()
+        c.drawPath(_poly(c, pts, closed), stroke=1, fill=0)
+        c.setStrokeGray(1.0)
+        c.setDash(dash, dash)
+        c.drawPath(_poly(c, pts, closed), stroke=1, fill=0)
+    else:
+        c.setStrokeColorRGB(0.85, 0.10, 0.10)
+        c.setDash(dash, dash)
+        c.drawPath(_poly(c, pts, closed), stroke=1, fill=0)
+    c.setDash()
+
+
+def _checkered_start(c, center, left, right, style: str, s: float, width: float) -> None:
+    """スタート線: 路面を横切る、チェッカー（2列）。フィルムは、黒いマスだけ。"""
+    d = center[1] - center[0]
+    d = d / np.linalg.norm(d)
+    nrm = np.array([-d[1], d[0]])
+    cells = 8
+    cell = width / cells * s
+    o = center[0]
+    for j in (-1, 0):
+        for i in range(cells):
+            black = (i + j) % 2 == 0
+            if not black and style != "paper":
+                continue
+            c.setFillGray(0.05 if black else 1.0)
+            p0 = o + nrm * ((i - cells / 2) * cell) + d * (j * cell)
+            q = c.beginPath()
+            q.moveTo(*p0)
+            q.lineTo(*(p0 + nrm * cell))
+            q.lineTo(*(p0 + nrm * cell + d * cell))
+            q.lineTo(*(p0 + d * cell))
+            q.close()
+            c.drawPath(q, stroke=0, fill=1)
+
+
 def _draw_course(c, track: Track, center, left, right, style: str, s: float) -> None:
     c.setLineJoin(1)
     c.setLineCap(0)
@@ -152,29 +199,32 @@ def _draw_course(c, track: Track, center, left, right, style: str, s: float) -> 
         c.setStrokeGray(0.82)
         c.setLineWidth(track.width * s)
         c.drawPath(_poly(c, center, track.closed), stroke=1, fill=0)
-    c.setStrokeGray(0.0)
-    c.setLineWidth(0.7)
-    c.drawPath(_poly(c, left, track.closed), stroke=1, fill=0)
-    c.drawPath(_poly(c, right, track.closed), stroke=1, fill=0)
-    # スタート: 路面を横切る線と、進む向きの矢印
-    a, b = left[0], right[0]
-    c.setLineWidth(1.6)
-    c.line(a[0], a[1], b[0], b[1])
+    else:  # フィルム: 路面は塗らず、縁を細い黒線で描く（公式マットに重ねる）
+        c.setStrokeGray(0.0)
+        c.setLineWidth(0.7)
+        c.drawPath(_poly(c, left, track.closed), stroke=1, fill=0)
+        c.drawPath(_poly(c, right, track.closed), stroke=1, fill=0)
+    _curb(c, left, track.closed, track, style, s)
+    _curb(c, right, track.closed, track, style, s)
+    _checkered_start(c, center, left, right, style, s, track.width)
+    # 進む向きの矢印
     d = center[1] - center[0]
     d = d / np.linalg.norm(d)
     nrm = np.array([-d[1], d[0]])
-    base = center[0] + d * 14 * s
+    base = center[0] + d * 20 * s
     tip = base + d * 12 * s
     w = 7 * s
-    c.setFillGray(0.0)
+    c.setFillColorRGB(0.10, 0.35, 0.85)
     tri = c.beginPath()
     tri.moveTo(*tip)
     tri.lineTo(*(base + nrm * w))
     tri.lineTo(*(base - nrm * w))
     tri.close()
     c.drawPath(tri, stroke=0, fill=1)
+    c.setStrokeColorRGB(0.10, 0.35, 0.85)
     c.setLineWidth(1.0)
-    c.line(*center[0], *base)
+    c.line(*(center[0] + d * 6 * s), *base)
+    c.setStrokeGray(0.0)
 
 
 def _draw_page_furniture(c, title: str, style: str, road_mm: float) -> None:

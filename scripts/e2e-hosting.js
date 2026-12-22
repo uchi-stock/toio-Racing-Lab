@@ -19,12 +19,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
-  await pg.goto(`${base}/?v=v3&course=hard-1&model=pure-pursuit`);
+  await pg.goto(`${base}/?v=v4&course=fuji&model=pure-pursuit`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelector("#model").options.length > 1, null, { timeout: 20000 });
-  ok(await pg.locator("#courses button").count() === 5, "プレビュー: 固定コースが5本ある");
+  ok(await pg.locator("#courses button").count() === 3, "プレビュー: 固定コースが3本ある");
   ok((await pg.inputValue("#model")) === "pure-pursuit", "プレビュー: モデルがアドレスの指定どおり");
   const active = await pg.locator("#courses button.on, #courses button.active, #courses button[aria-pressed=true]").first().getAttribute("data-id").catch(() => null);
-  ok(active === "hard-1" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
+  ok(active === "fuji" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
   const sub = await pg.textContent("#sub");
   ok(!/読み込み中/.test(sub), "プレビュー: 読み込みが終わった（" + sub.trim().slice(0, 40) + "）");
   await pg.click("#play");
@@ -33,10 +33,10 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.textContent("#info")).includes("a4.pdf") || (await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "プレビュー: 印刷リンクがある");
 
   // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
-  await pg.goto(`${base}/results.html?v=v3`);
+  await pg.goto(`${base}/results.html?v=v4`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr").length > 2, null, { timeout: 20000 });
   ok(await pg.locator("#table tr").count() >= 3, "タイム表: 行がある");
-  await pg.locator("#ver button").nth(1).click();
+  await pg.locator("#ver button[data-ver=v2]").click();
   await pg.waitForTimeout(500);
   ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
 

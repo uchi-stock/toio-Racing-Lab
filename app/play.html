@@ -78,7 +78,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const cv = $("cv"), ctx = cv.getContext("2d");
-  // 車両モデルは、シミュレーター（toio_racer/simulator/vehicle.py）と同じ。数値は、コースのデータ（benchmark_v3.json）から読む
+  // 車両モデルは、シミュレーター（toio_racer/simulator/vehicle.py）と同じ。数値は、コースのデータ（benchmark_v4.json）から読む
   // （toio コア キューブの実寸: 車輪の間隔26.6mm、最高速度350mm/秒、本体31.8mm。1ユニット=1.38mm）
   let WHEEL = 19.275, VMAX = 253.623, BODY = 23.043;
   const DT = 0.05, SPIN = 2.0, MAX_RESPAWN = 3, COUNT = 3, MM = 1.38;
@@ -256,14 +256,14 @@
   async function chooseGhost() {
     const rid = $("ghost").value;
     if (!rid) { ghost = null; return; }
-    if (!laps[rid]) laps[rid] = await fetch(`results/${rid}/laps_v3.json`).then(r => r.json());
+    if (!laps[rid]) laps[rid] = await fetch(`results/${rid}/laps_v4.json`).then(r => r.json());
     const lap = laps[rid].laps[course.id], run = runs.find(r => r.id === rid);
     ghost = lap && lap.completed ? { ...lap, dt: laps[rid].dt, name: run.name } : null;
   }
   $("ghost").onchange = async () => { await chooseGhost(); if (st && st.phase !== "run") reset(); };
   $("go").onclick = () => start();
 
-  Promise.all([fetch("results/index_v3.json").then(r => r.json()), fetch("results/benchmark_v3.json").then(r => r.json())])
+  Promise.all([fetch("results/index_v4.json").then(r => r.json()), fetch("results/benchmark_v4.json").then(r => r.json())])
     .then(async ([idx, b]) => {
       bench = b.courses; runs = idx.runs;
       if (b.vehicle) { WHEEL = b.vehicle.wheel_base; VMAX = b.vehicle.max_speed; BODY = b.vehicle.body; }

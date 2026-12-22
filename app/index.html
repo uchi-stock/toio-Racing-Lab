@@ -71,15 +71,17 @@
 (() => {
   const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
   const $ = (id) => document.getElementById(id);
-  // 選択の状態は、アドレスに持つ（?v=v3&course=easy-1&model=<結果ID>）。タイム表から開く、開き直すときに、同じ状態へ戻れる
+  // 選択の状態は、アドレスに持つ（?v=v4&course=fuji&model=<結果ID>）。タイム表から開く、開き直すときに、同じ状態へ戻れる
   const q = new URLSearchParams(location.search);
-  let version = ["v1", "v2", "v3"].includes(q.get("v")) ? q.get("v") : "v3";
+  let version = ["v1", "v2", "v3", "v4"].includes(q.get("v")) ? q.get("v") : "v4";
+  const real = () => version === "v3" || version === "v4";   // 実寸の版（mm表示・印刷あり）
   let bench, runs = [], laps = {}, runId, courseId, lap, edges, view;
   const MM = 1.38;       // 1ユニットあたりのmm（公式プレイマットの座標から導いた値）
-  let body = 18;         // 本体の一辺（ユニット）。v3は、toio本体の実寸（31.8mm）をデータから読む
+  let body = 18;         // 本体の一辺（ユニット）。v3・v4は、toio本体の実寸（31.8mm）をデータから読む
   let frame = 0, playing = false, rate = 1, last = 0, dt = 0.05;
   const VERINFO = {
-    v3: "",
+    v4: "",
+    v3: "旧コース（v3）を表示中です。ランダムに作った5本のコースです。印刷用PDFがあります。",
     v2: "旧コース（v2）を表示中です。公式プレイマット用の大きさで、toio本体は仮置きの大きさです。印刷用PDFはありません。",
     v1: "旧コース（v1）を表示中です。公式プレイマットには載らない大きさで、印刷用PDFはありません。",
   };
@@ -131,7 +133,7 @@
     const total = (f.length - 1) * dt;
     $("time").textContent = `${(fi * dt).toFixed(1)} / ${total.toFixed(1)} 秒`;
     const v = fi ? Math.hypot(f[fi][0] - f[fi - 1][0], f[fi][1] - f[fi - 1][1]) / dt : 0;
-    $("speed").textContent = version === "v3" ? `速度 ${(v * MM).toFixed(0)} mm/秒（最高 350）` : `速度 ${v.toFixed(0)}`;
+    $("speed").textContent = real() ? `速度 ${(v * MM).toFixed(0)} mm/秒（最高 350）` : `速度 ${v.toFixed(0)}`;
     $("seek").value = fi;
   }
 
@@ -167,10 +169,11 @@
 
   function renderInfo() {
     const r = run(), c = course(), rows = [];
-    const mm = (u) => version === "v3" ? `（約${Math.round(u * MM)}mm）` : "";
+    const mm = (u) => real() ? `（約${Math.round(u * MM)}mm）` : "";
     rows.push(`コース: ${c.label}（幅 ${c.width}${mm(c.width)}、全長 ${c.length}${mm(c.length)}、難しさの指標 ${c.min_radius_ratio}）`);
     const RX = { none: "制限なし", fast: "速い（判断0.1秒・遅れ0.1秒）", human: "人間並み（判断0.25秒・遅れ0.3秒）" };
-    if (version === "v3") {
+    if (c.note) rows.push(c.note);
+    if (real()) {
       rows.push(`自宅のプリンター（A4横1枚・実寸。100%で印刷）: <a href="print/${c.id}-a4.pdf">紙用</a> / <a href="print/${c.id}-a4-film.pdf">透明フィルム用</a>`);
       rows.push(`印刷サービスへの入稿用（A3横1枚・公式プレイマットの座標どおり）: <a href="print/${c.id}-a3-mat.pdf">A3マット用PDF</a>`);
       rows.push("どちらも、位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。");
