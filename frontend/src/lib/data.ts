@@ -35,7 +35,12 @@ export function pickDefaultRun(runs: Run[]): Run {
   return ppo[0] ?? runs[0]
 }
 
-/** アドレスの指定（?course=&model=）から、選ぶコースと結果を決める。指定が無い・無効なときは、既定を使う。 */
+/** メイン（選択欄に出す）と、アーカイブ（別枠）に分ける。アーカイブの印が無い古い結果は、メインに入る。 */
+export function splitRuns<R extends { archived?: boolean }>(runs: R[]): { main: R[]; archive: R[] } {
+  return { main: runs.filter((r) => !r.archived), archive: runs.filter((r) => r.archived) }
+}
+
+/** アドレスの指定（?course=&model=から、選ぶコースと結果を決める。指定が無い・無効なときは、既定を使う。 */
 export function resolveSelection(params: URLSearchParams, c: Catalog): { runId: string; courseId: string } {
   const model = params.get('model')
   const course = params.get('course')

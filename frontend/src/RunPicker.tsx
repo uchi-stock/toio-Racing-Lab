@@ -1,0 +1,42 @@
+import { splitRuns } from './lib/data'
+import type { Run } from './lib/types'
+
+interface Props {
+  id: string
+  runs: Run[]
+  value: string
+  onChange: (id: string) => void
+  label?: (r: Run) => string
+  none?: string // 「なし」の選択肢の文字（あれば、先頭に出す。値は空）
+}
+
+/**
+ * モデルの選択欄。メイン（一番走れているものと、基準）だけを、選択欄に出す。
+ * アーカイブ（過去のモデル）は、別枠の折りたたみに分ける（#126）。選んでいるのがアーカイブなら、折りたたみを開く。
+ */
+export default function RunPicker({ id, runs, value, onChange, label = (r) => r.name, none }: Props) {
+  const { main, archive } = splitRuns(runs)
+  const inArchive = archive.some((r) => r.id === value)
+  return (
+    <>
+      <select id={id} value={inArchive ? '__archive' : value} onChange={(e) => onChange(e.target.value)}>
+        {none != null && <option value="">{none}</option>}
+        {inArchive && <option value="__archive" disabled>（アーカイブのモデルを選択中）</option>}
+        {main.map((r) => (
+          <option key={r.id} value={r.id}>{label(r)}</option>
+        ))}
+      </select>
+      {archive.length > 0 && (
+        <details className="archive" open={inArchive}>
+          <summary>{`アーカイブ（過去のモデル ${archive.length}件）`}</summary>
+          <select id={`${id}-archive`} value={inArchive ? value : ''} onChange={(e) => onChange(e.target.value)}>
+            <option value="" disabled>選んでください</option>
+            {archive.map((r) => (
+              <option key={r.id} value={r.id}>{label(r)}</option>
+            ))}
+          </select>
+        </details>
+      )}
+    </>
+  )
+}

@@ -59,4 +59,16 @@ describe('Results（タイム表）', () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelector('#msg')?.textContent).toContain('読み込めませんでした'))
   })
+
+  it('アーカイブのモデルも、タイム表には残り、印が付く（#126）', async () => {
+    RUNS.push({ ...run('old', 'PPO 旧', { oval: 5.0, fuji: null }), archived: true })
+    try {
+      const { container } = render(<Results />)
+      await waitFor(() => expect(container.querySelectorAll('tbody tr, tr').length).toBeGreaterThan(3))
+      expect(container.textContent).toContain('PPO 旧')
+      expect(container.querySelectorAll('.archived-tag').length).toBe(1)
+    } finally {
+      RUNS.pop()
+    }
+  })
 })

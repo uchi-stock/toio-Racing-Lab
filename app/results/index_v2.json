@@ -98,7 +98,8 @@
     "off_track_penalty": -100.0,
     "finish_bonus": 100.0
    },
-   "resume_from": null
+   "resume_from": null,
+   "archived": true
   },
   {
    "id": "pure-pursuit-discrete",
@@ -118,7 +119,8 @@
      "standard-2": 12.2,
      "hard-1": 12.22
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261221-ppo-discrete-200k",
@@ -159,7 +161,8 @@
     "off_track_penalty": -100.0,
     "finish_bonus": 100.0
    },
-   "resume_from": null
+   "resume_from": null,
+   "archived": true
   },
   {
    "id": "20261222-ppo-human-400k",
@@ -201,7 +204,8 @@
     "off_track_penalty": -100.0,
     "finish_bonus": 100.0
    },
-   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models/ppo-human-200k/model.zip"
+   "resume_from": "/tmp/claude-0/s/174362932213/scratchpad/models/ppo-human-200k/model.zip",
+   "archived": true
   }
  ]
 }

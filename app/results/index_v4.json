@@ -34,7 +34,8 @@
      "fuji": 3.08,
      "driving-school": 3.58
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-200k",
@@ -114,7 +115,8 @@
     "off_track_penalty": -100.0,
     "finish_bonus": 100.0
    },
-   "resume_from": null
+   "resume_from": null,
+   "archived": true
   }
  ]
 }

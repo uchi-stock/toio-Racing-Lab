@@ -103,6 +103,39 @@ def _measure(policy_factory, run_dir: Path, version: str, action_mode: str, reac
     return result
 
 
+def main_run_ids(runs: list[dict]) -> set[str]:
+    """プレビューの選択欄に出す「メイン」のモデルのID（#126）。残りは、アーカイブにする。
+
+    - PPO: いちばん走れている1つ（固定コースの完走数が多い順。同じなら、合計タイムが短い順）
+    - 基準（Pure Pursuit）: そのPPOと同じ操作方式（連続値／選択式）の1つ。比べる相手が、同じ条件になるため
+    PPOが無い（完走した結果が無い）ときは、先頭の1つだけ。
+    """
+    ppo = sorted(
+        (r for r in runs if r["kind"] == "ppo" and r["summary"]["total_time"] is not None),
+        key=lambda r: (-r["summary"]["completed"], r["summary"]["total_time"]),
+    )
+    if not ppo:
+        return {runs[0]["id"]} if runs else set()
+    keep = {ppo[0]["id"]}
+    mode = ppo[0].get("action_mode", "continuous")
+    base = [r for r in runs if r["kind"] == "pure_pursuit"]
+    same = [r for r in base if r.get("action_mode", "continuous") == mode]
+    if same or base:
+        keep.add((same or base)[0]["id"])
+    return keep
+
+
+def mark_archived(runs: list[dict]) -> list[dict]:
+    """``main_run_ids`` 以外の結果に、``archived: true`` を付ける（メインからは外す）。データは消さない。"""
+    keep = main_run_ids(runs)
+    for r in runs:
+        if r["id"] in keep:
+            r.pop("archived", None)
+        else:
+            r["archived"] = True
+    return runs
+
+
 def _register(results_dir: Path, version: str, entry: dict) -> None:
     index_path = Path(results_dir) / f"index_{version}.json"
     index = (
@@ -110,7 +143,7 @@ def _register(results_dir: Path, version: str, entry: dict) -> None:
         if index_path.exists()
         else {"benchmark_version": version, "runs": []}
     )
-    index["runs"] = sorted([r for r in index["runs"] if r["id"] != entry["id"]] + [entry], key=lambda r: r["created"])
+    index["runs"] = mark_archived(sorted([r for r in index["runs"] if r["id"] != entry["id"]] + [entry], key=lambda r: r["created"]))
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
