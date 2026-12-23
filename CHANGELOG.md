@@ -1,3 +1,10 @@
+# [1.37.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.36.0...v1.37.0) (2026-12-23)
+
+
+### Features
+
+* **courses:** 固定コースをA3に収まる大きさ（v6）にし、道幅も大きくする ([#261](https://github.com/uchi-stock/toio-Racing-Lab/issues/261)) ([06cad01](https://github.com/uchi-stock/toio-Racing-Lab/commit/06cad0165685596bcfb4fd806fdfdd10b9b909b7)), closes [#256](https://github.com/uchi-stock/toio-Racing-Lab/issues/256)
+
 # [1.36.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.35.0...v1.36.0) (2026-12-23)
 
 
