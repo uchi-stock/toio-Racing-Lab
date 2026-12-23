@@ -1,3 +1,10 @@
+# [1.22.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.21.1...v1.22.0) (2026-12-23)
+
+
+### Features
+
+* **controller:** 先読みを動的に変えるPure Pursuitを、第三の種別として加える（[#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171) Phase 1） ([#176](https://github.com/uchi-stock/toio-Racing-Lab/issues/176)) ([43a4f0e](https://github.com/uchi-stock/toio-Racing-Lab/commit/43a4f0e5342fdd2931bde2f4aee9854115fa8a13))
+
 ## [1.21.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.21.0...v1.21.1) (2026-12-22)
 
 
