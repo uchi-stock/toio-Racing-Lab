@@ -50,10 +50,12 @@
 
 | 項目 | 内容 |
 |---|---|
-| 対象 | JavaScript・TypeScript（`frontend/`・`scripts/`）。テスト・E2E・生成物・dev-standardsは除く |
+| 対象 | JavaScript・TypeScript。テスト・E2E・生成物は除く。共通PWAファイルのコピーは、含まれる |
 | しきい値 | 5%（標準の目標値）。超えるとCIが失敗する |
-| 現状（2026-12-23） | 重複0件（0.00%）。30ファイル・2,919行 |
+| 現状（2026-12-23） | 4.82%（85ファイル・6,469行のうち312行・5件）。すべて、dev-standardsの共通PWAファイル（`sw.js` など）を、コピーしたもの |
 | 対象外 | Python（`toio_racer/`）。共通CIのjscpdは、JavaScript・TypeScriptだけを見る |
+
+重複の実体は、共通CIがsubmoduleを取得しないため、symlinkにできず、コピーしたPWAのファイルである。新しい重複を足すと、5%を超えて失敗する（余裕は約0.2ポイント）。
 
 ## ドキュメントの文章（textlint、#214）
 
