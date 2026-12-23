@@ -183,3 +183,10 @@ def test_text_lint_is_enabled_and_architecture_doc_is_indexed():
     for doc in ("architecture", "customization", "simulator-print", "simulator-fixed-courses"):
         assert (ROOT / "docs" / f"{doc}.md").exists()
         assert f"docs/{doc}.md" in readme
+
+
+def test_duplication_check_is_enabled_with_the_standard_threshold():
+    """コード重複検知（モダナイズ）。標準の目標値（5%）で、重複が増えないように守る。"""
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "enable_duplication_check: true" in ci
+    assert "duplication_threshold: 5" in ci
