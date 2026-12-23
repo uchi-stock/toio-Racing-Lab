@@ -47,4 +47,6 @@
 
 dev-standardsは、submodule、共通ワークフローのタグ、`self_ref`の3か所で参照している。
 更新は、Renovateと`dev-standards-adoption` Skillで取り込む決まりである。
-Renovateは、導入の途中である（#191）。
+`renovate.json`が、共通設定（`github>bamiyanapp/dev-standards`）を継承する。
+Renovateのアプリを有効にすると、submodule・タグ・`self_ref`を1つのPRへ束ねて提案する。
+依存更新のPRには、`enable_dependency_risk_summary`により、更新のリスクがコメントで付く（#191）。

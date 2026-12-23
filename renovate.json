@@ -1,0 +1,5 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "dev-standardsの共通設定（github>bamiyanapp/dev-standards）を継承する（#191）。このリポジトリ固有の設定は、ここに足す。",
+  "extends": ["github>bamiyanapp/dev-standards"]
+}

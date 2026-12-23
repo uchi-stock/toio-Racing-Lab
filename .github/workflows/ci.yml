@@ -28,6 +28,8 @@ jobs:
       # PRで、画面のE2E（Playwright）を動かし、スマホ幅のスクリーンショットを、Job Summary・PRコメントへ出す（#192）。
       # 公開後の確認（hosting-deploy の scripts/e2e-hosting.js）は、本番の確認として、そのまま残す
       enable_e2e_test: true
+      # 依存更新のPR（Renovate）に、更新のリスク（major/minor/patch・直接/間接）をコメントで出す（#191）
+      enable_dependency_risk_summary: true
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
       post_merge_workflows: "pages.yml"
     secrets:
