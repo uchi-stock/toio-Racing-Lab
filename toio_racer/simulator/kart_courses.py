@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -245,7 +246,15 @@ def _smooth(p: np.ndarray, keep: int = HARMONICS, n: int = 512) -> np.ndarray:
 
 
 def build_points(course: KartCourse, page: str = "a3") -> np.ndarray:
-    """中心線の点（用紙 ``page`` に収まる大きさ。マットの中心に置く）を返す。"""
+    """中心線の点（用紙 ``page`` に収まる大きさ。マットの中心に置く）を返す。
+
+    形づくりは、鈴鹿サーキットの本コースで約1分かかる。同じコースは、1回だけ作って使い回す（呼び出し側が書き換えても、影響しないように、写しを返す）。
+    """
+    return _build_points_cached(course, page).copy()
+
+
+@functools.lru_cache(maxsize=None)
+def _build_points_cached(course: KartCourse, page: str) -> np.ndarray:
     raw = catmull_rom_closed(np.array(course.points, dtype=float), 16)
     raw[:, 1] *= -1.0  # 画像は下向きが正。シミュレーターは上向きが正
     aw, ah, margin = mat.page_fit_area(page)

@@ -185,10 +185,11 @@ def test_mat_pdf_rejects_course_outside_the_mat(tmp_path):
 def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
     # コース集（#63）は、固定コースのv6・v7と同じ、A3横1枚（塗り足し3mm）
     rows = pc.build_collection(tmp_path)
-    assert [r["file"] for r in rows] == ["suzuka-south-a3.pdf"]
-    _, pages, boxes = media_boxes(tmp_path / rows[0]["file"])
-    assert pages == 1
-    w, h = boxes[0]
+    assert [r["file"] for r in rows] == ["suzuka-south-a3.pdf", "suzuka-circuit-a3.pdf"]
     pt = 72 / 25.4
-    assert (round(w / pt), round(h / pt)) == (426, 303)  # 420×297mm ＋ 塗り足し3mm
-    assert rows[0]["road_mm"] >= 32  # toio本体（31.8mm）より広い
+    for row in rows:
+        _, pages, boxes = media_boxes(tmp_path / row["file"])
+        assert pages == 1
+        w, h = boxes[0]
+        assert (round(w / pt), round(h / pt)) == (426, 303)  # 420×297mm ＋ 塗り足し3mm
+        assert row["road_mm"] >= 32  # toio本体（31.8mm）より広い
