@@ -2,7 +2,7 @@ import { formatJst } from './lib/format'
 import type { Catalog } from './lib/data'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  HYPER_LABELS, actionLabel, baselineFor, courseConditionText, durationText, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
+  HYPER_LABELS, actionLabel, baselineFor, compareWithBaseline, comparisonClass, courseConditionText, durationText, formatComparison, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
 } from './lib/runs'
 import { buildQuery, type Version } from './lib/query'
 import type { Run, Validation } from './lib/types'
@@ -30,6 +30,7 @@ function RunHeading({ run, inModal }: { run: Run; inModal: boolean }) {
 export function RunCard({ run, runs, catalog, version, inModal = false }: { run: Run; runs: Run[]; catalog: Catalog; version: Version; inModal?: boolean }) {
   const base = baselineFor(run, runs)
   const ratio = slowdown(run, base)
+  const cmp = compareWithBaseline(run, base)
   const rows = rewardRows(run.reward_config)
   const changed = run.kind === 'ppo' ? rows.filter((r) => r.changed) : [] // 基準（Pure Pursuit）には、報酬が無い
   return (
@@ -38,6 +39,9 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
       <div className="run-total">
         固定コースの合計 <b>{run.summary.total_time == null ? '未完走あり' : `${run.summary.total_time.toFixed(2)} 秒`}</b>
         {ratio != null && <span className="ratio">（基準の {ratio.toFixed(1)} 倍）</span>}
+        {run.kind !== 'pure_pursuit' && ( // 基準そのものには、差は出さない
+          <div className={`cmp${comparisonClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
+        )}
       </div>
       <table className="run-courses">
         <tbody>
@@ -80,6 +84,9 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
         </dl>
         {run.note && <p className="run-note">{run.note}</p>}
       </details>
+      {inModal && run.kind === 'ppo' && ( // 同じ設定で、もう一度学習する（#234）。学習画面で入力済みになる。自動では始まらない
+        <a className="train-link" id="train-from" href={`train.html?from=${encodeURIComponent(run.id)}&v=${version}`}>この設定で学習する</a>
+      )}
     </article>
   )
 }

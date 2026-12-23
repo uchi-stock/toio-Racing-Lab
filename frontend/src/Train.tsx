@@ -4,7 +4,7 @@ import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  ApiError, STATUS_LABEL, buildRequest, configLine,
+  ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
   formatCost, formatSeconds, isActive, summaryLine, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
 } from './lib/training'
 import type { Laps } from './lib/types'
@@ -12,6 +12,7 @@ import { RequireLogin, useSession } from './LoginButton'
 import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
 import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
+import { ImportedNotice, useImportedSettings } from './TrainImport'
 
 const POLL_MS = 5000
 
@@ -58,7 +59,7 @@ function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: un
         setOptions(o)
         setLimits(o.limits)
         setJobs(l.trainings)
-        setForm((f) => f ?? { mode: 'quick', actionMode: 'discrete', reaction: 'none', weights: { ...o.reward_defaults }, course: 'a4-tight', parent: '' })
+        setForm((f) => f ?? defaultForm(o))
       })
       .catch((e) => alive && handleError(e))
     loadCatalog('v5').then((c) => alive && setCatalog(c)).catch(console.error)
@@ -119,6 +120,7 @@ function TrainBody() {
   const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
   const { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
   const [starting, setStarting] = useState(false)
+  const imported = useImportedSettings(options, setForm)
 
   const start = async () => {
     if (!api || !request || starting) return
@@ -145,6 +147,7 @@ function TrainBody() {
   return (
     <>
       <div className="info">設定を決めて「学習を始める」を押します。結果が出るまで、数分かかります。</div>
+      <ImportedNotice imported={imported} />
       <section className="train-form" id="train-form">
         <ModePicker form={form} options={options} set={set} />
         <CourseCards form={form} set={set} />

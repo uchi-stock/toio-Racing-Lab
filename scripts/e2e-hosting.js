@@ -67,7 +67,6 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 2b) 走行結果（#175）: 旧「学習結果」の、モデルごとのカード・成績・パラメータ・並べ替えが、同じ画面にある
   await pg.goto(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr[data-run-row]").length > 2, null, { timeout: 20000 });
-  ok(await pg.locator("#table .cmp").count() >= 3, "走行結果: 表に「基準との差」の列がある");
   ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter").count() === 0 && await pg.locator("#table th button[data-sort-col]").count() === 5, "走行結果: 種類の絞り込みがあり、コースの選択ボタンは無く、見出しが並べ替えのボタン");
   ok((await pg.locator("#runs").count()) === 0, "走行結果: 表の下の詳細の一覧は無い");
   await pg.locator("#table a.name-link").first().click();
@@ -76,9 +75,24 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const first = await pg.locator(".sheet").textContent();
   ok(/固定コースの合計/.test(first) && /コースアウト \d+回/.test(first), "学習結果: 合計・コース別のコースアウト回数が出る");
   ok((await pg.locator(".sheet details").first().textContent()).includes("学習の回数"), "学習結果: 学習のパラメータが見られる");
+  ok(await pg.locator(".sheet .cmp").count() > 0 || /基準の \d/.test(first), "走行結果: 基準との差が、モーダルの中に出る");
+  ok((await pg.locator("#table .cmp").count()) === 0, "走行結果: 表には、基準との差の行は無い");
   await pg.keyboard.press("Escape"); // 詳細を閉じる（開いたままだと、後ろの見出しを押せない）
   await pg.locator(".sheet").waitFor({ state: "detached", timeout: 10000 });
+  await pg.waitForFunction(() => !location.search.includes("run="), null, { timeout: 10000 });
   ok(!/run=/.test(pg.url()), "走行結果: Escで詳細が閉じ、アドレスから run= が消える");
+  const ids = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row") || ""));
+  const ppo = ids.find((i) => /ppo/.test(i)) || "";
+  await pg.locator('#table tr[data-run-row="' + ppo + '"] a.name-link').click();
+  const trainLink = pg.locator(".sheet a#train-from");
+  await trainLink.waitFor({ timeout: 10000 });
+  await trainLink.click();
+  await pg.waitForURL(/train\.html\?from=.+&v=v5/, { timeout: 15000 });
+  ok(pg.url().includes("from=" + encodeURIComponent(ppo)), "走行結果: 「この設定で学習する」で、結果のidを持って学習画面へ移る");
+  await pg.goBack(); // 戻ると、開いていた詳細も、また開く
+  await pg.locator(".sheet").waitFor({ timeout: 15000 });
+  await pg.keyboard.press("Escape");
+  await pg.locator(".sheet").waitFor({ state: "detached", timeout: 10000 });
   const order1 = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row")).join(","));
   await pg.locator("#table th button[data-sort-col=name]").click();
   const order2 = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row")).join(","));

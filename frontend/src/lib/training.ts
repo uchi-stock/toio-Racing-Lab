@@ -1,7 +1,8 @@
 // 学習の依頼API（#141）の呼び出しと、画面に出す値の整え方。
 // 費用が出る操作（依頼）は、サーバー側が、ログイン・予算・1日の回数を確認する。ここは、見た目の案内。
 
-import type { Laps } from './types'
+import { courseConditionText } from './runs'
+import type { Laps, Run } from './types'
 
 export type JobStatus = 'QUEUED' | 'RUNNING' | 'CHECKPOINTING' | 'EVALUATING' | 'COMPLETED' | 'FAILED' | 'CANCELLED' | 'BUDGET_EXCEEDED'
 
@@ -176,6 +177,91 @@ export interface Form {
   weights: Record<string, number>
   course: string
   parent: string
+}
+
+/** 学習画面の、初めの設定（設定の初期値を読んだあと） */
+export const defaultForm = (options: Options): Form => ({
+  mode: 'quick', actionMode: 'discrete', reaction: 'none', weights: { ...options.reward_defaults }, course: 'a4-tight', parent: '',
+})
+
+/**
+ * 結果の「学習のコースの条件」から、この画面の「コースの選び方」を探す。合うものが無ければ null。
+ * 画面で選べるのは、学習の依頼で作れる4種類だけ。コマンドで学習した結果の条件（富士風など）は、合わない。
+ */
+const courseChoiceFor = (cc: Run['course_conditions']): string | null => {
+  if (!cc || typeof cc === 'string') return null
+  if (cc.shape === 'tough') return 'hard'
+  if (cc.shape === 'any' && cc.fit_a4 && cc.min_radius_ratio != null && Math.abs(cc.min_radius_ratio - 0.4) < 1e-6) return 'a4-tight'
+  return null
+}
+
+/** 学習の量（ステップ数）に合う「量」の種類。ぴったり無ければ、いちばん近いもの（近似したかも返す）。 */
+function modeFor(steps: number | undefined, modes: Record<string, number>, fallback: string): { mode: string; approx: boolean } {
+  if (steps == null) return { mode: fallback, approx: false }
+  const entries = Object.entries(modes)
+  const exact = entries.find(([, n]) => n === steps)
+  if (exact) return { mode: exact[0], approx: false }
+  const nearest = [...entries].sort((a, b) => Math.abs(a[1] - steps) - Math.abs(b[1] - steps))[0]
+  return { mode: nearest ? nearest[0] : fallback, approx: true }
+}
+
+export interface FormFromRun { form: Form; notes: string[] }
+
+const MISSING = (label: string) => `${label}: 保存されていないため、既定の値です`
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** 学習の量。ぴったり無ければ近い種類にして、その旨を返す。 */
+function applySteps(form: Form, run: Run, options: Options): string | null {
+  if (run.timesteps == null) return MISSING('学習の量')
+  const { mode, approx } = modeFor(run.timesteps, options.modes, form.mode)
+  form.mode = mode
+  return approx ? `学習の量: 元は ${run.timesteps.toLocaleString('ja-JP')} ステップ。近い「${MODE_LABEL[mode] ?? mode}」にしました` : null
+}
+
+/** 操作のしかた・人間並みの反応。選べる値のときだけ入れ、無ければ既定のまま。 */
+function applyChoices(form: Form, run: Run, options: Options): string[] {
+  const notes: string[] = []
+  if (run.action_mode && options.action_modes.includes(run.action_mode)) form.actionMode = run.action_mode
+  else notes.push(MISSING('操作のしかた'))
+  if (run.reaction && options.reactions.includes(run.reaction)) form.reaction = run.reaction
+  else notes.push(MISSING('人間並みの反応'))
+  return notes
+}
+
+function applyWeights(form: Form, run: Run): string | null {
+  if (!run.reward_config) return MISSING('報酬の重み')
+  for (const { key } of REWARD_FIELDS) {
+    const v = run.reward_config[key]
+    if (isFiniteNumber(v)) form.weights[key] = v
+  }
+  return null
+}
+
+function applyCourse(form: Form, run: Run): string | null {
+  const choice = courseChoiceFor(run.course_conditions)
+  if (choice) {
+    form.course = choice
+    return null
+  }
+  if (!run.course_conditions) return MISSING('コースの選び方')
+  const label = COURSE_CHOICES.find((c) => c.id === form.course)?.label ?? form.course
+  return `コースの選び方: 元の条件（${courseConditionText(run.course_conditions)}）は、この画面で選べないため、既定の「${label}」にしました`
+}
+
+/**
+ * 結果（学習したモデル）と同じ設定の入力を作る（#234）。続きの学習は選ばない（同じ設定で、新しく学習する）。
+ * 保存されていない項目・この画面で選べない項目は、既定の値のままにして、その旨を notes に入れる。
+ */
+export function formFromRun(run: Run, options: Options): FormFromRun {
+  const form = defaultForm(options)
+  const notes = [
+    applySteps(form, run, options),
+    ...applyChoices(form, run, options),
+    applyWeights(form, run),
+    applyCourse(form, run),
+    run.hyperparameters ? '学習率などの細かい設定: この画面では変えられないため、既定の値で学習します' : null,
+  ].filter((n): n is string => n != null)
+  return { form, notes }
 }
 
 export function buildRequest(f: Form, defaults: Record<string, number>): TrainingRequest {

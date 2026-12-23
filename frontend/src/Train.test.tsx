@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SESSION_KEY } from './lib/auth'
-import { ApiError, REWARD_FIELDS, buildRequest, changedWeightCount, formatCost, formatSeconds, isActive, summaryLine, trainingApi, weightsSummary, type Job } from './lib/training'
+import { ApiError, REWARD_FIELDS, buildRequest, formFromRun, changedWeightCount, formatCost, formatSeconds, isActive, summaryLine, trainingApi, weightsSummary, type Job } from './lib/training'
 import Train from './Train'
 
 // 学習の依頼API（#141）は、偽物に差し替える。本物のAWS・学習は、使わない（#25）。
@@ -36,13 +36,14 @@ interface Calls { url: string; method: string; body?: unknown }
 let calls: Calls[]
 let trainings: Job[]
 let createReply: { status: number; body: unknown }
+let indexRuns: unknown[] // 走行結果の一覧（?from= で、設定を入れる元。#234）
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
     calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : undefined })
     const ok = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as Response
-    if (url.includes('index_')) return ok({ runs: [] })
+    if (url.includes('index_')) return ok({ runs: indexRuns })
     if (url.includes('benchmark_')) return ok(bench)
     if (url.endsWith('/trainings/options')) return ok(OPTIONS)
     if (url.endsWith('/trainings/estimate')) return ok({ estimated_cost: 0.0004, seconds: 49, budget: 0.1, allowed: true })
@@ -56,6 +57,8 @@ function mockFetch() {
 beforeEach(() => {
   calls = []
   trainings = []
+  indexRuns = []
+  history.replaceState(null, '', '/train.html')
   createReply = { status: 202, body: { training: job({ training_id: 'new1', status: 'QUEUED', progress: 0, evaluation_result: null }), limits: { ...OPTIONS.limits, used_today: 4, remaining_today: 46 } } }
   localStorage.setItem(SESSION_KEY, JSON.stringify({ token: 'tok', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' }))
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
@@ -301,5 +304,112 @@ describe('学習画面の設定（#170）', () => {
     expect(weightsSummary(d, d)).toBe('初期値のまま')
     expect(changedWeightCount({ ...d, speed: 0.3, lateral: NaN }, d)).toBe(1)
     expect(weightsSummary({ ...d, speed: 0.3, progress: 2 }, d)).toBe('2項目を変更')
+  })
+})
+
+// ─── 結果と同じ設定を入れる（#234）。学習は、自動では始まらない（#25）
+const savedRun = (over: Record<string, unknown> = {}) => ({
+  id: 'ppo1', name: 'PPO 速い', kind: 'ppo', created: '2026-12-22T01:35:50Z', summary: { completed: 3, total_time: 20 },
+  timesteps: 200000, action_mode: 'continuous', reaction: 'fast', reward_config: { speed: 0.3, inner_proximity: 0.8 },
+  course_conditions: { shape: 'any', fit_a4: true, min_radius_ratio: 0.4, width: [14, 20] },
+  ...over,
+}) as never
+
+describe('formFromRun（結果の設定を、入力にする）', () => {
+  it('全て保存されている結果: 同じ設定が入る。続きの学習は、選ばない。入れられない項目が無ければ、注意は出ない', () => {
+    const { form, notes } = formFromRun(savedRun(), OPTIONS)
+    expect(form).toMatchObject({ mode: 'standard', actionMode: 'continuous', reaction: 'fast', course: 'a4-tight', parent: '' })
+    expect(form.weights).toEqual({ ...OPTIONS.reward_defaults, speed: 0.3, inner_proximity: 0.8 })
+    expect(notes).toEqual([])
+    expect(OPTIONS.reward_defaults.speed).toBeCloseTo(0.1) // 既定の値の元は、書き換えない
+  })
+
+  it('難しいコース（tough）は、「難しい」に入る。報酬の重みの0も、そのまま入る', () => {
+    const { form } = formFromRun(savedRun({ course_conditions: { shape: 'tough', fit_a4: true }, reward_config: { speed: 0 } }), OPTIONS)
+    expect(form.course).toBe('hard')
+    expect(form.weights.speed).toBe(0)
+  })
+
+  it('昔の結果（条件が足りない）: 入れられない項目は、既定のまま。保存されていない旨が、項目ごとに出る', () => {
+    const old = savedRun({ timesteps: undefined, action_mode: undefined, reaction: undefined, reward_config: undefined, course_conditions: null })
+    const { form, notes } = formFromRun(old, OPTIONS)
+    expect(form).toMatchObject({ mode: 'quick', actionMode: 'discrete', reaction: 'none', course: 'a4-tight' })
+    expect(form.weights).toEqual(OPTIONS.reward_defaults)
+    expect(notes).toEqual([
+      '学習の量: 保存されていないため、既定の値です', '操作のしかた: 保存されていないため、既定の値です',
+      '人間並みの反応: 保存されていないため、既定の値です', '報酬の重み: 保存されていないため、既定の値です',
+      'コースの選び方: 保存されていないため、既定の値です',
+    ])
+  })
+
+  it('画面に無い量・コースの条件: 近い「量」にする。選べないコース（富士風など）は、既定にして、理由を出す。細かい学習の設定は、入らない旨を出す', () => {
+    const { form, notes } = formFromRun(savedRun({
+      timesteps: 70000, course_conditions: { shape: 'fuji_like', fit_a4: true, width: [14, 20] }, hyperparameters: { learning_rate: 0.0003 },
+    }), OPTIONS)
+    expect(form.mode).toBe('quick') // 70,000 に近いのは、50,000
+    expect(form.course).toBe('a4-tight')
+    expect(notes).toEqual([
+      '学習の量: 元は 70,000 ステップ。近い「クイック」にしました',
+      'コースの選び方: 元の条件（富士風、道幅 14〜20、A4に収める）は、この画面で選べないため、既定の「A4に収まる細い道」にしました',
+      '学習率などの細かい設定: この画面では変えられないため、既定の値で学習します',
+    ])
+  })
+})
+
+describe('学習画面: 結果の設定を入れる（?from=）', () => {
+  it('?from= の結果と同じ設定が入り、案内が出る。学習は、自動では始まらない', async () => {
+    indexRuns = [savedRun()]
+    history.replaceState(null, '', '/train.html?from=ppo1&v=v5')
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')).toBeTruthy())
+    const notice = document.querySelector('#imported') as HTMLElement
+    expect(notice.textContent).toContain('「PPO 速い」の設定を入れました')
+    expect(notice.textContent).toContain('自動では始まりません')
+    expect(document.querySelector('[data-mode="standard"]')?.className).toBe('on')
+    expect(document.querySelector('[data-action="continuous"]')?.className).toBe('on')
+    expect((document.querySelector('#parent') as HTMLSelectElement).value).toBe('') // 続きではなく、最初から
+    await new Promise((r) => setTimeout(r, 50))
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(false) // 費用が出るので、押すまで始めない
+    expect(calls.some((c) => c.url.includes('index_v5'))).toBe(true)
+  })
+
+  it('入れた設定は、そのまま依頼になる（変えずに押すと、結果と同じ設定で学習する）', async () => {
+    indexRuns = [savedRun()]
+    history.replaceState(null, '', '/train.html?from=ppo1&v=v5')
+    const user = userEvent.setup()
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')).toBeTruthy())
+    await user.click(await screen.findByRole('button', { name: /学習を始める/ }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
+    const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
+    expect(sent.training_config).toEqual({ mode: 'standard', action_mode: 'continuous', reaction: 'fast' })
+    expect(sent.reward_config).toEqual({ speed: 0.3, inner_proximity: 0.8 })
+  })
+
+  it('入れられない項目は、案内に出る', async () => {
+    indexRuns = [savedRun({ reaction: undefined })]
+    history.replaceState(null, '', '/train.html?from=ppo1')
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported li')).toBeTruthy())
+    expect(document.querySelector('#imported')?.textContent).toContain('人間並みの反応: 保存されていないため、既定の値です')
+  })
+
+  it('結果が見つからないとき・学習したモデルでないときは、既定のまま、その旨を出す', async () => {
+    indexRuns = [savedRun({ id: 'pp', kind: 'pure_pursuit' })]
+    history.replaceState(null, '', '/train.html?from=pp')
+    const { unmount } = render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')).toBeTruthy())
+    expect(document.querySelector('#imported')?.textContent).toContain('見つからない')
+    expect(document.querySelector('[data-mode="quick"]')?.className).toBe('on')
+    unmount()
+    history.replaceState(null, '', '/train.html?from=zzz')
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')?.textContent).toContain('見つからない'))
+  })
+
+  it('?from= が無いときは、案内を出さない', async () => {
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    expect(document.querySelector('#imported')).toBeNull()
   })
 })

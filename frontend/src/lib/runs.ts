@@ -141,6 +141,12 @@ export function compareWithBaseline(run: Run, base: Run | undefined, courseId?: 
   return { diff: t - b, improvement: (b - t) / b }
 }
 
+/** 基準との差の色分け。基準より速い（差が0以下）なら faster、遅いなら slower。基準が無ければ、付けない */
+export const comparisonClass = (cmp: { diff: number } | null | undefined): string => {
+  if (!cmp) return ''
+  return cmp.diff <= 0 ? ' faster' : ' slower'
+}
+
 /** 比較の表示。例: 「−3.00 秒（28.6%速い）」「+4.00 秒（40.0%遅い）」。 */
 export function formatComparison(c: Comparison | null): string {
   if (!c) return '—'

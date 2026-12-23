@@ -5,7 +5,7 @@ import { loadCatalog, type Catalog } from './lib/data'
 import { VERSIONS, buildQuery, parseVersion, type Version } from './lib/query'
 import { RESULTS_VERSION_INFO, bestTimes, formatTime, shortCourseLabel } from './lib/results'
 import {
-  DEFAULT_SORT, KIND_FILTER_LABELS, baselineFor, compareWithBaseline, filterByKind, formatComparison, isSortCol, kindLabel, nextSort,
+  DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
   parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
 } from './lib/runs'
 import Shell from './Shell'
@@ -20,14 +20,9 @@ const VERSION_LABELS: Record<Version, string> = {
 
 /**
  * 走行結果の画面（#175）。旧「タイム表」と旧「学習結果」を、1つにまとめた。
- * 上: 固定コースのタイム表（種類・コースで絞り、並べ替え、基準との差を出す）。下: 結果ごとの詳細カード（成績・検証・学習のパラメータ）。
+ * 上: 固定コースのタイム表（種類・コースで絞り、並べ替え、基準との差を出す）。名前をタップすると、詳細（モーダル）（成績・検証・学習のパラメータ）。
  * 版を切り替えると、アドレスも変わる。数字を押すと、そのコース・モデルのプレビューを開く。
  */
-/** 基準との差の色分け。基準より速い（差が0以下）なら faster、遅いなら slower。基準が無ければ、付けない */
-const cmpClass = (cmp: { diff: number } | null | undefined) => {
-  if (!cmp) return ''
-  return cmp.diff <= 0 ? ' faster' : ' slower'
-}
 
 /** 走行結果のアドレス（版・並べ替え・開いている詳細） */
 function resultsQuery(version: Version, sort: TableSort, run: string | null): string {
@@ -123,7 +118,7 @@ export default function Results() {
         <summary>見かた</summary>
         <div className="info">
           易=易しい 標=標準 難=難しい。数字をタップすると、そのコースとモデルのプレビューを開きます。タイムは、同じ版のコースの中だけで比べます。
-          名前の下の「基準との差」は、同じ操作方式の基準（Pure Pursuit）と比べた差です。未完走のときや、条件が違うときは、比べません（—）。
+          基準（Pure Pursuit）との差は、名前をタップして開く詳細に出ます。同じ操作方式の基準と比べ、未完走のときや、条件が違うときは、比べません（—）。
           見出し（モデル・各コース・合計）をタップすると、その列で並べ替えます。もう一度タップすると、向きが逆になります。
           名前をタップすると、詳細（成績・検証・学習のパラメータ）が開きます。
         </div>
@@ -214,8 +209,6 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
               </tr>
               {shown.map((r) => {
                 const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
-                const base = baselineFor(r, catalog.runs)
-                const cmp = compareWithBaseline(r, base)
                 return (
                   <tr key={r.id} data-run-row={r.id}>
                     <td>
@@ -229,9 +222,6 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       >{r.name}</a>
                       {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
                       {r.archived && <span className="archived-tag">アーカイブ</span>}
-                      {r.kind !== 'pure_pursuit' && ( // 基準そのものには、「基準」のタグが付くので、差は出さない
-                        <div className={`cmp${cmpClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
-                      )}
                     </td>
                     {courses.map((c) => {
                       const t = r.summary.lap_times?.[c.id] ?? null
