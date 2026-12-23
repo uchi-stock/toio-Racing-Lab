@@ -60,8 +60,18 @@ npm run build     # frontend/dist/ に出力
 - 公開URLでの動作確認（12項目）は、`scripts/e2e-hosting.js`。移行の前後で、同じ確認が通る
 - 共通CIは、`packages` の `frontend` で、vitest を実行する
 
+## 単体テストとカバレッジ（#195）
+
+- テストは、vitest と Testing Library。`npm test` が、カバレッジつきで実行する
+- カバレッジの計測対象は、`src` 配下の全ソース（`vite.config.ts` の `test.coverage.include`）。テストの無いファイルも、0%として集計に出る
+- CIの閾値は、`ci.yml` の `coverage_threshold: 80`。行・文・分岐・関数の4つの指標が、すべて80%以上であること
+- 未計測のファイルがあるとき、CIは失敗する（`coverage_unmeasured_mode: "fail"`）
+- 実測（2026-12-23）は、行95%・文92%・分岐84%・関数91%。閾値は、段階的に上げる
+- 画面ごとの入口（`main*.tsx`）は、`entries.test.tsx` が、`#root` へ画面が出ることを確かめる
+- 描画（`lib/course.ts`）は、呼び出しを記録する偽のキャンバスで確かめる（jsdomには、描く機能が無い）
+
 ## 標準構成のうち、まだ入れていないもの
 
 - 共通のナビゲーション・フォント・バージョン表示（`shared/ui`）。画面を移し終えてから、まとめて入れる
 - PWAの更新の反映・ローディング・アイコン（#52）。今は、手書きのService Workerのまま
-- lint の厳格化・カバレッジの閾値。次の段階（モダナイズ）で考える
+- lint の厳格化。モダナイズの観点として、別のIssueで進める（#194）

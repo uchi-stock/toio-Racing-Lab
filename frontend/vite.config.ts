@@ -38,5 +38,13 @@ export default defineConfig({
     retry: process.env.CI ? 2 : 0,
     setupFiles: './src/setupTests.ts',
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // カバレッジ（#195）。src配下の全ソースを数える（テストの無いファイルも0%として出る。Vitestは、既定では、テストから読み込まれたファイルしか数えない）。
+    // 共通CIは、json-summary を読んで、閾値を判定する（ci.yml の coverage_threshold）
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx,js,jsx}'],
+      exclude: ['src/**/*.test.{ts,tsx,js,jsx}', 'src/setupTests.ts', 'src/vite-env.d.ts'],
+      reporter: ['text', 'json-summary'],
+    },
   },
 })
