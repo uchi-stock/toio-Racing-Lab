@@ -51,6 +51,7 @@ export function CourseCards({ form, set }: Pick<FormProps, 'form' | 'set'>) {
         </button>
       ))}
     </div>
+    <p className="hint" id="course-shape-note">絵は見本の1例です。学習のたびに、コースの形は変わります。</p>
     </>
   )
 }
