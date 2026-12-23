@@ -7,6 +7,10 @@
 既定値は、toio コア キューブの実寸（docs/toio-specs.md）。車輪の間隔 26.6mm、最高速度 350mm/秒。
 座標のユニットへの換算は、mat.MM_PER_UNIT（導出値。実機で確かめる: #40）。
 旧い仮置きの値（車輪間距離26・最大速度100）は、``LEGACY_PARAMS``。固定コース v1・v2 の計測は、これで行った。
+
+旋回の限界（#184）: 速さと旋回の速さ（角速度）の積＝横方向の加速度に、上限（``max_lateral_accel``）を置く。
+上限を超える旋回は、できない。指令どおりに曲がれず、外へ膨らむ（速いまま急カーブに入ると、曲がりきれない）。
+その場の旋回（速さがほぼ0）は、積が小さいので、制限されない。0は、制限なし（固定コース v3〜v6 の計測は、これで行った）。
 """
 
 from __future__ import annotations
@@ -19,14 +23,25 @@ from ..mat import CUBE_MAX_SPEED_MM_S, CUBE_TREAD_MM, mm_to_units
 from .track import wrap_angle
 
 
+# 旋回の限界の仮置き（実機で測れたら、差し替える: #184・#40）。
+# この車両は、運動学だけでも、横方向の加速度が約1,670（= 最高速度^2 / (2 × 車輪間距離)）を超えられない。
+# それより大きい値では、上限が一度も効かない。そこで、固定コース（v6）でいちばん急なカーブ（半径およそ10ユニット≒14mm）を、
+# 最高速度の約4割の速さ（≒101ユニット/秒）で、ぎりぎり曲がれる大きさにした: 101^2 / 10 ≒ 1,000。
+# 半径40ユニット（オーバルの端）では、最高速度の約8割まで。直線と、ゆるいカーブは、最高速度のまま走れる。
+DEFAULT_MAX_LATERAL_ACCEL = 1000.0
+
+
 @dataclass(frozen=True)
 class VehicleParams:
     wheel_base: float = mm_to_units(CUBE_TREAD_MM)  # 車輪間距離 [unit]（26.6mm ≒ 19.3）
     max_speed: float = mm_to_units(CUBE_MAX_SPEED_MM_S)  # 車輪の最大速度 [unit/s]（350mm/秒 ≒ 253.6）
     motor_lag: float = 0.0  # モーター応答の一次遅れ時定数 [s]。0で無効
+    # 横方向の加速度の上限 [unit/s^2]。0で制限なし。既定は、仮置き（実機で測れたら差し替える: #40）
+    max_lateral_accel: float = DEFAULT_MAX_LATERAL_ACCEL
 
 
-LEGACY_PARAMS = VehicleParams(wheel_base=26.0, max_speed=100.0)  # 旧い仮置きの値（v1・v2の計測時）
+LEGACY_PARAMS = VehicleParams(wheel_base=26.0, max_speed=100.0, max_lateral_accel=0.0)  # 旧い仮置きの値（v1・v2の計測時）
+UNLIMITED_TURN_PARAMS = VehicleParams(max_lateral_accel=0.0)  # 旋回の限界が無い、実寸の車両（v3〜v6の計測時）
 
 
 class Vehicle:
@@ -50,7 +65,14 @@ class Vehicle:
 
     @property
     def yaw_rate(self) -> float:
-        return (self.v_r - self.v_l) / self.params.wheel_base
+        """実際の旋回の速さ [rad/s]。横方向の加速度の上限を超える分は、曲がれない（外へ膨らむ）。"""
+        w = (self.v_r - self.v_l) / self.params.wheel_base
+        limit = self.params.max_lateral_accel
+        v = abs(self.speed)
+        if limit > 0.0 and v > 1e-9:
+            cap = limit / v
+            return max(-cap, min(cap, w))
+        return w
 
     def step(self, action, dt: float) -> None:
         """``action = [left, right]``（各-1.0〜1.0）で ``dt`` 秒進める。"""
