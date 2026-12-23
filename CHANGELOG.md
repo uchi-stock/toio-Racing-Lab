@@ -1,3 +1,10 @@
+# [1.25.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.24.0...v1.25.0) (2026-12-23)
+
+
+### Features
+
+* **frontend:** 学習画面の設定を、コースのカード・スライダー・畳んだ詳細設定にする ([#187](https://github.com/uchi-stock/toio-Racing-Lab/issues/187)) ([5c90052](https://github.com/uchi-stock/toio-Racing-Lab/commit/5c90052d09b657e72ef7ce56731c9cd86a4e044d)), closes [#170](https://github.com/uchi-stock/toio-Racing-Lab/issues/170)
+
 # [1.24.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.23.1...v1.24.0) (2026-12-23)
 
 
