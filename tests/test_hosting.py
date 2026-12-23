@@ -95,7 +95,9 @@ def test_hosting_workflow_builds_the_frontend_and_ships_its_output():
     assert "npm run build" in workflow and 'aws s3 sync frontend/dist "s3://$BUCKET"' in workflow
     assert "workflow_call" in workflow  # 配信は、CD（cd.yml）が、リリースのあとに呼び出す（#53）
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert '{"dir":"frontend"}' in ci  # frontend のテストも、CIで実行する
+    assert '"dir":"frontend"' in ci  # frontend のテストも、CIで実行する
+    assert '"coverage_threshold":80' in ci  # frontend のカバレッジ閾値（#195）。実測より少し下で、段階的に上げる
+    assert 'coverage_unmeasured_mode: "fail"' in ci  # テストの無いソースが集計から消えたら、CIを失敗させる
 
 
 def test_the_root_page_belongs_to_the_react_app():
