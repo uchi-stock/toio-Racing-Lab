@@ -48,7 +48,7 @@ function useOpenRun(version: Version, sort: TableSort) {
     setOpenId(id)
   }
   const closeRun = () => {
-    if (history.state?.sheet) {
+    if (history.state?.modal) {
       history.back() // 足した履歴を戻す（popstate で閉じる）
     } else {
       history.replaceState(history.state, '', resultsQuery(version, sort, null))
