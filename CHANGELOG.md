@@ -1,3 +1,10 @@
+# [1.46.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.45.0...v1.46.0) (2026-12-23)
+
+
+### Features
+
+* 規則を直す方式（lookahead_speed_residual）を追加し、1回目の学習結果を登録（[#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)） ([#296](https://github.com/uchi-stock/toio-Racing-Lab/issues/296)) ([6a0056d](https://github.com/uchi-stock/toio-Racing-Lab/commit/6a0056d7570ba81eaab0c6bf8a59991aaa0c4f93))
+
 # [1.45.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.44.0...v1.45.0) (2026-12-23)
 
 
