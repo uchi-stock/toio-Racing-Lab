@@ -1307,16 +1307,16 @@
    "action_mode": "continuous",
    "reaction": "none",
    "offtrack": "respawn",
-   "created": "2026-12-23T04:25:27+00:00",
+   "created": "2026-12-23T06:18:01+00:00",
    "model": null,
    "summary": {
     "completed": 3,
     "courses": 3,
-    "total_time": 10.5,
+    "total_time": 7.5,
     "lap_times": {
-     "oval": 3.55,
-     "fuji": 3.65,
-     "driving-school": 3.3
+     "oval": 1.75,
+     "fuji": 3.0,
+     "driving-school": 2.75
     },
     "respawns": {
      "oval": 0,
@@ -1328,12 +1328,18 @@
     "wide": {
      "lookahead_max": 40.0,
      "curve_gain": 1.0,
-     "bend_window": 60.0
+     "bend_window": 60.0,
+     "speed_ratio": 1.0,
+     "curve_slowdown": 5.0,
+     "brake_window": 20.0
     },
     "narrow": {
      "lookahead_max": 40.0,
      "curve_gain": 0.5,
-     "bend_window": 20.0
+     "bend_window": 20.0,
+     "speed_ratio": 1.0,
+     "curve_slowdown": 5.0,
+     "brake_window": 20.0
     },
     "narrow_below_width": 24.0
    },
@@ -1341,7 +1347,7 @@
     "episodes": 20,
     "wide": {
      "completion_rate": 1.0,
-     "mean_lap_time": 6.02
+     "mean_lap_time": 3.46
     }
    }
   }
