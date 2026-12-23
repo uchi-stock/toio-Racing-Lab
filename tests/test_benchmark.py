@@ -9,11 +9,11 @@ from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
 def test_current_fixed_courses_are_the_three_hand_designed_ones():
-    """現在の版（v5）は、3本。オーバルなど・富士スピードウェイ・教習所（#62・#65）。"""
+    """現在の版（v5）は、3本。オーバル・富士スピードウェイ・教習所（#62・#65）。"""
     courses = benchmark.load()
     assert benchmark.VERSION == "v5"
     assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "driving-school"]
-    assert [c["label"] for c in courses] == ["オーバルなど", "富士スピードウェイ", "教習所"]
+    assert [c["label"] for c in courses] == ["オーバル", "富士スピードウェイ", "教習所"]
     assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
     assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
 

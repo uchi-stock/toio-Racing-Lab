@@ -12,7 +12,7 @@ const frames = Array.from({ length: 21 }, (_, i) => [i * 5, 0, 0])
 const course = (id: string, label: string) => ({
   id, label, width: 20, length: 300, min_radius_ratio: 1.2, centerline: [[0, 0], [100, 0], [100, 40], [0, 40]],
 })
-const bench = { courses: [course('oval', 'オーバルなど（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
+const bench = { courses: [course('oval', 'オーバル（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
 
 const OPTIONS = {
   modes: { quick: 50000, standard: 200000, deep: 1000000 }, max_timesteps: 1000000, budget: 0.1,

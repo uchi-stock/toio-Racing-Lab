@@ -13,7 +13,7 @@ const RUNS = [run('pp', 'Pure Pursuit', { oval: 3.6, fuji: 3.65 }), run('ppo', '
 beforeEach(() => {
   history.replaceState(null, '', '/results.html?v=v5')
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const body = url.includes('index_') ? { runs: RUNS } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+    const body = url.includes('index_') ? { runs: RUNS } : { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 })
@@ -94,7 +94,7 @@ const DETAIL_RUNS: Run[] = [
 describe('Results（走行結果: 旧「学習結果」の統合）', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('index_') ? { runs: DETAIL_RUNS } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+      const body = url.includes('index_') ? { runs: DETAIL_RUNS } : { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
   })
