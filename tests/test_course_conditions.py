@@ -121,18 +121,44 @@ def test_hard_preset_is_narrow_and_tight_like_the_fixed_courses():
     hard = PRESETS["hard"]
     assert hard.shape == "tough" and hard.fit_a4 and hard.min_radius_ratio == 0.4
     assert hard.width[1] <= 20.0  # 固定コース（約16〜19）と同じ細さ（約28mm以下）
-    assert set(TOUGH_SHAPES) == {"fuji_like", "hairpin", "chicane"}
+    assert set(TOUGH_SHAPES) == {"fuji_like", "hairpin", "chicane", "driving_school_like"}
 
 
-def test_hard_preset_mixes_the_three_shapes_by_seed_and_always_generates():
+def test_hard_preset_mixes_the_four_shapes_by_seed_and_always_generates():
     from toio_racer.simulator.generator import PRESETS, TOUGH_SHAPES
 
     names = set()
-    for seed in range(1, 13):
+    for seed in range(1, 17):
         t = generate_track(seed, conditions=PRESETS["hard"])
         assert t.closed and t.min_separation() >= 1.15 * t.width
         assert t.min_radius() >= 0.4 * t.width * 0.99  # 曲がりの下限（固定コースと同じ）
         names.add(t.name.split()[0])
-    assert names == set(TOUGH_SHAPES)  # 3つの型が、シードに応じて混ざる
+    assert names == set(TOUGH_SHAPES)  # 4つの型が、シードに応じて混ざる
     a = generate_track(7, conditions=PRESETS["hard"])
     assert np.array_equal(a.points, generate_track(7, conditions=PRESETS["hard"]).points)  # 同じシードは、同じ形
+
+
+# ---- 教習所風（#297）: 直角に近い角の連続を、学習用の道に入れる ----
+def test_driving_school_like_generates_drivable_courses_with_right_angle_corners():
+    """教習所風は、走行不能な道を検査で除き、直角に近い角（向きの変化の合計が大きい）を持つ。"""
+    cond = CourseConditions.parse(["width=14-20", "fit_a4=true", "min_radius_ratio=0.4", "shape=driving_school_like"])
+    for seed in range(20):
+        t = generate_track(seed, conditions=cond)
+        assert t.name.startswith("driving_school_like") and t.closed
+        assert t.min_radius() >= 0.4 * t.width * 0.99
+        assert t.min_separation() >= 1.15 * t.width
+        # 1周の向きの変化（絶対値の合計）は、楕円（2π）より大きい。クランクとS字で、逆向きの曲がりが入るため
+        assert t.bend_ahead(0.0, t.length) > 2 * np.pi * 1.2
+
+
+def test_driving_school_like_is_not_the_fixed_driving_school_course():
+    """固定の教習所（評価用）そのものは、学習に出ない。形の傾向だけを、シードごとに変える。"""
+    from toio_racer.simulator.layouts import layout_track
+
+    fixed = layout_track("driving_school")
+    cond = CourseConditions.parse(["width=14-20", "fit_a4=true", "min_radius_ratio=0.4", "shape=driving_school_like"])
+    shapes = [generate_track(seed, conditions=cond) for seed in range(8)]
+    for t in shapes:
+        assert not (len(t.points) == len(fixed.points) and np.allclose(t.points, fixed.points))
+    # シードごとに形が変わる（同じ形の繰り返しではない）
+    assert len({round(t.length, 1) for t in shapes}) >= 4
