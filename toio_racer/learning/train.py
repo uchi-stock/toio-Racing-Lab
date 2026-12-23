@@ -148,6 +148,8 @@ def train(
     model.learn(total_timesteps=timesteps, callback=[callback, job_cb], reset_num_timesteps=not resume_from)
     train_seconds = time.time() - t0
     model.save(os.path.join(path, "model.zip"))
+    # 難しい条件で、コースを生成できず、使わなかったシード（#283）。環境ごとに、持っている
+    skipped = sorted({sd for lst in env.get_attr("skipped_seeds") for sd in lst})
 
     seeds = list(VALIDATION_SEEDS)[:eval_episodes]
     meta = {
@@ -164,6 +166,7 @@ def train(
         "train_offtrack_mode": train_offtrack_mode,  # 学習中の扱い（#179）
         "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO,
         "course_conditions": conditions.to_dict() if conditions else "default",
+        "skipped_seeds": skipped,  # コースを生成できず、学習に使わなかったシード（#283）
         "n_envs": n_envs,
         "hyperparameters": {
             "learning_rate": learning_rate,
