@@ -26,6 +26,7 @@ STEPS_PER_SECOND = {
     # 先読み方式（反応の遅れは、指定できない。jobs/runner.py）。lookahead_speed は、実測（難しいコース・4環境）: 20万ステップ254秒
     ("lookahead", "none"): 790.0,  # 仮置き（lookahead_speed と同じ。未測定）
     ("lookahead_speed", "none"): 788.0,
+    ("lookahead_speed_residual", "none"): 600.0,  # 仮置き（規則の値を、毎ステップ計算する分、lookahead_speed より遅い想定。実測したら直す）
 }
 # 学習モード: ステップ数の目安（連続値・反応なしの場合）。上限は「Deep」
 MODES = {"quick": 50_000, "standard": 200_000, "deep": 1_000_000}

@@ -127,9 +127,9 @@ export const STATUS_LABEL: Record<JobStatus, string> = {
 export const isActive = (s: JobStatus) => s === 'QUEUED' || s === 'RUNNING' || s === 'CHECKPOINTING' || s === 'EVALUATING'
 
 export const MODE_LABEL: Record<string, string> = { quick: 'クイック', standard: '標準', deep: 'じっくり' }
-export const ACTION_LABEL: Record<string, string> = { continuous: 'なめらか（連続）', discrete: '実機と同じ（選択式）', lookahead: 'AIが先読み距離を決める', lookahead_speed: 'AIが先読み距離と速さを決める' }
+export const ACTION_LABEL: Record<string, string> = { continuous: 'なめらか（連続）', discrete: '実機と同じ（選択式）', lookahead: 'AIが先読み距離を決める', lookahead_speed: 'AIが先読み距離と速さを決める', lookahead_speed_residual: 'AIが規則を直す（先読み距離と速さ）' }
 /** 先読み方式（AIが先読み距離、または先読み距離と目標速度を決める）。反応の遅れは、指定できない（サーバー側と同じ。jobs/runner.py） */
-export const isLookaheadMode = (actionMode: string): boolean => actionMode === 'lookahead' || actionMode === 'lookahead_speed'
+export const isLookaheadMode = (actionMode: string): boolean => actionMode === 'lookahead' || actionMode === 'lookahead_speed' || actionMode === 'lookahead_speed_residual'
 export const REACTION_LABEL: Record<string, string> = { none: 'なし', fast: '速い人', human: '人並み' }
 /** 人間らしさ（反応の遅れ）の、一言の説明（判断の間隔と、反応の遅れ。environment/human_like.py の値）。 */
 export const REACTION_HINT: Record<string, string> = {

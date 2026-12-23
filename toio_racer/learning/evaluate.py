@@ -11,7 +11,7 @@ from typing import Callable
 
 import numpy as np
 
-from ..controller.pure_pursuit import AdaptivePurePursuit, DiscretePurePursuit, PurePursuit
+from ..controller.pure_pursuit import AdaptivePurePursuit, DiscretePurePursuit, PurePursuit, narrow_kwargs, rule_kwargs
 from ..environment.racing_env import RacingEnv
 from ..simulator.generator import TEST_SEEDS, TRAIN_SEEDS, VALIDATION_SEEDS
 
@@ -21,12 +21,8 @@ SPLITS = {"train": TRAIN_SEEDS, "validation": VALIDATION_SEEDS, "test": TEST_SEE
 PolicyFactory = Callable[[RacingEnv], Callable[[np.ndarray], np.ndarray]]
 
 
-NARROW_ROAD = 24.0  # これより狭い道（v5の富士・教習所）では、連続値のPure Pursuitの先読みを短く、曲がりでの減速を弱くする
-NARROW_PP = {"lookahead_min": 8.0, "speed_ratio": 0.7, "curve_slowdown": 5.0}
-
-
 def _pp_kwargs(env: RacingEnv) -> dict:
-    return dict(NARROW_PP) if env.track.width < NARROW_ROAD else {}
+    return narrow_kwargs(env.track.width)
 
 
 def pure_pursuit_factory(env: RacingEnv):
@@ -50,18 +46,8 @@ def pure_pursuit_factory(env: RacingEnv):
     return act
 
 
-# 先読みを動的に変えるPure Pursuitの設定（#171）。広い道・狭い道で、固定版と同じ土台（先読みの下限・速さ・曲がりでの減速）に、
-# 先読みの上限と、前方の曲がりへの反応、目標速度（#171 Phase 3）を足す。値は、固定コースの合計タイムが最も短かった組み合わせ（docs/adaptive-pure-pursuit.md に、試した範囲と結果）
-# 目標速度: 最高速度まで上げ（speed_ratio=1.0）、いまの曲率での減速は弱く（curve_slowdown=5。固定版は40）、20ユニット先のカーブの手前から減速する
-ADAPTIVE_WIDE = {"lookahead_max": 40.0, "curve_gain": 1.0, "bend_window": 60.0, "speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}
-# 細い道（富士・教習所）は、旋回の限界（#184）があるので、v6までより強く減速し、先のカーブの手前の減速（brake_window）は、使わない。
-# v7の固定コースで探索し（curve_slowdown 10〜30・brake_window 0〜40）、コースアウト0で最速・検証の細い道も速い組み合わせを選んだ（docs/adaptive-pure-pursuit.md）
-ADAPTIVE_NARROW = {"lookahead_max": 40.0, "curve_gain": 0.5, "bend_window": 20.0, "speed_ratio": 1.0, "curve_slowdown": 15.0, "brake_window": 0.0}
-
-
 def adaptive_kwargs(env: RacingEnv) -> dict:
-    base = _pp_kwargs(env)
-    return {**base, **(ADAPTIVE_NARROW if env.track.width < NARROW_ROAD else ADAPTIVE_WIDE)}
+    return rule_kwargs(env.track.width)
 
 
 def adaptive_pure_pursuit_factory(env: RacingEnv):
@@ -80,6 +66,8 @@ def adaptive_pure_pursuit_factory(env: RacingEnv):
 
 def rule_lookahead_factory(env: RacingEnv):
     """lookahead モードで、PPOの代わりに、規則（速さと前方の曲がり）で先読みを決める方策（B。#171 Phase 2の比較対象）。"""
+    if env.residual:  # 残差の操作: 行動0＝規則そのもの（#171 Phase 3c）
+        return lambda _obs: np.zeros(2, dtype=np.float32)
     pp = AdaptivePurePursuit(env.track, env.vehicle.params, **adaptive_kwargs(env))
 
     def act(_obs):
@@ -88,11 +76,8 @@ def rule_lookahead_factory(env: RacingEnv):
         if not env.speed_control:
             return np.array([env.action_for_lookahead(ld)], dtype=np.float32)
         # lookahead_speed: 目標速度も、規則（Phase 3a）で決めて、同じ行動の形で返す（PPOとの比較・模倣の基準。#171 Phase 3b）
-        pp.lookahead_override, pp.speed_override = ld, None
-        n = len(pp.trace)
-        target, _, _ = pp.plan(v.x, v.y, v.theta, v.speed)
-        del pp.trace[n:]  # 先読みの計算のために呼んだだけ。走行ログには、残さない
-        return np.array([env.action_for_lookahead(ld), env.action_for_target_speed(target / env.vehicle.params.max_speed)], dtype=np.float32)
+        ld, ratio = pp.rule_values(v.x, v.y, v.theta, v.speed)
+        return np.array([env.action_for_lookahead(ld), env.action_for_target_speed(ratio)], dtype=np.float32)
 
     return act
 

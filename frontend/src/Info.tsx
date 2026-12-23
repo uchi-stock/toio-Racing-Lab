@@ -15,6 +15,7 @@ const ACTION_DETAIL: Record<string, string> = {
   discrete: '選択式（実機相当の13種類）',
   lookahead: 'AIが先読み距離を決める（左右のモーターは、Pure Pursuitが計算する）',
   lookahead_speed: 'AIが先読み距離と目標速度を決める（左右のモーターは、Pure Pursuitが計算する）',
+  lookahead_speed_residual: 'AIが、規則（Pure Pursuit）が決めた先読み距離と目標速度を、直す（0＝規則どおり。左右のモーターは、Pure Pursuitが計算する）',
 }
 const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
 

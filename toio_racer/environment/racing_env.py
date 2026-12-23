@@ -8,6 +8,8 @@
     観測は、13次元に「いまの先読み距離」「前方の曲がり」を足した15次元
   - ``lookahead_speed``: 先読み距離と、目標速度（対最大速度の0.2〜1.0）を、PPOが決める（2次元・各-1.0〜1.0。#171 Phase 3b）。
     観測は、``lookahead`` の15次元に「いまの目標速度」を足した16次元
+  - ``lookahead_speed_residual``: 規則（先読みを動的に変えるPure Pursuit）の値からの**修正**を、PPOが決める（2次元・各-1.0〜1.0。#171 Phase 3c）。
+    行動0＝規則そのもの。先読み距離に ``RESIDUAL_LOOKAHEAD`` 、目標速度に ``RESIDUAL_SPEED`` を、行動±1で足す。観測は、``lookahead_speed`` と同じ16次元
 - 終了: ゴール（一周）/ コースアウト。打ち切り: 制限時間
 - コースは ``tracks``（固定のコース群）か ``seeds``（シードから生成）で指定する
 """
@@ -22,7 +24,7 @@ import numpy as np
 from gymnasium import spaces
 
 from .. import flags
-from ..controller.pure_pursuit import LOOKAHEAD_RANGE, LOOKAHEAD_SPEED, TARGET_SPEED_RANGE, AdaptivePurePursuit
+from ..controller.pure_pursuit import LOOKAHEAD_RANGE, LOOKAHEAD_SPEED, TARGET_SPEED_RANGE, AdaptivePurePursuit, rule_kwargs
 from ..simulator.generator import TRAIN_SEEDS, CourseConditions, generate_track
 from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import Vehicle, VehicleParams
@@ -33,6 +35,10 @@ from .reward import INNER_LOOKAHEAD, RewardConfig, edge_closeness, inner_closene
 
 MIN_SPEED_RATIO = 0.25  # この平均速度（対最大速度）で走れば制限時間内に完走できる
 LOOKAHEAD_DELTA_PENALTY = 0.02  # 先読み距離の急な変化への減点（変化量 0〜2 の半分にかける。#171）
+ACTION_MODES = ("continuous", "discrete", "lookahead", "lookahead_speed", "lookahead_speed_residual")
+LOOKAHEAD_ACTION_MODES = ("lookahead", "lookahead_speed", "lookahead_speed_residual")
+RESIDUAL_LOOKAHEAD = 12.0  # 残差の操作: 行動±1が、規則の先読み距離に足す量（ユニット。範囲8〜60のうち、約±23%）
+RESIDUAL_SPEED = 0.25  # 残差の操作: 行動±1が、規則の目標速度（対最大速度）に足す量
 LOOKAHEAD_BEND_NORM = math.pi / 2  # 前方の曲がりの正規化（これ以上の曲がりは、1に丸める）
 SPIN_SHARE = 0.75  # コースアウトの停止時間のうち、その場でスピンする割合（残りは、中心線へ移動。#107）
 
@@ -64,8 +70,8 @@ class RacingEnv(gym.Env):
             raise ValueError("tracksとseedsは同時に指定できません")
         if offtrack_mode not in ("gameover", "respawn"):
             raise ValueError("offtrack_modeは gameover か respawn を指定してください")
-        if action_mode not in ("continuous", "discrete", "lookahead", "lookahead_speed"):
-            raise ValueError("action_modeは continuous・discrete・lookahead・lookahead_speed のどれかを指定してください")
+        if action_mode not in ACTION_MODES:
+            raise ValueError("action_modeは " + "・".join(ACTION_MODES) + " のどれかを指定してください")
         self._fixed_tracks = list(tracks) if tracks is not None else None
         self._seeds = list(seeds) if seeds is not None else list(TRAIN_SEEDS)
         self.skipped_seeds: list[int] = []  # コースを生成できず、使わなかったシード（#283）
@@ -78,8 +84,9 @@ class RacingEnv(gym.Env):
         self.render_mode = render_mode
         self.action_mode = action_mode
         self.discrete = action_mode == "discrete"
-        self.lookahead = action_mode in ("lookahead", "lookahead_speed")  # 先読み距離を、PPOが決める（目標速度も決める版を含む）
-        self.speed_control = action_mode == "lookahead_speed"  # 目標速度も、PPOが決める（#171 Phase 3b）
+        self.lookahead = action_mode in LOOKAHEAD_ACTION_MODES  # 先読み距離を、PPOが決める（目標速度も決める版・規則からの修正を決める版を含む）
+        self.speed_control = action_mode in ("lookahead_speed", "lookahead_speed_residual")  # 目標速度も、PPOが決める（#171 Phase 3b）
+        self.residual = action_mode == "lookahead_speed_residual"  # 行動は、規則の値からの修正（0＝規則そのもの。#171 Phase 3c）
         if self.discrete and not flags.is_enabled("discrete_actions"):
             raise RuntimeError("選択式の操作（discrete_actions）は無効です")
         self.action_set = action_set or ActionSet()
@@ -108,6 +115,7 @@ class RacingEnv(gym.Env):
         else:
             self.action_space = spaces.Box(-1.0, 1.0, (2,), dtype=np.float32)
         self._pp: AdaptivePurePursuit | None = None
+        self._rule: AdaptivePurePursuit | None = None  # 残差の操作の、規則の値を出す役（走行は、_pp が受け持つ）
         self._ld_action = 0.0
         self._sp_action = 0.0
         self.track: Track | None = None
@@ -207,6 +215,8 @@ class RacingEnv(gym.Env):
         if self.lookahead:  # コースごとに、Pure Pursuitを作り直す。先読みは、中間（0）から始める
             lo, hi = LOOKAHEAD_RANGE
             self._pp = AdaptivePurePursuit(track, self.vehicle.params, lookahead_min=lo, lookahead_max=hi, **LOOKAHEAD_SPEED)
+            if self.residual:
+                self._rule = AdaptivePurePursuit(track, self.vehicle.params, **rule_kwargs(track.width))
             self._ld_action = 0.0
             self._sp_action = 0.0
         return self._with_extras(obs, s), {"track_id": track.track_id}
@@ -262,13 +272,19 @@ class RacingEnv(gym.Env):
             a = float(vec[0])
             ld_delta = abs(a - self._ld_action)
             self._ld_action = a
-            self._pp.lookahead_override = self.lookahead_for_action(a)
+            v = self.vehicle
+            rule_ld, rule_sp = self._rule.rule_values(v.x, v.y, v.theta, v.speed) if self.residual else (0.0, 0.0)
+            # 残差の操作は、規則の値に足す（範囲に収める。記録にも、収めた値が残る）。それ以外は、行動を、そのまま値に直す
+            self._pp.lookahead_override = (
+                float(np.clip(rule_ld + RESIDUAL_LOOKAHEAD * a, *LOOKAHEAD_RANGE)) if self.residual else self.lookahead_for_action(a)
+            )
             if self.speed_control:  # 目標速度も、PPOが決める（#171 Phase 3b）。足りない要素は、中間（0）
                 sp = float(vec[1]) if vec.size > 1 else 0.0
                 ld_delta += abs(sp - self._sp_action)  # 先読み距離と同じ、急な変化への減点に含める
                 self._sp_action = sp
-                self._pp.speed_override = self.target_speed_for_action(sp)
-            v = self.vehicle
+                self._pp.speed_override = (
+                    float(np.clip(rule_sp + RESIDUAL_SPEED * sp, *TARGET_SPEED_RANGE)) if self.residual else self.target_speed_for_action(sp)
+                )
             cmd = np.clip(self._pp.action(v.x, v.y, v.theta, v.speed), -1.0, 1.0).astype(np.float32)
             n = self.repeat
         elif self.discrete:

@@ -105,8 +105,12 @@ export function sortQuery(s: TableSort): string {
 }
 
 /** 比べる基準（Pure Pursuit）。同じ操作方式のものを選ぶ。 */
+// 規則からの修正を学習する操作（残差）の基準は、規則そのもの（先読み距離と目標速度を規則で決める基準）と、同じ走りになる
+const BASELINE_MODE: Record<string, string> = { lookahead_speed_residual: 'lookahead_speed' }
+
 export function baselineFor(run: Run, runs: Run[]): Run | undefined {
-  const mode = run.action_mode ?? 'continuous'
+  const own = run.action_mode ?? 'continuous'
+  const mode = BASELINE_MODE[own] ?? own
   return runs.find((r) => r.kind === 'pure_pursuit' && (r.action_mode ?? 'continuous') === mode)
 }
 
@@ -178,7 +182,7 @@ export const CONTROLLER_LABELS: Record<string, string> = {
   brake_window: '先のカーブを見て減速する距離',
 }
 
-const ACTION_NAMES: Record<string, string> = { discrete: '選択式', lookahead: '先読み距離を学習', lookahead_speed: '先読み距離と目標速度を学習' }
+const ACTION_NAMES: Record<string, string> = { discrete: '選択式', lookahead: '先読み距離を学習', lookahead_speed: '先読み距離と目標速度を学習', lookahead_speed_residual: '規則の修正を学習' }
 export const actionLabel = (run: Run): string => ACTION_NAMES[run.action_mode ?? ''] ?? '連続値'
 
 export const reactionLabel = (run: Run): string => (!run.reaction || run.reaction === 'none' ? 'なし' : run.reaction)
