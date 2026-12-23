@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SESSION_KEY } from './lib/auth'
-import { ApiError, buildRequest, formatCost, formatSeconds, isActive, summaryLine, trainingApi, type Job } from './lib/training'
+import { ApiError, REWARD_FIELDS, buildRequest, changedWeightCount, formatCost, formatSeconds, isActive, summaryLine, trainingApi, weightsSummary, type Job } from './lib/training'
 import Train from './Train'
 
 // 学習の依頼API（#141）は、偽物に差し替える。本物のAWS・学習は、使わない（#25）。
@@ -78,10 +78,9 @@ describe('学習画面', () => {
     expect(start.textContent).toContain('今日の残り 47回')
     await user.click(document.querySelector('[data-mode="standard"]') as HTMLElement)
     await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement)
-    await user.click(screen.getByText('報酬の重み（走りの性格）'))
+    await user.click(screen.getByText('走りの性格を調整する'))
     const speed = document.querySelector('[data-weight="speed"]') as HTMLInputElement
-    await user.clear(speed)
-    await user.type(speed, '0.3')
+    fireEvent.change(speed, { target: { value: '0.3' } }) // スライダーを動かす
     await user.click(start)
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
@@ -227,5 +226,79 @@ describe('lib/training', () => {
     await expect(mk(vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ error: '予算を超えます' }) }) as Response)).list()).rejects.toThrow('予算を超えます')
     await expect(mk(vi.fn(async () => ({ ok: false, status: 500, json: async () => { throw new Error('x') } }) as unknown as Response)).list()).rejects.toThrow('しばらくしてから')
     expect(new ApiError('x', 1).status).toBe(1)
+  })
+})
+
+
+describe('学習画面の設定（#170）', () => {
+  const q = (sel: string) => document.querySelector(sel) as HTMLElement
+
+  it('コースは、絵つきのカードで選べる。選んだものが、分かる', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    const cards = document.querySelectorAll('#course-cards [role="radio"]')
+    expect(cards.length).toBe(4)
+    cards.forEach((c) => expect(c.querySelector('svg.course-shape path.road')).toBeTruthy()) // 上から見た道の形
+    expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('true')
+    await user.click(q('[data-course-choice="hard"]'))
+    expect(q('[data-course-choice="hard"]').getAttribute('aria-checked')).toBe('true')
+    expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('false')
+    await user.click(screen.getByRole('button', { name: /学習を始める/ }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
+    const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
+    expect(sent.track_set).toEqual({ difficulty: 'hard' })
+  })
+
+  it('報酬の重みは、初めは閉じていて、閉じたままでも、今の状態が分かる', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    expect((q('#weights-panel') as HTMLDetailsElement).open).toBe(false)
+    expect((q('#reaction-panel') as HTMLDetailsElement).open).toBe(false)
+    expect(q('#weights-state').textContent).toBe('初期値のまま')
+    await user.click(screen.getByText('走りの性格を調整する'))
+    fireEvent.change(q('[data-weight="speed"]'), { target: { value: '0.5' } })
+    fireEvent.change(q('[data-weight="heading"]'), { target: { value: '0.6' } })
+    expect(q('#weights-state').textContent).toBe('2項目を変更')
+    expect(q('[data-weight-value="speed"]').className).toContain('changed') // 初期値と違う項目は、色で示す
+    expect(q('[data-weight-value="speed"]').textContent).toBe('0.5')
+  })
+
+  it('スライダーは、範囲と初期値の目印を持ち、「初期値に戻す」で戻る', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    await user.click(screen.getByText('走りの性格を調整する'))
+    const sliders = document.querySelectorAll<HTMLInputElement>('input[type="range"][data-weight]')
+    expect(sliders.length).toBe(REWARD_FIELDS.length)
+    sliders.forEach((el) => {
+      const f = REWARD_FIELDS.find((x) => x.key === el.dataset.weight)!
+      expect([el.min, el.max, el.step]).toEqual([String(f.min), String(f.max), String(f.step)])
+    })
+    expect(document.querySelectorAll('.weight .default-mark').length).toBe(REWARD_FIELDS.length) // 初期値の目印
+    fireEvent.change(q('[data-weight="speed"]'), { target: { value: '0.9' } })
+    expect(q('#weights-state').textContent).toBe('1項目を変更')
+    await user.click(q('#weights-reset'))
+    expect(q('#weights-state').textContent).toBe('初期値のまま')
+    expect((q('[data-weight="speed"]') as HTMLInputElement).value).toBe('0.1')
+  })
+
+  it('人間らしさ（反応の遅れ）は、選ぶと、一言の説明が出る', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    expect(q('#reaction-state').textContent).toBe('なし')
+    await user.click(screen.getByText('人間らしさ（反応の遅れ）'))
+    await user.click(q('[data-reaction="human"]'))
+    expect(q('#reaction-state').textContent).toBe('人並み')
+    expect(q('#reaction-hint').textContent).toContain('0.3秒遅れて')
+  })
+
+  it('要約の関数: 変えた項目の数を数える（空欄・NaNは数えない）', () => {
+    const d = { progress: 1, speed: 0.1, lateral: 0.5 }
+    expect(weightsSummary(d, d)).toBe('初期値のまま')
+    expect(changedWeightCount({ ...d, speed: 0.3, lateral: NaN }, d)).toBe(1)
+    expect(weightsSummary({ ...d, speed: 0.3, progress: 2 }, d)).toBe('2項目を変更')
   })
 })
