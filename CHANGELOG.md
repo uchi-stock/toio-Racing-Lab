@@ -1,3 +1,10 @@
+# [1.42.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.41.0...v1.42.0) (2026-12-23)
+
+
+### Features
+
+* **frontend:** コースとモデルの情報ページを、区切りと印刷ボタンで読みやすくする（[#275](https://github.com/uchi-stock/toio-Racing-Lab/issues/275)） ([#280](https://github.com/uchi-stock/toio-Racing-Lab/issues/280)) ([83dbb28](https://github.com/uchi-stock/toio-Racing-Lab/commit/83dbb2846d3206a70480adf721faf9802d54e4bc))
+
 # [1.41.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.40.0...v1.41.0) (2026-12-23)
 
 
