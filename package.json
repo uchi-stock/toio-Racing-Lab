@@ -4,7 +4,7 @@
   "private": true,
   "description": "CIのpackage-testジョブからPythonのテストを実行するための入口",
   "scripts": {
-    "test": "python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && python3 -m pytest -q --cov=toio_racer --cov-report=term-missing:skip-covered --cov-fail-under=85"
+    "test": "python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt && python3 -m pytest -q --cov=toio_racer --cov-report=term-missing:skip-covered --cov-fail-under=99"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^7.0.0",
