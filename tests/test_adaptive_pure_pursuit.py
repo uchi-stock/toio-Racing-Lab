@@ -155,3 +155,48 @@ def test_save_run_stores_the_adaptive_kind_with_its_settings_and_the_trace(tmp_p
     for lap in laps["laps"].values():  # 走行ログ（先読み距離・曲率）が残り、画面の再生が読む形（frames）は、そのまま
         assert set(lap["trace"]) == {"dt", "lookahead", "curvature", "speed"} and len(lap["trace"]["lookahead"]) > 10
         assert set(lap) == {"completed", "lap_time", "respawns", "frames", "trace"}
+
+
+# --- 目標速度（#171 Phase 3）---
+
+def test_brake_window_zero_keeps_the_fixed_speed_rule():
+    """brake_window=0（既定）は、固定版と同じ式。先のカーブを見ない。"""
+    t = circle(radius=100.0)
+    a = AdaptivePurePursuit(t, brake_window=0.0)
+    f = AdaptivePurePursuit(t)
+    pose = (100.0, 0.0, np.pi / 2, 50.0)
+    assert a.plan(*pose)[0] == f.plan(*pose)[0]
+
+
+def test_braking_starts_before_the_curve_not_inside_it():
+    """直線の終わりで、先のカーブを見る設定のほうが、手前から遅くなる。"""
+    pts = [[x, 0.0] for x in np.arange(0.0, 200.0, 5.0)] + [[200.0 + 60 * np.sin(a), 60 - 60 * np.cos(a)] for a in np.linspace(0.05, np.pi / 2, 20)]
+    t = Track(np.array(pts), 30.0, closed=False)
+    pose = (160.0, 0.0, 0.0, 60.0)  # 直線の上。カーブの入口は、40ユニット先
+    blind = AdaptivePurePursuit(t, speed_ratio=1.0, curve_slowdown=20.0, brake_window=0.0)
+    seeing = AdaptivePurePursuit(t, speed_ratio=1.0, curve_slowdown=20.0, brake_window=60.0)
+    assert seeing.plan(*pose)[0] < blind.plan(*pose)[0]
+    far = (20.0, 0.0, 0.0, 60.0)  # カーブがまだ遠いときは、同じ（直線では速く走る）
+    assert seeing.plan(*far)[0] == pytest.approx(blind.plan(*far)[0])
+
+
+def test_negative_brake_window_is_rejected():
+    with pytest.raises(ValueError):
+        AdaptivePurePursuit(circle(), brake_window=-1.0)
+
+
+def test_published_adaptive_settings_use_the_faster_speed_rule_and_still_finish_without_off_track():
+    """採用した速度のルールは、固定コース3本で、固定版より速く、コースアウト0で完走する（この条件の外は、docsの記録）。"""
+    from toio_racer.learning import evaluate as ev
+    from toio_racer.learning.replay import run_lap
+
+    for key in ("speed_ratio", "curve_slowdown", "brake_window"):
+        assert key in ev.ADAPTIVE_WIDE and key in ev.ADAPTIVE_NARROW
+    total_fixed = total_adaptive = 0.0
+    for c in benchmark.load():
+        fixed = run_lap(ev.pure_pursuit_factory, c["track"], "continuous", "none", "respawn", c.get("vehicle_params"))
+        adaptive = run_lap(ev.adaptive_pure_pursuit_factory, c["track"], "continuous", "none", "respawn", c.get("vehicle_params"))
+        assert adaptive["completed"] and adaptive["respawns"] == 0
+        total_fixed += fixed["lap_time"]
+        total_adaptive += adaptive["lap_time"]
+    assert total_adaptive < total_fixed * 0.9  # 固定版の合計の、9割未満

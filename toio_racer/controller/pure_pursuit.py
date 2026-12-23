@@ -76,6 +76,10 @@ class AdaptivePurePursuit(PurePursuit):
 
     先読み距離は、必ず ``[lookahead_min, lookahead_max]`` に収まる（異常な速さ・曲がりでも、走行が破綻しない）。
     ``steering_gain`` は、旋回の強さ（曲率）にかける倍率。走行ごとの先読み距離と曲率は、``trace`` に記録する。
+
+    目標速度（#171 Phase 3）: ``brake_window`` を指定すると、「いまの曲率」に加えて、「``brake_window`` 先までの平均の曲率」も
+    見て、大きいほうで減速する（先のカーブの**手前**から減速し、直線では ``speed_ratio`` まで上げられる）。
+    0（既定）なら、固定版と同じ式（いまの曲率だけ）。減速は、``curve_slowdown`` が強さ。
     """
 
     def __init__(
@@ -90,12 +94,16 @@ class AdaptivePurePursuit(PurePursuit):
         steering_gain: float = 1.0,
         speed_ratio: float = 0.7,
         curve_slowdown: float = 40.0,
+        brake_window: float = 0.0,
     ):
         super().__init__(
             track, params, lookahead_min=lookahead_min, lookahead_gain=0.0, speed_ratio=speed_ratio, curve_slowdown=curve_slowdown
         )
         if lookahead_max < lookahead_min:
             raise ValueError("lookahead_max は lookahead_min 以上にしてください")
+        if brake_window < 0:
+            raise ValueError("brake_window は 0 以上にしてください")
+        self.brake_window = brake_window
         self.lookahead_max = lookahead_max
         self.curve_gain = curve_gain
         self.bend_window = bend_window
@@ -123,7 +131,10 @@ class AdaptivePurePursuit(PurePursuit):
         dist = max(float(np.hypot(dx, dy)), 1e-6)
         alpha = float(wrap_angle(np.arctan2(dy, dx) - theta))
         kappa = 2.0 * np.sin(alpha) / dist * self.steering_gain
-        v = self.params.max_speed * self.speed_ratio / (1.0 + self.curve_slowdown * abs(kappa))
+        slow = abs(kappa)
+        if self.brake_window > 0:  # 先のカーブの手前から、減速する（平均の曲率 = 向きの変化 ÷ 距離）
+            slow = max(slow, self.track.bend_ahead(s, self.brake_window) / self.brake_window)
+        v = self.params.max_speed * self.speed_ratio / (1.0 + self.curve_slowdown * slow)
         if abs(alpha) > np.pi / 2:
             v *= 0.2
         self.trace.append((round(ld, 1), round(bend / self.bend_window, 4), round(abs(speed), 1)))

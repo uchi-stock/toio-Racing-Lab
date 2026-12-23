@@ -89,7 +89,14 @@ export function slowdown(run: Run, base?: Run): number | null {
 export const KIND_LABELS: Record<string, string> = { ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
 export const kindLabel = (run: Run): string => KIND_LABELS[run.kind] ?? run.kind
 
-export const CONTROLLER_LABELS: Record<string, string> = { lookahead_max: '先読みの上限', curve_gain: '曲がりへの反応', bend_window: '曲がりを見る範囲' }
+export const CONTROLLER_LABELS: Record<string, string> = {
+  lookahead_max: '先読みの上限',
+  curve_gain: '曲がりへの反応',
+  bend_window: '曲がりを見る範囲',
+  speed_ratio: '目標速度（最高速度に対する割合）',
+  curve_slowdown: '曲がりでの減速の強さ',
+  brake_window: '先のカーブを見て減速する距離',
+}
 
 export const actionLabel = (run: Run): string => (run.action_mode === 'discrete' ? '選択式' : '連続値')
 
