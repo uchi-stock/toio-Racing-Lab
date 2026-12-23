@@ -152,3 +152,11 @@ def test_backend_coverage_threshold_is_enforced_in_the_root_test_script():
     assert "--cov-fail-under=85" in script  # 実測（90%）より少し下。段階的に上げる
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert "pytest-cov" in pyproject  # 開発用の依存に入っている
+
+
+def test_codeql_workflow_scans_both_languages():
+    """セキュリティスキャン（#208）。共通のCodeQLを、画面（TypeScript）とPythonの両方に、PRと定期実行で動かす。"""
+    codeql = (ROOT / ".github" / "workflows" / "codeql.yml").read_text(encoding="utf-8")
+    assert "reusable-codeql.yml@" in codeql
+    assert '"javascript-typescript"' in codeql and '"python"' in codeql
+    assert "pull_request:" in codeql and "schedule:" in codeql
