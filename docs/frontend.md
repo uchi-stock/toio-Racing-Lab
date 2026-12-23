@@ -31,7 +31,8 @@ frontend/
     ├── Modal.tsx         共通のモーダル（下から出るシート）。Esc・外側のタップで閉じ、後ろのスクロールを止め、Tabを中に閉じ込める。クラス名は、Bootstrap の .modal とぶつからないよう sheet
     ├── Results.tsx       走行結果（表・見出しでの並べ替え・種類の絞り込み・基準との差・詳細のモーダル）。lib/results.ts に、説明文・表示・最速の判定。lib/runs.ts に、並べ替え・比較
     ├── Play.tsx          手動運転。lib/play.ts に、走行・コースアウト・ゴール・結果の文面の計算（画面に依存しない）
-    ├── Train.tsx         学習画面。lib/training.ts に、APIの呼び出し・設定から依頼への変換・表示の整形
+    ├── Train.tsx         学習画面。lib/training.ts に、APIの呼び出し・設定から依頼への変換・表示の整形・結果から入力を作る formFromRun
+    ├── TrainImport.tsx   アドレスの ?from=<結果のid>&v=<版> の設定を、入力に入れる（#234）
     ├── ReplayPlayer.tsx  走行の再生（キャンバス・再生位置・速さ・再生ボタン）。プレビューと学習画面で共用する
     ├── Shell.tsx         見出しとタブ（画面共通）
     ├── lib/data.ts       結果とコースの読み込み、アドレスから選択を決める

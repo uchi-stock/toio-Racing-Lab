@@ -103,7 +103,9 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
   const rowIds = (c: HTMLElement) => [...c.querySelectorAll('#table tr[data-run-row]')].map((e) => e.getAttribute('data-run-row'))
   const openDetail = (c: HTMLElement, id: string) => fireEvent.click(c.querySelector(`[data-run-row="${id}"] a.name-link`) as HTMLElement)
   const modal = (c: HTMLElement) => c.querySelector('.sheet') as HTMLElement | null
-  const cmp = (c: HTMLElement, id: string) => c.querySelector(`[data-run-row="${id}"] .cmp`)?.textContent?.replace('基準との差 ', '')
+  // 「基準との差」は、表ではなく、詳細のモーダルにだけ出る（#234）
+  const cmpEl = (c: HTMLElement, id: string) => { openDetail(c, id); return modal(c)?.querySelector('.cmp') ?? null }
+  const cmp = (c: HTMLElement, id: string) => cmpEl(c, id)?.textContent?.replace('基準との差 ', '')
 
   it('タイム表だけが出る（詳細の一覧は無い）。初めは、合計が速い順（未完走は後ろ）。名前のリンクは、開く詳細を指す', async () => {
     const { container } = render(<Results />)
@@ -117,14 +119,29 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
   it('基準（同じ操作方式のPure Pursuit）との差と改善率。未完走・基準そのものは、比べない', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    expect(container.querySelector('#table .cmp')).toBeNull() // 表には、差の行が無い
     expect(cmp(container, 'b')).toBe('−2.00 秒（20.0%速い）') // 8 対 基準10
     expect(cmp(container, 'a')).toBe('+20.00 秒（200.0%遅い）')
     expect(cmp(container, 'ad')).toBe('+2.00 秒（20.0%遅い）')
     expect(cmp(container, 'pp')).toBeUndefined() // 基準そのものには、差を出さない（「基準」のタグが付く）
     expect(container.querySelector('[data-run-row="pp"] .tag')?.textContent).toBe('基準')
+    expect(modal(container)?.querySelector('.tag')?.textContent).toBe('基準')
     expect(cmp(container, 'half')).toBe('—') // 全コース完走していないので、合計では比べない
-    expect(container.querySelector('[data-run-row="b"] .cmp')?.classList.contains('faster')).toBe(true)
-    expect(container.querySelector('[data-run-row="a"] .cmp')?.classList.contains('slower')).toBe(true)
+    expect(cmpEl(container, 'b')?.classList.contains('faster')).toBe(true)
+    expect(cmpEl(container, 'a')?.classList.contains('slower')).toBe(true)
+  })
+
+  it('モーダルに、「この設定で学習する」がある（学習したモデルだけ）。押すと、結果のidと版を渡して、学習画面へ移る', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    openDetail(container, 'a')
+    const link = container.querySelector('.sheet a#train-from') as HTMLAnchorElement
+    expect(link.textContent).toBe('この設定で学習する')
+    expect(link.getAttribute('href')).toBe('train.html?from=a&v=v5')
+    openDetail(container, 'pp') // 基準・先読み調整は、学習したモデルではない
+    expect(container.querySelector('#train-from')).toBeNull()
+    openDetail(container, 'ad')
+    expect(container.querySelector('#train-from')).toBeNull()
   })
 
   it('コースの選択ボタンは無く、常に、全てのコースと合計の列が出る（基準との差は、合計で比べる）', async () => {
