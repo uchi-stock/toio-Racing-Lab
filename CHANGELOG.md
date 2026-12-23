@@ -1,3 +1,10 @@
+# [1.39.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.38.1...v1.39.0) (2026-12-23)
+
+
+### Features
+
+* **app:** toioの確認画面に、印刷物で確かめる機能（期待座標との差）を足す ([#271](https://github.com/uchi-stock/toio-Racing-Lab/issues/271)) ([8720635](https://github.com/uchi-stock/toio-Racing-Lab/commit/87206359abf030fbcb102f12e8eba61042f8676e)), closes [#173](https://github.com/uchi-stock/toio-Racing-Lab/issues/173)
+
 ## [1.38.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.38.0...v1.38.1) (2026-12-23)
 
 
