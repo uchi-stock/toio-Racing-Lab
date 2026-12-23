@@ -1,3 +1,10 @@
+# [1.32.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.31.0...v1.32.0) (2026-12-23)
+
+
+### Features
+
+* **app:** 走行結果の説明を、画面の上に出さず、❓のモーダルから読めるようにする ([#246](https://github.com/uchi-stock/toio-Racing-Lab/issues/246)) ([3913448](https://github.com/uchi-stock/toio-Racing-Lab/commit/39134489bd87fd22488935593c1e86c04ae5ee91)), closes [#howto](https://github.com/uchi-stock/toio-Racing-Lab/issues/howto) [#225](https://github.com/uchi-stock/toio-Racing-Lab/issues/225)
+
 # [1.31.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.30.0...v1.31.0) (2026-12-23)
 
 
