@@ -1,3 +1,10 @@
+## [1.23.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.23.0...v1.23.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **training:** 続きから学習するモデルは、操作のしかたが同じものだけにする（[#178](https://github.com/uchi-stock/toio-Racing-Lab/issues/178)） ([#182](https://github.com/uchi-stock/toio-Racing-Lab/issues/182)) ([a7fcd14](https://github.com/uchi-stock/toio-Racing-Lab/commit/a7fcd149430fc68e8c22029bfd06eae4e377ee81))
+
 # [1.23.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.22.0...v1.23.0) (2026-12-23)
 
 
