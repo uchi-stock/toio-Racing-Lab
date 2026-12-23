@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baselineFor, courseConditionText, durationText, kindLabel, resumeLabel, rewardRows, slowdown, sortRuns } from './runs'
+import { baselineFor, courseConditionText, durationText, kindLabel, resumeLabel, rewardRows, slowdown, sortTable, nextSort, parseSort, sortQuery, DEFAULT_SORT } from './runs'
 import type { Run } from './types'
 
 const mk = (id: string, over: Partial<Run> & { total?: number | null; done?: number } = {}): Run => {
@@ -21,21 +21,41 @@ describe('rewardRows', () => {
   })
 })
 
-describe('sortRuns', () => {
-  const a = mk('a', { total: 30 }), b = mk('b', { total: 20 }), c = mk('c', { total: 5, done: 2 })
-  it('合計が速い順。全コースを完走していないものは、後ろ', () => {
-    expect(sortRuns([a, b, c], 'total').map((r) => r.id)).toEqual(['b', 'a', 'c'])
+describe('sortTable（見出しでの並べ替え。#236）', () => {
+  const lap = (id: string, fuji: number | null, total: number | null, over: Partial<Run> = {}) =>
+    mk(id, { total, ...over, summary: { completed: total == null ? 1 : 3, courses: 3, total_time: total, lap_times: { fuji } } } as never)
+  const a = lap('a', 9, 30), b = lap('b', 12, 20), c = lap('c', null, 5), d = lap('d', 7, null)
+  it('合計: 速い順（昇順）。全コースを完走していないものは、末尾。降順でも末尾', () => {
+    expect(sortTable([a, b, c, d], { col: 'total', dir: 'asc' }).map((r) => r.id)).toEqual(['c', 'b', 'a', 'd'])
+    expect(sortTable([a, b, c, d], { col: 'total', dir: 'desc' }).map((r) => r.id)).toEqual(['a', 'b', 'c', 'd'])
   })
-  it('同条件の検証が速い順。検証が無いものは、後ろ', () => {
-    const x = mk('x', { validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9 }, same: { completion_rate: 1, mean_lap_time: 25 } } })
-    const y = mk('y', { validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9 }, same: { completion_rate: 1, mean_lap_time: 20 } } })
-    expect(sortRuns([a, x, y], 'same').map((r) => r.id)).toEqual(['y', 'x', 'a'])
+  it('コースのタイム: 昇順・降順のどちらでも、タイムが無いものは、末尾', () => {
+    expect(sortTable([a, b, c, d], { col: 'fuji', dir: 'asc' }).map((r) => r.id)).toEqual(['d', 'a', 'b', 'c'])
+    expect(sortTable([a, b, c, d], { col: 'fuji', dir: 'desc' }).map((r) => r.id)).toEqual(['b', 'a', 'd', 'c'])
   })
-  it('新しい順。元の配列は変えない', () => {
-    const o = mk('o', { created: '2026-12-20T00:00:00+00:00' }), n = mk('n', { created: '2026-12-22T09:00:00+00:00' })
-    const list = [o, n]
-    expect(sortRuns(list, 'newest').map((r) => r.id)).toEqual(['n', 'o'])
-    expect(list.map((r) => r.id)).toEqual(['o', 'n'])
+  it('モデル（名前）: 昇順・降順。元の配列は変えない', () => {
+    const list = [b, a, d]
+    expect(sortTable(list, { col: 'name', dir: 'asc' }).map((r) => r.id)).toEqual(['a', 'b', 'd'])
+    expect(sortTable(list, { col: 'name', dir: 'desc' }).map((r) => r.id)).toEqual(['d', 'b', 'a'])
+    expect(list.map((r) => r.id)).toEqual(['b', 'a', 'd'])
+  })
+  it('同じ値は、新しい順', () => {
+    const o = lap('o', 9, 10, { created: '2026-12-20T00:00:00+00:00' }), n = lap('n', 9, 10, { created: '2026-12-22T09:00:00+00:00' })
+    expect(sortTable([o, n], { col: 'fuji', dir: 'asc' }).map((r) => r.id)).toEqual(['n', 'o'])
+  })
+  it('nextSort: 同じ列は向きを逆に。違う列は、その列の昇順', () => {
+    expect(nextSort({ col: 'total', dir: 'asc' }, 'total')).toEqual({ col: 'total', dir: 'desc' })
+    expect(nextSort({ col: 'total', dir: 'desc' }, 'total')).toEqual({ col: 'total', dir: 'asc' })
+    expect(nextSort({ col: 'total', dir: 'desc' }, 'fuji')).toEqual({ col: 'fuji', dir: 'asc' })
+  })
+  it('アドレス: 読み取り（無効な列・向きは既定）と、書き出し（既定のときは何も足さない）', () => {
+    const p = (q: string) => new URLSearchParams(q)
+    expect(parseSort(p('sort=fuji&dir=desc'), ['oval', 'fuji'])).toEqual({ col: 'fuji', dir: 'desc' })
+    expect(parseSort(p('sort=name'), ['fuji'])).toEqual({ col: 'name', dir: 'asc' })
+    expect(parseSort(p('sort=zzz&dir=desc'), ['fuji'])).toEqual(DEFAULT_SORT)
+    expect(parseSort(p(''), ['fuji'])).toEqual(DEFAULT_SORT)
+    expect(sortQuery(DEFAULT_SORT)).toBe('')
+    expect(sortQuery({ col: 'fuji', dir: 'desc' })).toBe('&sort=fuji&dir=desc')
   })
 })
 

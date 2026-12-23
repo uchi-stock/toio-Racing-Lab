@@ -52,25 +52,56 @@ export function rewardRows(config?: Record<string, number>): RewardRow[] {
   })
 }
 
-export type SortKey = 'total' | 'newest' | 'same'
-
-export const SORT_LABELS: Record<SortKey, string> = {
-  total: '固定コースの合計が速い順',
-  same: '学習と同じ条件の検証が速い順',
-  newest: '新しい順',
+/** 表の並べ替え（#236）。col は 'name'（モデル）・'total'（合計）・コースid。見出しのタップで切り替える */
+export type SortDir = 'asc' | 'desc'
+export interface TableSort {
+  col: string
+  dir: SortDir
 }
+
+/** 初めは、合計が速い順 */
+export const DEFAULT_SORT: TableSort = { col: 'total', dir: 'asc' }
 
 const isAllDone = (r: Run) => r.summary.completed === (r.summary.courses ?? r.summary.completed) && r.summary.total_time != null
 
-/** 並べ替える（元の配列は変えない）。完走できていない・計っていないものは、後ろに置く。 */
-export function sortRuns(runs: Run[], key: SortKey): Run[] {
-  const list = runs.slice()
-  const time = (r: Run): number => {
-    if (key === 'same') return r.validation?.same?.mean_lap_time ?? Infinity
-    return isAllDone(r) ? (r.summary.total_time as number) : Infinity
-  }
-  if (key === 'newest') return list.sort((a, b) => b.created.localeCompare(a.created))
-  return list.sort((a, b) => time(a) - time(b) || b.created.localeCompare(a.created))
+/** 並べ替えに使う値。タイムが無い（全コースを完走していない・計っていない）ときは null */
+function sortValue(r: Run, col: string): string | number | null {
+  if (col === 'name') return r.name
+  if (col === 'total') return isAllDone(r) ? (r.summary.total_time as number) : null
+  return r.summary.lap_times?.[col] ?? null
+}
+
+/** 並べ替える（元の配列は変えない）。値が無いものは、向きに関わらず、末尾。同じ値は、新しい順 */
+export function sortTable(runs: Run[], { col, dir }: TableSort): Run[] {
+  const sign = dir === 'asc' ? 1 : -1
+  return runs.slice().sort((a, b) => {
+    const x = sortValue(a, col), y = sortValue(b, col)
+    if (x == null && y == null) return b.created.localeCompare(a.created)
+    if (x == null) return 1 // 値が無いものは、向きに関わらず、末尾
+    if (y == null) return -1
+    const c = typeof x === 'string' ? x.localeCompare(y as string, 'ja') : x - (y as number)
+    return c * sign || b.created.localeCompare(a.created)
+  })
+}
+
+/** 見出しをタップしたときの次の並べ替え。同じ列なら向きを逆に、違う列なら、その列の昇順（タイムは速い順） */
+export function nextSort(cur: TableSort, col: string): TableSort {
+  return cur.col === col ? { col, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }
+}
+
+/** 並べ替えに使える列か（モデル・合計・その版のコース） */
+export const isSortCol = (col: string, courseIds: string[]): boolean => col === 'name' || col === 'total' || courseIds.includes(col)
+
+/** アドレスの ?sort=&dir= から読む。courseIds を渡すと、その版にない列は、既定にする。向きが無効なときは昇順 */
+export function parseSort(params: URLSearchParams, courseIds?: string[]): TableSort {
+  const col = params.get('sort')
+  if (!col || (courseIds && !isSortCol(col, courseIds))) return DEFAULT_SORT
+  return { col, dir: params.get('dir') === 'desc' ? 'desc' : 'asc' }
+}
+
+/** アドレスに足す文字（既定のときは、足さない） */
+export function sortQuery(s: TableSort): string {
+  return s.col === DEFAULT_SORT.col && s.dir === DEFAULT_SORT.dir ? '' : `&sort=${encodeURIComponent(s.col)}&dir=${s.dir}`
 }
 
 /** 比べる基準（Pure Pursuit）。同じ操作方式のものを選ぶ。 */
