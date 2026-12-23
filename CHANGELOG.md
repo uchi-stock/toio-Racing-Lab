@@ -1,3 +1,10 @@
+## [1.48.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.48.0...v1.48.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **infra:** 確認用の鍵を、標準出力へ出さない設計に直す（CodeQLの指摘） ([#304](https://github.com/uchi-stock/toio-Racing-Lab/issues/304)) ([d34ebec](https://github.com/uchi-stock/toio-Racing-Lab/commit/d34ebec7b1f9f5b00997128149a3dbc618fa7b50)), closes [#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54)
+
 # [1.48.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.47.0...v1.48.0) (2026-12-23)
 
 
