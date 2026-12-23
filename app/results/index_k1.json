@@ -11,13 +11,15 @@
    "model": "results/20261222-ppo-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 1,
+    "courses": 2,
     "total_time": null,
     "lap_times": {
-     "suzuka-south": null
+     "suzuka-south": null,
+     "suzuka-circuit": null
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -85,14 +87,16 @@
    "created": "2026-12-22T01:39:10+00:00",
    "model": "results/20261222-ppo-discrete-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 68.17,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 143.62,
     "lap_times": {
-     "suzuka-south": 68.17
+     "suzuka-south": 68.17,
+     "suzuka-circuit": 75.45
     },
     "respawns": {
-     "suzuka-south": 20
+     "suzuka-south": 20,
+     "suzuka-circuit": 24
     }
    },
    "timesteps": 200000,
@@ -161,14 +165,16 @@
    "created": "2026-12-22T03:57:39+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 18.23,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 34.75,
     "lap_times": {
-     "suzuka-south": 18.23
+     "suzuka-south": 18.23,
+     "suzuka-circuit": 16.52
     },
     "respawns": {
-     "suzuka-south": 4
+     "suzuka-south": 4,
+     "suzuka-circuit": 3
     }
    },
    "offtrack": "respawn",
@@ -192,13 +198,15 @@
    "model": "results/20261222-ppo-discrete13-narrow-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 1,
+    "courses": 2,
     "total_time": null,
     "lap_times": {
-     "suzuka-south": null
+     "suzuka-south": null,
+     "suzuka-circuit": null
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -268,13 +276,15 @@
    "model": "results/20261222-ppo-discrete13-respawn-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 1,
+    "courses": 2,
     "total_time": null,
     "lap_times": {
-     "suzuka-south": null
+     "suzuka-south": null,
+     "suzuka-circuit": null
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -344,14 +354,16 @@
    "created": "2026-12-22T04:48:58+00:00",
    "model": "results/20261222-ppo-discrete13-timecost-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 34.75,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 67.3,
     "lap_times": {
-     "suzuka-south": 34.75
+     "suzuka-south": 34.75,
+     "suzuka-circuit": 32.55
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -422,14 +434,16 @@
    "created": "2026-12-22T04:54:59+00:00",
    "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 19.4,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 42.85,
     "lap_times": {
-     "suzuka-south": 19.4
+     "suzuka-south": 19.4,
+     "suzuka-circuit": 23.45
     },
     "respawns": {
-     "suzuka-south": 3
+     "suzuka-south": 3,
+     "suzuka-circuit": 5
     }
    },
    "timesteps": 200000,
@@ -501,13 +515,15 @@
    "model": "results/20261222-ppo-discrete13-narrow10-18-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 1,
+    "courses": 2,
     "total_time": null,
     "lap_times": {
-     "suzuka-south": null
+     "suzuka-south": null,
+     "suzuka-circuit": null
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -579,13 +595,15 @@
    "model": "results/20261222-ppo-discrete13-tight-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 1,
+    "courses": 2,
     "total_time": null,
     "lap_times": {
-     "suzuka-south": null
+     "suzuka-south": null,
+     "suzuka-circuit": null
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -657,14 +675,16 @@
    "created": "2026-12-22T05:36:16+00:00",
    "model": "results/20261222-ppo-discrete13-resume-sharp-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 12.93,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 29.5,
     "lap_times": {
-     "suzuka-south": 12.93
+     "suzuka-south": 12.93,
+     "suzuka-circuit": 16.57
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 200000,
@@ -736,14 +756,16 @@
    "created": "2026-12-22T06:04:00+00:00",
    "model": "results/20261222-ppo-discrete13-idleturn-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 11.43,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 26.71,
     "lap_times": {
-     "suzuka-south": 11.43
+     "suzuka-south": 11.43,
+     "suzuka-circuit": 15.28
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 1
     }
    },
    "timesteps": 200000,
@@ -816,14 +838,16 @@
    "created": "2026-12-22T06:38:12+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 14.55,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 31.87,
     "lap_times": {
-     "suzuka-south": 14.55
+     "suzuka-south": 14.55,
+     "suzuka-circuit": 17.32
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 200000,
@@ -896,14 +920,16 @@
    "created": "2026-12-22T07:26:08+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike2-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 14.7,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 31.68,
     "lap_times": {
-     "suzuka-south": 14.7
+     "suzuka-south": 14.7,
+     "suzuka-circuit": 16.98
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 200000,
@@ -976,14 +1002,16 @@
    "created": "2026-12-22T07:42:51+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike3-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 16.27,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 35.15,
     "lap_times": {
-     "suzuka-south": 16.27
+     "suzuka-south": 16.27,
+     "suzuka-circuit": 18.88
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 200000,
@@ -1056,14 +1084,16 @@
    "created": "2026-12-22T08:32:23+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike4-progress2-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 15.2,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 33.88,
     "lap_times": {
-     "suzuka-south": 15.2
+     "suzuka-south": 15.2,
+     "suzuka-circuit": 18.68
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 200000,
@@ -1136,14 +1166,16 @@
    "created": "2026-12-22T08:56:11+00:00",
    "model": "results/20261222-ppo-discrete13-fujilike5-speed03-100k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 14.22,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 32.4,
     "lap_times": {
-     "suzuka-south": 14.22
+     "suzuka-south": 14.22,
+     "suzuka-circuit": 18.18
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 2
     }
    },
    "timesteps": 100000,
@@ -1216,14 +1248,16 @@
    "created": "2026-12-23T04:23:34+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 8.35,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 16.9,
     "lap_times": {
-     "suzuka-south": 8.35
+     "suzuka-south": 8.35,
+     "suzuka-circuit": 8.55
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "validation": {
@@ -1245,14 +1279,16 @@
    "created": "2026-12-23T06:18:01+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 12.2,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 24.5,
     "lap_times": {
-     "suzuka-south": 12.2
+     "suzuka-south": 12.2,
+     "suzuka-circuit": 12.3
     },
     "respawns": {
-     "suzuka-south": 4
+     "suzuka-south": 4,
+     "suzuka-circuit": 4
     }
    },
    "controller": {
@@ -1292,14 +1328,16 @@
    "created": "2026-12-23T13:45:16+00:00",
    "model": "results/20261223-ppo-lookahead-speed-200k/model.zip",
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 5.35,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 10.9,
     "lap_times": {
-     "suzuka-south": 5.35
+     "suzuka-south": 5.35,
+     "suzuka-circuit": 5.55
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "timesteps": 200000,
@@ -1373,14 +1411,16 @@
    "created": "2026-12-23T13:47:47+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 12.2,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 24.5,
     "lap_times": {
-     "suzuka-south": 12.2
+     "suzuka-south": 12.2,
+     "suzuka-circuit": 12.3
     },
     "respawns": {
-     "suzuka-south": 4
+     "suzuka-south": 4,
+     "suzuka-circuit": 4
     }
    },
    "validation": {
@@ -1401,14 +1441,16 @@
    "created": "2026-12-23T13:47:48+00:00",
    "model": null,
    "summary": {
-    "completed": 1,
-    "courses": 1,
-    "total_time": 4.1,
+    "completed": 2,
+    "courses": 2,
+    "total_time": 8.4,
     "lap_times": {
-     "suzuka-south": 4.1
+     "suzuka-south": 4.1,
+     "suzuka-circuit": 4.3
     },
     "respawns": {
-     "suzuka-south": 0
+     "suzuka-south": 0,
+     "suzuka-circuit": 0
     }
    },
    "validation": {
@@ -1416,6 +1458,90 @@
     "wide": {
      "completion_rate": 1.0,
      "mean_lap_time": 3.59
+    }
+   },
+   "archived": true
+  },
+  {
+   "id": "20261223-ppo-lookahead-speed-residual-200k",
+   "name": "ppo-lookahead-speed-residual-200k",
+   "kind": "ppo",
+   "action_mode": "lookahead_speed_residual",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T20:31:14+00:00",
+   "model": "results/20261223-ppo-lookahead-speed-residual-200k/model.zip",
+   "summary": {
+    "completed": 2,
+    "courses": 2,
+    "total_time": 19.3,
+    "lap_times": {
+     "suzuka-south": 12.6,
+     "suzuka-circuit": 6.7
+    },
+    "respawns": {
+     "suzuka-south": 4,
+     "suzuka-circuit": 1
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 246.5,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3,
+    "edge_proximity": 0.3,
+    "inner_proximity": 0.5
+   },
+   "resume_from": null,
+   "course_conditions": {
+    "width": [
+     14.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     120.0
+    ],
+    "complexity": [
+     0.7,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "tough",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "train_offtrack_mode": "gameover",
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 3.46
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 2.66
     }
    },
    "archived": true
