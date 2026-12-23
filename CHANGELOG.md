@@ -1,3 +1,10 @@
+# [1.33.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.32.1...v1.33.0) (2026-12-23)
+
+
+### Features
+
+* **app:** 自分のクラウド学習の結果を、走行結果の表に並べる ([#252](https://github.com/uchi-stock/toio-Racing-Lab/issues/252)) ([b6ec79d](https://github.com/uchi-stock/toio-Racing-Lab/commit/b6ec79d5042444622aa107e746708c6a7de33796)), closes [#250](https://github.com/uchi-stock/toio-Racing-Lab/issues/250) [#175](https://github.com/uchi-stock/toio-Racing-Lab/issues/175)
+
 ## [1.32.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.32.0...v1.32.1) (2026-12-23)
 
 
