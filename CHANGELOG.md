@@ -1,3 +1,10 @@
+## [1.38.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.38.0...v1.38.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** 公開後の確認で、読み込みが終わってから画面を移動する ([#267](https://github.com/uchi-stock/toio-Racing-Lab/issues/267)) ([53629b3](https://github.com/uchi-stock/toio-Racing-Lab/commit/53629b3807940479376d3322c063250077b644fa)), closes [#sub](https://github.com/uchi-stock/toio-Racing-Lab/issues/sub) [#266](https://github.com/uchi-stock/toio-Racing-Lab/issues/266)
+
 # [1.38.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.37.0...v1.38.0) (2026-12-23)
 
 
