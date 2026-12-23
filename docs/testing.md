@@ -34,6 +34,18 @@
 
 手元で動かすとき、Chromiumの場所が違う環境では、`E2E_CHROMIUM_PATH` で指定する。
 
+## lint（`frontend/`、#210）
+
+| 項目 | 内容 |
+|---|---|
+| 道具 | ESLint 9（flat config）。`frontend/eslint.config.js` |
+| ルール | 規約の必須ルール（`complexity`・`max-lines`・`no-unused-vars`・`sonarjs/*`）、`jsx-a11y`、`react-hooks` |
+| 重要度 | 今は、すべて warn。件数は、`npm run lint` の `--max-warnings` で、増えないように守る |
+| 現状（2026-12-23） | 警告81件・エラー0件。アクセシビリティの指摘は、ラベルの関連付けの4件 |
+| TypeScript | 6.0系に保留する。7系では、typescript-eslint が起動しない |
+
+減らしながら、error へ上げる。最後に、`--max-warnings 0` にする。
+
 ## バックエンド（`toio_racer/`、Python）
 
 | 項目 | 内容 |

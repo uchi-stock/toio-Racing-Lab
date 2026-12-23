@@ -160,3 +160,15 @@ def test_codeql_workflow_scans_both_languages():
     assert "reusable-codeql.yml@" in codeql
     assert '"javascript-typescript"' in codeql and '"python"' in codeql
     assert "pull_request:" in codeql and "schedule:" in codeql
+
+
+def test_frontend_lint_is_configured_and_warnings_do_not_grow():
+    """lint（#210）。警告は、増えないように、--max-warnings で守る。a11y・sonarjs・複雑度のルールを持つ。"""
+    import json
+
+    pkg = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
+    assert "--max-warnings" in pkg["scripts"]["lint"]
+    config = (ROOT / "frontend" / "eslint.config.js").read_text(encoding="utf-8")
+    for needle in ("jsx-a11y", "sonarjs", "complexity", "max-lines", "no-unused-vars"):
+        assert needle in config
+    assert pkg["devDependencies"]["typescript"].lstrip("~^").startswith("6.")  # typescript-eslint が TS 7 に未対応
