@@ -4,6 +4,7 @@ import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, type Catalog } from './lib/data'
 import { VERSION_BUTTON_ORDER, buildQuery, parseVersion, type Version } from './lib/query'
+import { formatJstShort } from './lib/format'
 import { bestTimes, formatTime, shortCourseLabel } from './lib/results'
 import {
   DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
@@ -14,7 +15,7 @@ import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Record<Version, string> = {
   v7: 'A3の3コース（v7）',
-  k1: 'コース集（鈴鹿など）',
+  k1: 'コース',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
   v4: 'A4の3コース（v4）',
@@ -22,6 +23,9 @@ const VERSION_LABELS: Record<Version, string> = {
   v2: '旧コース（v2）',
   v1: '旧コース（v1）',
 }
+
+/** 表に出す件数（#341）。並べ替えは全量から行い、上位だけを出す */
+export const DISPLAY_LIMIT = 10
 
 /**
  * 走行結果の画面（#175）。旧「タイム表」と旧「学習結果」を、1つにまとめた。
@@ -99,7 +103,9 @@ export default function Results() {
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
   // その版にないコースの列を指定されていたら、既定に戻す（アドレスに古い値が残っていても、壊れない）
   const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
-  const shown = useMemo(() => (catalog ? sortTable(filterByKind(catalog.runs, kind), activeSort) : []), [catalog, kind, activeSort])
+  // 並べ替えは、非表示分も含めた全量から行い、上位10件だけを出す（#341）
+  const sorted = useMemo(() => (catalog ? sortTable(filterByKind(catalog.runs, kind), activeSort) : []), [catalog, kind, activeSort])
+  const shown = useMemo(() => sorted.slice(0, DISPLAY_LIMIT), [sorted])
   const courses = catalog ? catalog.bench : []
   const { openId, runHref, openRun, closeRun, stepRun } = useOpenRun(version, activeSort)
   const onSort = (col: string) => {
@@ -131,6 +137,7 @@ export default function Results() {
         />
       )}
 
+      <ShownCount total={sorted.length} shown={shown.length} />
       {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} runHref={runHref} onOpen={openRun} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
@@ -147,6 +154,12 @@ export default function Results() {
       )}
     </Shell>
   )
+}
+
+/** 上位だけを出しているときの件数（#341） */
+function ShownCount({ total, shown }: { total: number; shown: number }) {
+  if (total <= shown) return null
+  return <div className="info" id="shown-count">全{total}件中、上位{shown}件を表示</div>
 }
 
 interface FilterProps {
@@ -208,6 +221,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                 <SortTh col="name" label="モデル" sort={sort} onSort={onSort} />
                 {courses.map((c) => <SortTh key={c.id} col={c.id} label={shortCourseLabel(c.label)} sort={sort} onSort={onSort} />)}
                 <SortTh col="total" label="合計" sort={sort} onSort={onSort} />
+                <SortTh col="created" label="日時" sort={sort} onSort={onSort} />
               </tr>
               {shown.map((r) => {
                 const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
@@ -239,6 +253,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
                       {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
                     </td>
+                    <td className="created">{formatJstShort(r.created)}</td>
                   </tr>
                 )
               })}

@@ -52,7 +52,7 @@ export function rewardRows(config?: Record<string, number>): RewardRow[] {
   })
 }
 
-/** 表の並べ替え（#236）。col は 'name'（モデル）・'total'（合計）・コースid。見出しのタップで切り替える */
+/** 表の並べ替え（#236）。col は 'name'（モデル）・'created'（日時）・'total'（合計）・コースid。見出しのタップで切り替える */
 export type SortDir = 'asc' | 'desc'
 export interface TableSort {
   col: string
@@ -67,6 +67,7 @@ const isAllDone = (r: Run) => r.summary.completed === (r.summary.courses ?? r.su
 /** 並べ替えに使う値。タイムが無い（全コースを完走していない・計っていない）ときは null */
 function sortValue(r: Run, col: string): string | number | null {
   if (col === 'name') return r.name
+  if (col === 'created') return r.created // 日時（#341）。文字列のまま比べられるISO形式
   if (col === 'total') return isAllDone(r) ? (r.summary.total_time as number) : null
   return r.summary.lap_times?.[col] ?? null
 }
@@ -84,13 +85,14 @@ export function sortTable(runs: Run[], { col, dir }: TableSort): Run[] {
   })
 }
 
-/** 見出しをタップしたときの次の並べ替え。同じ列なら向きを逆に、違う列なら、その列の昇順（タイムは速い順） */
+/** 見出しをタップしたときの次の並べ替え。同じ列なら向きを逆に、違う列なら、その列の昇順（タイムは速い順）。日時は、最新順（降順）から始める（#341） */
 export function nextSort(cur: TableSort, col: string): TableSort {
-  return cur.col === col ? { col, dir: cur.dir === 'asc' ? 'desc' : 'asc' } : { col, dir: 'asc' }
+  if (cur.col === col) return { col, dir: cur.dir === 'asc' ? 'desc' : 'asc' }
+  return { col, dir: col === 'created' ? 'desc' : 'asc' }
 }
 
-/** 並べ替えに使える列か（モデル・合計・その版のコース） */
-export const isSortCol = (col: string, courseIds: string[]): boolean => col === 'name' || col === 'total' || courseIds.includes(col)
+/** 並べ替えに使える列か（モデル・日時・合計・その版のコース） */
+export const isSortCol = (col: string, courseIds: string[]): boolean => col === 'name' || col === 'created' || col === 'total' || courseIds.includes(col)
 
 /** アドレスの ?sort=&dir= から読む。courseIds を渡すと、その版にない列は、既定にする。向きが無効なときは昇順 */
 export function parseSort(params: URLSearchParams, courseIds?: string[]): TableSort {
@@ -160,17 +162,17 @@ export function formatComparison(c: Comparison | null): string {
 }
 
 export type KindFilter = 'all' | 'ppo' | 'pure_pursuit' | 'adaptive_pure_pursuit' | 'mine'
-export const KIND_FILTER_LABELS: Record<KindFilter, string> = { all: '全て', ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整', mine: '自分の学習' }
+export const KIND_FILTER_LABELS: Record<KindFilter, string> = { all: '全て', ppo: 'AI', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整', mine: '自分の学習' }
 
 /** 種類で絞る（比べる基準は、絞る前の全体から選ぶ。絞っても、比較は消えない）。 */
 export const filterByKind = (runs: Run[], kind: KindFilter): Run[] => {
   if (kind === 'all') return runs
-  if (kind === 'mine') return runs.filter((r) => r.cloud) // 自分のクラウド学習（#250）。AI（学習）にも含まれる
+  if (kind === 'mine') return runs.filter((r) => r.cloud) // 自分のクラウド学習（#250）。AIにも含まれる
   return runs.filter((r) => r.kind === kind)
 }
 
 /** 結果の種別。ppo=学習したAI、pure_pursuit=基準、adaptive_pure_pursuit=先読みを動的に変える制御（第三の種別。#171）。 */
-export const KIND_LABELS: Record<string, string> = { ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
+export const KIND_LABELS: Record<string, string> = { ppo: 'AI', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
 export const kindLabel = (run: Run): string => KIND_LABELS[run.kind] ?? run.kind
 
 export const CONTROLLER_LABELS: Record<string, string> = {

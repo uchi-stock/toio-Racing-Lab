@@ -111,7 +111,7 @@ SUZUKA_CIRCUIT = (
 KART_COURSES: tuple[KartCourse, ...] = (
     KartCourse(
         id="suzuka-south",
-        label="鈴鹿サーキット南コース風",
+        label="鈴鹿南コース風",
         location="三重県鈴鹿市",
         length_m=1264,
         width_m=10,
@@ -125,7 +125,7 @@ KART_COURSES: tuple[KartCourse, ...] = (
     ),
     KartCourse(
         id="suzuka-circuit",
-        label="鈴鹿サーキット（レーシングコース）風",
+        label="鈴鹿サーキット風",
         location="三重県鈴鹿市",
         length_m=5807,
         width_m=10,
