@@ -178,6 +178,25 @@ test('toioとの接続（確認用）: Web Bluetoothが無いブラウザ（iOS 
   await captureScreenshot(page, testInfo, 'toio', 'toioとの接続（非対応のブラウザ）')
 })
 
+test('公道モード: ログインなしで開け、赤で待ち、青で進んで、目的地まで再生できる（#172）', async ({ page }, testInfo) => {
+  await page.goto('/urban.html')
+  await page.waitForSelector('#urban-summary')
+  expect(((await page.locator('nav.tabs a.on').textContent()) ?? '').trim()).toBe('公道')
+  await expect(page.locator('#urban-light')).toHaveText('信号: 赤') // 時刻0は、赤のはじまり
+  await expect(page.locator('#urban-verdict')).toHaveText('完走（違反なし）')
+  await expect(page.locator('#urban-violations')).toHaveText('0 回')
+  const delay = parseFloat(((await page.locator('#urban-delay').textContent()) ?? '').replace('+', ''))
+  expect(delay, '赤で待った分、信号が無い道より遅い').toBeGreaterThan(0)
+  await page.locator('#urban-seek').evaluate((el) => { // 再生位置を、最後へ
+    const input = el as HTMLInputElement
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+    set?.call(input, input.max)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await expect(page.locator('#urban-status')).toHaveText('目的地に着きました')
+  await captureScreenshot(page, testInfo, 'urban', '公道モード（目的地に着いたところ）')
+})
+
 test('学習: ログイン前は、学習を始めるボタンが出ない', async ({ page }, testInfo) => {
   await page.goto('/train.html')
   await page.waitForFunction(() => document.querySelector('#login-required') || document.querySelector('#train-unavailable') || document.querySelector('#start'))

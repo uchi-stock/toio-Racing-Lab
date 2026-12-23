@@ -13,6 +13,7 @@
 | 手動運転（`play.html`） | `frontend/src/Play.tsx` | 移した（ゲームの計算は `lib/play.ts` に切り出した。パッド・キーボード・自己ベスト・ゴーストは、以前と同じ。#51） |
 | toioとの接続・確認用（`toio.html`） | `frontend/src/Toio.tsx` | 追加（#174）。接続の状態・位置の読み取り・座標。ログイン不要。詳しくは [docs/toio-ble.md](toio-ble.md) |
 | 学習（`train.html`） | `frontend/src/Train.tsx` | 追加（#143）。設定・学習開始・結果のタイム・シミュレーター。API呼び出しは `lib/training.ts`。ログインが要る（[docs/training-api.md](training-api.md)） |
+| 公道モード（`urban.html`） | `frontend/src/Urban.tsx` | 追加（#172）。信号機が1つの一本道の再生。ログイン不要。仕様は、[公道モード](urban-mode.md) |
 
 全ての画面が、Reactである。画面のあいだの移動は、通常のリンクで、アドレスの形（`?v=&course=&model=`）も、そのまま使える。
 
@@ -26,6 +27,7 @@ frontend/
 ├── play.html             手動運転（React）の入口
 ├── train.html            学習（React）の入口
 ├── toio.html             toioとの接続・確認用（React）の入口
+├── urban.html            公道モード（React）の入口
 ├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン）
 └── src/
     ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）。バージョンと更新日時（日本時間）を出す

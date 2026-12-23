@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 画面ごとの入口（main*.tsx）は、HTMLの #root へ、画面を差し込むだけ。
-// 差し込めること（#root に画面が出ること）を、5つの入口すべてで確かめる。画面の中身は、偽物に置き換える
+// 差し込めること（#root に画面が出ること）を、すべての入口で確かめる。画面の中身は、偽物に置き換える
 const ENTRIES = [
   { entry: './main', screen: './App', text: 'アプリの画面' },
   { entry: './main-info', screen: './Info', text: '情報の画面' },
@@ -9,6 +9,7 @@ const ENTRIES = [
   { entry: './main-results', screen: './Results', text: '走行結果の画面' },
   { entry: './main-train', screen: './Train', text: '学習の画面' },
   { entry: './main-toio', screen: './Toio', text: 'toioの確認の画面' },
+  { entry: './main-urban', screen: './Urban', text: '公道モードの画面' },
 ]
 
 describe('画面の入口', () => {

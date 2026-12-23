@@ -72,6 +72,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [固定コース v4〜v7](docs/simulator-fixed-courses.md) | 比較用の固定コースの定義 |
 |  | [先読み減速が効くコースの形](docs/brake-window-exploration.md) | 先読み減速（`brake_window`）が、どんな形・車で効くかの調査 |
 |  | [国内のカートコース集](docs/kart-courses.md) | 実在のカートコースの形と作り方 |
+|  | [公道モード](docs/urban-mode.md) | 信号機のある道を、交通ルールを守って走る（第1弾: 信号機1つの一本道） |
 |  | [コースの印刷](docs/simulator-print.md) | A3での印刷と確認 |
 |  | [Phase 1 ベンチマーク](docs/benchmark-phase1.md) | 計算時間と費用の見積もり |
 | ユーザーの機能 | [ユーザーカスタマイズ](docs/customization.md) | 報酬の重み・学習パラメータ・モデルの管理 |
