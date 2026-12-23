@@ -1298,7 +1298,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 6.04
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "adaptive-pure-pursuit",

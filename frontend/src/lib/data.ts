@@ -35,6 +35,18 @@ export function pickDefaultRun(runs: Run[]): Run {
   return ppo[0] ?? runs[0]
 }
 
+/** ボタンに出す名前。カッコ付きの補足（全角・半角）は、付けない（#228）。補足だけの名前は、そのまま出す。 */
+export function shortRunName(name: string): string {
+  let depth = 0
+  let out = ''
+  for (const ch of name) {
+    if (ch === '（' || ch === '(') depth++
+    else if ((ch === '）' || ch === ')') && depth > 0) depth--
+    else if (depth === 0) out += ch
+  }
+  return out.split(/\s+/).filter(Boolean).join(' ') || name
+}
+
 /** メイン（選択欄に出す）と、アーカイブ（別枠）に分ける。アーカイブの印が無い古い結果は、メインに入る。 */
 export function splitRuns<R extends { archived?: boolean }>(runs: R[]): { main: R[]; archive: R[] } {
   return { main: runs.filter((r) => !r.archived), archive: runs.filter((r) => r.archived) }

@@ -4,7 +4,7 @@ import { formatJst } from './lib/format'
 import { VERSION_INFO, buildQuery, isRealScale, parseVersion } from './lib/query'
 import type { Lap, Laps } from './lib/types'
 import ReplayPlayer from './ReplayPlayer'
-import RunPicker from './RunPicker'
+import { RunButtons } from './RunPicker'
 import { APP_VERSION, BUILD_TIME } from './lib/version'
 
 const shortLabel = (c: { label: string }) => c.label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
@@ -87,8 +87,8 @@ export default function Preview() {
           <button key={c.id} data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => setCourseId(c.id)}>{shortLabel(c)}</button>
         ))}
       </div>
-      <label className="pick" htmlFor="model">モデル</label>
-      <RunPicker id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} />
+      <div className="pick" id="model-label">モデル</div>
+      <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{VERSION_INFO[version]}</div>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(version, courseId, runId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>

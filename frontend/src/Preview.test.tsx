@@ -55,14 +55,14 @@ describe('Preview', () => {
     history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
     render(<Preview />)
     await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
-    expect((screen.getByLabelText('モデル') as HTMLSelectElement).value).toBe('pure-pursuit')
+    expect(document.querySelector('#model [aria-checked="true"]')?.getAttribute('data-run')).toBe('pure-pursuit')
     expect(document.querySelector('#courses button.on')?.getAttribute('data-id')).toBe('fuji')
     await waitFor(() => expect(location.search).toContain('course=fuji'))
 
     await user.click(document.querySelector('#courses button[data-id="oval"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=pure-pursuit'))
 
-    await user.selectOptions(screen.getByLabelText('モデル'), 'ppo-a')
+    await user.click(document.querySelector('#model [data-run="ppo-a"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=ppo-a'))
   })
 

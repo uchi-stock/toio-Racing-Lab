@@ -30,6 +30,7 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 .pick { display: block; font-size: .8rem; color: #9aa1b2; margin: 12px 0 4px; }
 select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: #353b49; color: #e6e8ee; font-size: 1rem; padding: 0 10px; }
 .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
+.model-buttons button { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228） */
 .info-link {
   display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 16px; border-radius: 10px;
   background: #353b49; color: #7fb0ff; text-decoration: none; font-size: .95rem;

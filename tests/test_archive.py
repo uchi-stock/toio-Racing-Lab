@@ -33,6 +33,14 @@ def test_a_continuous_best_ppo_takes_the_continuous_baseline():
     assert main_run_ids(runs) == {"ppo", "pp"}
 
 
+def test_only_one_baseline_is_main_even_with_an_adaptive_run():
+    # 先読み調整（連続）がいても、基準は、PPOと同じ操作方式の1つだけ（#228）
+    runs = RUNS + [run("adaptive", "adaptive_pure_pursuit", 3, 9.0, "continuous")]
+    keep = main_run_ids(runs)
+    assert keep == {"ppo-c", "pp-d", "adaptive"}
+    assert "pp" not in keep  # 連続の基準は、メインに出さない
+
+
 def test_without_a_finished_ppo_only_the_first_run_is_main():
     runs = [run("pp", "pure_pursuit", 3, 10.5), run("ppo", completed=0, total=None)]
     assert main_run_ids(runs) == {"pp"}
@@ -58,7 +66,7 @@ def test_a_better_new_result_swaps_the_main_and_archives_the_old_one(tmp_path):
 
 
 def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in_main():
-    """メインは、最良のPPO1つと、（あれば）最良の先読み調整1つ（第三の種別。#171）、それぞれの操作方式の基準。"""
+    """メインは、最良のPPO1つと、（あれば）最良の先読み調整1つ（第三の種別。#171）、基準1つ（PPOと同じ操作方式）。"""
     import glob
     from collections import Counter
 
@@ -67,6 +75,6 @@ def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in
         main = [r for r in runs if not r.get("archived")]
         kinds = Counter(r["kind"] for r in main)
         assert kinds["ppo"] == 1 and kinds["adaptive_pure_pursuit"] <= 1, f
-        assert 1 <= kinds["pure_pursuit"] <= 1 + kinds["adaptive_pure_pursuit"], f  # 基準は、操作方式ごとに1つ
+        assert kinds["pure_pursuit"] == 1, f  # 基準は、1種類だけ（#228）
         assert set(kinds) <= {"ppo", "pure_pursuit", "adaptive_pure_pursuit"}, f
         assert main_run_ids(runs) == {r["id"] for r in main}, f  # 印が、規則どおり

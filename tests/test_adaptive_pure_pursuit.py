@@ -130,12 +130,12 @@ def run(rid, kind, total, mode="continuous", completed=3):
     return {"id": rid, "kind": kind, "action_mode": mode, "created": rid, "summary": {"completed": completed, "total_time": total}}
 
 
-def test_main_runs_keep_the_best_adaptive_run_and_its_baseline_as_a_third_kind():
+def test_main_runs_keep_the_best_adaptive_run_and_a_single_baseline_as_a_third_kind():
     runs = [
         run("pp-d", "pure_pursuit", 18, "discrete"), run("pp-c", "pure_pursuit", 10),
         run("ppo-d", "ppo", 30, "discrete"), run("ad-1", "adaptive_pure_pursuit", 11), run("ad-2", "adaptive_pure_pursuit", 10.5),
     ]
-    assert main_run_ids(runs) == {"ppo-d", "pp-d", "ad-2", "pp-c"}  # PPO＋同じ方式の基準、先読み調整＋同じ方式の基準
+    assert main_run_ids(runs) == {"ppo-d", "pp-d", "ad-2"}  # PPO＋同じ方式の基準（1種類だけ。#228）、先読み調整
 
 
 def test_main_runs_with_only_adaptive_runs_and_without_any_still_work():
