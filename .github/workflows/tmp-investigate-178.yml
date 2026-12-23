@@ -16,30 +16,40 @@ jobs:
     steps:
       - name: マスク
         run: echo "::add-mask::$(aws sts get-caller-identity --query Account --output text)"
-      - name: ジョブの状態（利用者・内部の情報は出さない）
+      - name: 失敗したジョブの記録（利用者の情報は除く）
         run: |
-          aws dynamodb scan --table-name toio-lab-jobs \
-            --projection-expression "training_id, #s, created_at, #e, training_config" \
-            --expression-attribute-names '{"#s":"status","#e":"error"}' --output json \
+          aws dynamodb scan --table-name toio-lab-jobs --output json \
           | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['Items']
           d.sort(key=lambda i:i.get('created_at',{}).get('S',''))
+          def val(v):
+              if 'S' in v: return v['S']
+              if 'N' in v: return v['N']
+              if 'BOOL' in v: return v['BOOL']
+              if 'NULL' in v: return None
+              if 'M' in v: return {k:val(x) for k,x in v['M'].items()}
+              if 'L' in v: return [val(x) for x in v['L']]
+              return str(v)[:60]
           for i in d[-6:]:
-              tc=i.get('training_config',{}).get('M',{})
-              print(i.get('created_at',{}).get('S'), i['status'].get('S'), 'steps=',tc.get('timesteps',{}).get('N'), 'mode=',tc.get('action_mode',{}).get('S'), '|', (i.get('error',{}).get('S') or '')[:160])
+              r={k:val(v) for k,v in i.items() if k not in ('user_id','training_id')}
+              print(i['created_at']['S'], i['status']['S'])
+              if i['status']['S']=='FAILED':
+                  for k in ('error','started_at','completed_at','training_config','track_set','estimated_cost','max_seconds','checkpoint_uri','model_uri','updated_at','progress'):
+                      print('   ',k,'=',str(r.get(k))[:300])
           "
-      - name: 止まったタスクの理由
+      - name: ログのストリーム一覧（新しい順）
         run: |
-          arns=$(aws ecs list-tasks --cluster toio-lab-train --desired-status STOPPED --query 'taskArns' --output text)
-          echo "止まったタスク: $(echo $arns | wc -w) 件"
-          [ -n "$arns" ] && aws ecs describe-tasks --cluster toio-lab-train --tasks $arns \
-            --query 'tasks[].[stopCode,stoppedReason,containers[0].exitCode,containers[0].reason,createdAt]' --output text | cut -c1-300 || true
-      - name: ワーカーのログ（失敗・例外の行と、その前後）
+          aws logs describe-log-streams --log-group-name /toio-lab/train --order-by LastEventTime --descending --max-items 8 \
+            --query 'logStreams[].[creationTime,lastEventTimestamp]' --output text | python3 -c "
+          import sys,datetime
+          for l in sys.stdin:
+              a=l.split()
+              if len(a)==2: print(*[datetime.datetime.utcfromtimestamp(int(x)/1000).strftime('%m-%d %H:%M:%S') for x in a])
+          "
+      - name: 全ストリームの、失敗の行（古い順）
         run: |
-          S=$(aws logs describe-log-streams --log-group-name /toio-lab/train --order-by LastEventTime --descending --max-items 3 --query 'logStreams[].logStreamName' --output text)
-          for s in $S; do
-            echo "===== ストリーム（新しい順）"
-            aws logs get-log-events --log-group-name /toio-lab/train --log-stream-name "$s" --limit 400 --query 'events[].message' --output text | tr '\t' '\n' \
-            | grep -n -E "失敗|Error|Traceback|Exception|File \"|raise|No such|denied|Unable|Killed|memory" | cut -c1-260 | tail -40
+          for s in $(aws logs describe-log-streams --log-group-name /toio-lab/train --order-by LastEventTime --descending --max-items 8 --query 'logStreams[].logStreamName' --output text); do
+            out=$(aws logs get-log-events --log-group-name /toio-lab/train --log-stream-name "$s" --start-from-head --limit 600 --query 'events[].message' --output text | tr '\t' '\n' | grep -E "学習の失敗|Traceback|Error|Exception|raise |No such|denied|Killed|Unable|学習を開始|学習が完了|終了コード" | cut -c1-260 | tail -12)
+            echo "===== $(echo "$s" | sed 's#.*/##' | cut -c1-8)…"; echo "$out"
           done
