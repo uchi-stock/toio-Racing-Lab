@@ -31,14 +31,15 @@ const cmpClass = (cmp: { diff: number } | null | undefined) => {
 export default function Results() {
   const [version, setVersion] = useState<Version>(() => parseVersion(new URLSearchParams(location.search).get('v')))
   const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [error, setError] = useState(false)
+  // 読み込みに失敗した版。いまの版と同じときだけ、エラーを出す（版を切り替えたら、effectで戻さなくても、消える）
+  const [failedVersion, setFailedVersion] = useState<Version | null>(null)
+  const error = failedVersion === version
   const [kind, setKind] = useState<KindFilter>('all')
   const [course, setCourse] = useState<string>('all')
   const [sort, setSort] = useState<SortKey>('total')
 
   useEffect(() => {
     let alive = true
-    setError(false)
     loadCatalog(version)
       .then((c) => {
         if (!alive) return
@@ -48,7 +49,7 @@ export default function Results() {
       })
       .catch((e) => {
         console.error(e)
-        if (alive) setError(true)
+        if (alive) setFailedVersion(version)
       })
     return () => {
       alive = false

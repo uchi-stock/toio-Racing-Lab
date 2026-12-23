@@ -64,6 +64,11 @@ export default tseslint.config(
       'react-hooks/refs': 'error',
     },
   },
+  // テストの describe / it は、関数が長くなるのが自然なので、行数の上限は、テストでは見ない（複雑度などは、そのまま見る）
+  {
+    files: ['**/*.test.{ts,tsx,js,jsx}', 'e2e/**'],
+    rules: { 'max-lines-per-function': 'off' },
+  },
   // fetch を直接呼んでよい場所: API呼び出しを集約する層（lib/）、dev-standards由来のコピー（pwa/）、テスト（モックのため）。
   // それ以外の画面・hookは、この層の関数を使う（dev-standards の共有ルール no-restricted-globals と同じ方針）
   {
