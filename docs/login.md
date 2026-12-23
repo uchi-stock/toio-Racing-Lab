@@ -43,14 +43,14 @@
 - 押すと、Googleの画面が開く。戻ると、GoogleのIDトークンを、APIの `POST /auth/session` に渡し、セッション（30日）に交換する。セッションは、端末（`localStorage`）に保存する。期限が切れたら、ログイン前の扱いになる
 - 手動運転は、ログイン前は、操作を出さず、案内だけを出す。プレビュー・走行結果・情報は、ログイン前でも使える
 - **画面の「ログインが要る」は、見た目の案内**。費用が出る操作（学習の依頼。#141）は、API（サーバー側）が、セッションを検証して守る
-- 設定（GoogleのクライアントIDとAPIのURL）が無いとき（ローカル開発・テスト）は、ログインの仕組みを出さず、全て使える。設定は、配信のときに、ビルドへ渡す（`hosting-deploy.yml`。クライアントIDはSecrets `GOOGLE_OAUTH_CLIENT_ID`、APIのURLはスタック `toio-lab-api` の出力）。どちらも公開の値
+- 設定（GoogleのクライアントIDとAPIのURL）が無いとき（ローカル開発・テスト）は、ログインの仕組みを出さず、全て使える。設定は、配信のときに、ビルドへ渡す。渡す元は、クライアントIDがSecrets `GOOGLE_OAUTH_CLIENT_ID`、APIのURLがスタック `toio-lab-api` の出力である（`hosting-deploy.yml`）。どちらも公開の値
 - Googleのボタンは、Googleの部品（`accounts.google.com/gsi/client`）を、ログインが要るときだけ読み込んで出す
 - **Google側の設定**: 「承認済みのJavaScript生成元」に、画面のURL（`https://d30ikm157go1ne.cloudfront.net`）が入っている必要がある。入っていないと、ボタンを押しても、Googleがエラーを出す
 
 ## AWSでの構成（`infra/api.yml`）
 
 - **Lambdaの関数URL**（Python 3.12）。呼ばれた分だけ費用がかかる（使っていない間は、ほぼ0。関数URLに、追加の費用は無い）。Lambdaを直接呼ぶことは許さず、関数URL経由だけにする
-- **デプロイ用のAWSユーザーの権限に合わせた構成**: このユーザーには、API Gateway・Secrets Manager・SSMの権限が無い（権限を確認済み。Lambda・IAM・DynamoDB・ログは、使える）。そのため、入口はAPI Gatewayではなく関数URL、署名鍵はSecrets Managerではなく専用のDynamoDBテーブルにした。権限が使えるようになれば、載せ替えられる
+- **デプロイ用のAWSユーザーの権限に合わせた構成**: このユーザーには、API Gateway・Secrets Manager・SSMの権限が無い。権限は確認済みで、Lambda・IAM・DynamoDB・ログは使える。そのため、入口はAPI Gatewayではなく関数URL、署名鍵はSecrets Managerではなく専用のDynamoDBテーブルにした。権限が使えるようになれば、載せ替えられる
 - 署名鍵（`SESSION_SECRET`）は、専用の小さなテーブルに置く。**Lambdaが、初回に、ランダムな鍵を1回だけ作る**（条件つきの書き込み。同時に作られても、1つに決まる）。利用者もリポジトリも、値を知らない。環境変数には、テーブル名だけを置く。LambdaがテーブルでできるのはGetItemとPutItemだけで、ほかのテーブルは触れない。テーブルは、消さない設定（鍵が変わると、全員がログアウトになる）
 - GoogleのクライアントIDは、GitHubのSecrets（`GOOGLE_OAUTH_CLIENT_ID`）から、デプロイ時にパラメータで渡す（公開の値）。リポジトリには、書かない
 - CORSは、画面のURLとローカル開発（`localhost:5173`）だけ許す。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）

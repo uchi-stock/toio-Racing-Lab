@@ -172,3 +172,14 @@ def test_frontend_lint_is_configured_and_warnings_do_not_grow():
     for needle in ("jsx-a11y", "sonarjs", "complexity", "max-lines", "no-unused-vars"):
         assert needle in config
     assert pkg["devDependencies"]["typescript"].lstrip("~^").startswith("6.")  # typescript-eslint が TS 7 に未対応
+
+
+def test_text_lint_is_enabled_and_architecture_doc_is_indexed():
+    """ドキュメント運用（#214）。textlintをCIで動かし、構成の文書をREADMEの目次に載せる。"""
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "enable_text_lint: true" in ci
+    assert "docs/*.md" in ci and "README.md" in ci
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for doc in ("architecture", "customization", "simulator-print", "simulator-fixed-courses"):
+        assert (ROOT / "docs" / f"{doc}.md").exists()
+        assert f"docs/{doc}.md" in readme

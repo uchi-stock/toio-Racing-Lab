@@ -46,6 +46,17 @@
 
 減らしながら、error へ上げる。最後に、`--max-warnings 0` にする。
 
+## ドキュメントの文章（textlint、#214）
+
+| 項目 | 内容 |
+|---|---|
+| 道具 | textlint（共有設定。`textlint.config.cjs` と `textlint-rules/` は、dev-standardsへのsymlink） |
+| 対象 | `docs/*.md`・`README.md`・`CLAUDE.md` |
+| 主なルール | 1文は100字まで・文末は句点・冗長な表現の禁止・ファイルは実効200行まで・文書名はリンクにする |
+| 現状（2026-12-23） | 違反0件 |
+
+長くなった文書は、話題ごとに別の文書へ分ける。分けたら、READMEの目次に足す。
+
 ## バックエンド（`toio_racer/`、Python）
 
 | 項目 | 内容 |

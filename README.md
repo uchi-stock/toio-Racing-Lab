@@ -13,7 +13,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 学習1回の計算時間・費用の見積もりは [docs/benchmark-phase1.md](docs/benchmark-phase1.md)
 - 固定コース5本での同条件のタイム計測と、結果の保存・振り返り（スマホアプリ）
 - アプリ（S3 + CloudFront）: https://d30ikm157go1ne.cloudfront.net/
-  - 旧URL（GitHub Pages: https://uchi-stock.github.io/toio-Racing-Lab/）は、新URLへのリンクだけの案内ページ
+  - 旧URL（[GitHub Pages](https://uchi-stock.github.io/toio-Racing-Lab/)）は、新URLへのリンクだけの案内ページ
 - 選択式の操作（実機相当）、反応の速さ（人間並み）、学習回数の上限
 - 固定コース（v3）は、A4横1枚に実寸で収まる。toio本体・速さも、公式の仕様どおり（実寸）。印刷用のPDF（A4実寸、A3マット版。どちらも1枚）を、アプリから取得できる。発注や印刷は、ユーザーが自分で行う
 - 自分で走ってAIと勝負する画面（アプリの「自分で走って、AIと勝負する」）
@@ -25,6 +25,10 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 先読みを動的に変えるPure Pursuit（第三の種別。学習なし）は [docs/adaptive-pure-pursuit.md](docs/adaptive-pure-pursuit.md)
 - ログイン（Googleアカウント。ログイン前は、再生と閲覧だけ）は [docs/login.md](docs/login.md)
 - 技術構成の判断（標準構成との差と、理由・見直す条件）は [docs/tech-stack.md](docs/tech-stack.md)
+- 構成（アーキテクチャ。クラウド学習・処理フロー・コスト・ジョブ状態・機能領域）は [docs/architecture.md](docs/architecture.md)
+- ユーザーカスタマイズ（報酬の重み・学習パラメータ・モデルのバージョン管理）は [docs/customization.md](docs/customization.md)
+- コースの印刷（実寸のPDF・位置情報のIDパターン）は [docs/simulator-print.md](docs/simulator-print.md)
+- 固定コース v4・v5（手で設計した3本と、SVGから作った富士・教習所）は [docs/simulator-fixed-courses.md](docs/simulator-fixed-courses.md)
 - テストとカバレッジ（閾値・計測の範囲・見方）は [docs/testing.md](docs/testing.md)
 - 学習の依頼API・学習画面（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
 
@@ -117,118 +121,10 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 
 その後、ユーザーによる報酬関数のカスタマイズと、実機toioへのモデル適用を実現する。
 
-## クラウド学習・スマホアプリ設計
+## 構成（アーキテクチャ）
 
-詳細は #2 を参照する。
-
-### 構成
-
-| 役割 | サービス |
-| --- | --- |
-| アプリ配信 | Amazon S3 + CloudFront |
-| 認証 | Amazon Cognito |
-| API・学習ジョブ受付 | API Gateway + Lambda |
-| ジョブ・設定・進捗・モデル情報 | DynamoDB |
-| ジョブのキュー・実行管理 | AWS Batch |
-| 学習実行 | Fargate Spot（不可なら通常Fargate） |
-| モデル・チェックポイント・結果・ログ | Amazon S3 |
-| 監視 | CloudWatch |
-| CI/CD | GitHub Actions（OIDC認証） |
-
-### 処理フロー
-
-1. スマホから報酬関数・学習パラメータ・コースを指定する
-2. API Gateway経由でLambdaへ学習リクエストを送る
-3. Lambdaが入力値と予算を検証する
-4. DynamoDBへ学習ジョブを登録する
-5. AWS Batchへジョブを投入する
-6. Fargate上でシミュレーターとPPO学習を実行する
-7. チェックポイントと最終モデルをS3へ保存する
-8. 評価結果とジョブ状態をDynamoDBへ反映する
-9. スマホから進捗・結果を確認する
-
-学習は非同期で実行する。アプリを閉じても処理は継続する。
-
-### コスト要件
-
-- 学習1回あたりの学習コンピュート費用を $0.10 未満とする
-- 初期リソースは 1 vCPU / 2 GB / GPUなし
-- 開始前に概算費用を算出し、予算超過の恐れがあれば開始させない
-- 実行時間の上限を設け、超過時は停止する
-- チェックポイントをS3へ保存し、Spot中断時は再実行する
-- 学習回数・実行時間・実費を記録する
-- API・DB・ストレージ・ログ・通信の共通費用は別途管理する
-
-### ジョブ状態
-
-`QUEUED` / `RUNNING` / `CHECKPOINTING` / `EVALUATING` / `COMPLETED` / `FAILED` / `CANCELLED` / `BUDGET_EXCEEDED`
-
-### 費用の最適化
-
-- 描画を止めたヘッドレス学習、NumPyによる物理演算
-- 並列実行数の制御
-- Quick / Standard / Deep の学習モード
-- 継続学習（毎回ゼロから学習しない）
-- ジョブ単位のCPU・メモリ・実行時間の制限
-- 低利用時はコンピュートを保持しない
-
-### GitHub Actionsの役割
-
-本番ユーザーの学習には使わない。開発・運用に使う。
-
-- Python・シミュレーター・Gymnasium環境のテスト
-- PPOの短時間スモークテスト
-- Dockerビルド、ECR登録、AWSデプロイ
-- AWS認証はOIDCとし、長期アクセスキーをSecretsに保存しない
-
-## 機能領域
-
-3つの領域で構成する。初期はRacing SimulatorとAI Garageを優先する。
-学習の実行はAWSクラウド、操作はスマホで行う。
-
-| 領域 | 内容 |
-| --- | --- |
-| Racing Simulator | 2D物理シミュレーション、コース生成、車両モデル、コースアウト判定、可視化、走行ログ |
-| AI Garage | 報酬関数・学習パラメータのカスタマイズ、学習実行、結果の可視化、モデル保存・バージョン管理・比較 |
-| Racing Community | モデル・コース共有、タイムアタック、ランキング、AI同士の比較、競技会 |
-
-## システムアーキテクチャ
-
-```text
-                    toio AI Racing Lab
-                            |
-             +--------------+--------------+
-             |                             |
-       Racing Simulator                AI Garage
-             |                             |
-       Course Generator              Customization
-             |                             |
-       Physics Engine                Reward Function
-             |                             |
-       Vehicle Model                 Training Config
-             |                             |
-             +--------------+--------------+
-                            |
-                     Gymnasium Env
-                            |
-                       PPO Trainer
-                            |
-                      Trained Model
-                            |
-                    Model Registry
-                            |
-             +--------------+--------------+
-             |                             |
-        Simulator Test                 Real toio
-             |                             |
-        Evaluation                  BLE Interface
-             |                             |
-             +--------------+--------------+
-                            |
-                     Racing Results
-                            |
-                    Racing Community
-```
+学習はAWSクラウド（ECS Fargate）、操作はスマホのWebアプリ（S3 + CloudFront）で行う。
+3つの機能領域（Racing Simulator・AI Garage・Racing Community）と、処理フロー・コスト・ジョブ状態は、[docs/architecture.md](docs/architecture.md)を参照する。
 
 ## コース設計
 
@@ -297,7 +193,9 @@ toioは左右のモーターを独立制御する差動二輪モデルとして�
 $$v = \frac{v_R + v_L}{2}, \quad \omega = \frac{v_R - v_L}{b}$$
 
 $$x_{t+1} = x_t + v\cos\theta\,\Delta t$$
+
 $$y_{t+1} = y_t + v\sin\theta\,\Delta t$$
+
 $$\theta_{t+1} = \theta_t + \omega\,\Delta t$$
 
 初期は単純なモデルとし、後から以下を追加する。
@@ -380,81 +278,7 @@ $$R = w_p \Delta s - w_e e^2 - w_h \alpha^2 - w_a (\Delta u)^2$$
 
 ## ユーザーカスタマイズ
 
-本プロジェクトの重要な特徴。ユーザーがAIの性格や走行方針を設計できる。
-
-### 初心者向け
-
-スライダーで調整し、値を報酬関数の重みに変換する。
-
-| パラメータ | 意味 |
-| --- | --- |
-| Speed | 速度重視 |
-| Cornering | コーナリング性能重視 |
-| Stability | 安定性重視 |
-| Aggression | 限界走行・攻めの走り |
-
-```python
-reward = (
-    progress_weight * progress
-    + speed_weight * speed
-    - deviation_weight * lateral_error**2
-    - smoothness_weight * steering_delta**2
-)
-```
-
-### 上級者向け
-
-報酬関数そのものを編集できる。
-
-```python
-def reward(state):
-    reward = 0
-    reward += state.progress * 10
-    reward += state.speed * 2
-    reward -= state.lateral_error ** 2 * 0.5
-    reward -= abs(state.steering_delta) * 0.3
-    if state.off_track:
-        return -100
-    if state.finished:
-        reward += 100
-    return reward
-```
-
-コード実行機能を提供する場合は、サンドボックス化・実行時間制限・利用可能APIの制限を行う。
-
-### 学習パラメータ
-
-推奨値を初期値とし、ユーザーが変更できる。
-
-| パラメータ | 内容 |
-| --- | --- |
-| Learning Rate | 学習率 |
-| Batch Size | バッチサイズ |
-| Entropy Coefficient | 探索の強さ |
-| Gamma | 将来報酬の重み |
-| Training Steps | 学習量 |
-
-### モデルのバージョン管理
-
-```text
-My Racer
-├── v1.0 Stable      安定性重視
-├── v1.1 Speed       速度を強化
-└── v1.2 Cornering   コーナリングを改善
-```
-
-保存する情報は次のとおり。
-
-- モデルファイル
-- 報酬関数
-- 学習パラメータ
-- 使用した学習コース
-- 学習ステップ数
-- 学習日時
-- 評価結果
-- 親モデルのID
-
-再学習では、前モデルからの継続学習と新規学習を選べる。
+報酬の重み・学習パラメータ・モデルのバージョン管理は、[docs/customization.md](docs/customization.md)を参照する。
 
 ## AI Garage
 
@@ -526,7 +350,7 @@ class RobotInterface:
 以下の場合は停止する。実機テストは低速・広いコースから始める。
 
 - BLE切断
-- 位置情報取得不能
+- 位置情報を取得できない
 - コースアウト
 - 異常な位置変化
 - 制御タイムアウト
