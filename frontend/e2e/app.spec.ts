@@ -143,6 +143,9 @@ test('toioとの接続（確認用）: Web Bluetoothが無いブラウザ（iOS 
   expect(((await page.locator('#toio-unsupported').textContent()) ?? '')).toContain('Bluefy')
   expect(await page.locator('#toio-connect').isDisabled(), '非対応では、接続は押せない').toBe(true)
   expect(((await page.locator('#toio-link').textContent()) ?? '')).toContain('使えません')
+  await page.waitForSelector('#toio-expect') // 印刷物の確認: スタート位置の期待座標が出る（#173）
+  expect(((await page.locator('#toio-expect').textContent()) ?? '')).toMatch(/^x \d+(\.\d)?・y \d+(\.\d)?・向き \d+°$/)
+  await expect(page.locator('#toio-check-courses button')).toHaveCount(3)
   await page.goto('/info.html')
   await page.locator('#toio-link-info').click() // 情報の画面から、確認用の画面へ行ける
   await page.waitForURL(/toio\.html/)

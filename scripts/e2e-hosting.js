@@ -124,6 +124,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.goto(`${base}/toio.html`);
   await pg.waitForSelector("#toio-status", { timeout: 20000 });
   ok((await pg.locator("#toio-connect").count()) === 1 && (await pg.locator("#toio-link").count()) === 1, "toioとの接続（確認用）: 画面が出る（#174）");
+  await pg.waitForSelector("#toio-expect", { timeout: 20000 }).then(() => ok(true, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"), () => ok(false, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"));
   await pg.goto(`${base}/train.html`);
   await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });
   ok((await pg.locator("#start").count()) === 0, "学習: ログイン前は、学習を始めるボタンが出ない");
