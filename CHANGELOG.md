@@ -1,3 +1,10 @@
+# [1.34.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.33.0...v1.34.0) (2026-12-23)
+
+
+### Features
+
+* **app:** ログイン中のアカウントを、見出しの行のアイコンにまとめる ([#253](https://github.com/uchi-stock/toio-Racing-Lab/issues/253)) ([c0fb112](https://github.com/uchi-stock/toio-Racing-Lab/commit/c0fb112307fbae891980e72314474ceacb028678)), closes [#169](https://github.com/uchi-stock/toio-Racing-Lab/issues/169) [#55](https://github.com/uchi-stock/toio-Racing-Lab/issues/55)
+
 # [1.33.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.32.1...v1.33.0) (2026-12-23)
 
 
