@@ -200,6 +200,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 ```
 
 `--resume-from models/my_racer/model.zip` で継続学習できる。
+続きの学習は、**操作のしかた（実機と同じ選択式・なめらかな連続）が同じモデル**だけ。違うと、モデルを読み込めず失敗する（#178）。アプリは、依頼の時点で断り（API）、画面の「続きから学習する」には、同じ操作のしかたのモデルだけを出す。
 
 ## 既知の制限
 

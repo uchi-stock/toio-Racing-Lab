@@ -107,6 +107,13 @@ class TrainingService:
                 p = None
             if p is None or p.user_id != user_id or p.status != JobStatus.COMPLETED:
                 return 400, {"error": "続きから学習するモデルが見つかりません"}
+            # 続きの学習は、操作の種類（選択式・なめらか）が同じモデルだけ。違うと、モデルを読み込めず、学習が失敗する（#178）
+            try:
+                tc, _, _ = validate_request(body.get("training_config"), body.get("reward_config"), body.get("track_set"))
+            except JobRequestError as e:
+                return 400, {"error": str(e)}
+            if p.training_config.get("action_mode", "continuous") != tc["action_mode"]:
+                return 400, {"error": "続きから学習するモデルとは、操作のしかた（実機と同じ・なめらか）を同じにしてください"}
         try:
             job = submit_job(self.store, user_id=user_id, training_config=body.get("training_config") or {},
                              reward_config=body.get("reward_config"), track_set=body.get("track_set"),

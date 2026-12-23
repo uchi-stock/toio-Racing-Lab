@@ -106,10 +106,16 @@ function TrainBody() {
   if (!cfg) return <div className="info" id="train-unavailable">この環境では、学習を使えません（ログインの設定がありません）。</div>
   if (!options || !form) return <div className="info" id="train-loading">{message || '読み込み中…'}</div>
 
-  const completed = jobs.filter((j) => j.status === 'COMPLETED')
+  // 続きから学習できるのは、操作のしかた（実機と同じ・なめらか）が同じモデルだけ（違うと、モデルを読み込めず、失敗する。#178）
+  const completed = jobs.filter((j) => j.status === 'COMPLETED' && j.training_config.action_mode === form.actionMode)
   const remaining = limits?.remaining_today ?? 0
   const canStart = !starting && remaining > 0 && (estimate?.allowed ?? true)
-  const set = (patch: Partial<Form>) => setForm({ ...form, ...patch })
+  const set = (patch: Partial<Form>) => {
+    const next = { ...form, ...patch }
+    // 操作のしかたを変えたとき、選んでいた続きが合わなくなったら、「最初から」に戻す
+    if (patch.actionMode && !jobs.some((j) => j.training_id === next.parent && j.training_config.action_mode === next.actionMode)) next.parent = ''
+    setForm(next)
+  }
 
   return (
     <>

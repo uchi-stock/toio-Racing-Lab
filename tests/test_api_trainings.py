@@ -110,6 +110,23 @@ def test_bad_requests_are_400(parts):
     assert svc.create("google:1", {"training_config": {"timesteps": 5000}, "track_set": {"shape": "none"}})[0] == 400
 
 
+def test_parent_model_must_have_the_same_action_mode(parts):
+    """選択式のモデルを、なめらか（連続）で続けると、モデルを読み込めず、学習が失敗する（#178）。依頼の時点で断る。"""
+    store, launcher, svc = parts
+    disc = {"training_config": {"timesteps": 1000, "action_mode": "discrete"}}
+    pid = svc.create("google:1", disc)[1]["training"]["training_id"]
+    job = store.get(pid)
+    job.transition(JobStatus.RUNNING); job.transition(JobStatus.EVALUATING); job.transition(JobStatus.COMPLETED)
+    store.put(job)
+    started = len(launcher.started)
+    status, body = svc.create("google:1", {"training_config": {"timesteps": 1000, "action_mode": "continuous"}, "parent_model_id": pid})
+    assert status == 400 and "操作のしかた" in body["error"]
+    assert len(launcher.started) == started  # 起動もしない（費用がかからない）
+    # 既定（連続）で続けようとしても、同じ。選択式なら、通る
+    assert svc.create("google:1", {**SMALL, "parent_model_id": pid})[0] == 400
+    assert svc.create("google:1", {**disc, "parent_model_id": pid})[0] == 202
+
+
 def test_parent_model_must_be_own_completed_training(parts):
     store, _, svc = parts
     mine = svc.create("google:1", SMALL)[1]["training"]["training_id"]

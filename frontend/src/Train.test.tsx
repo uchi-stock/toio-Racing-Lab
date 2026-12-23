@@ -130,6 +130,23 @@ describe('学習画面', () => {
     expect([...parent.options].map((o) => o.value)).toEqual(['', 't1'])
   })
 
+  it('続きから学習できるのは、操作のしかたが同じモデルだけ。操作のしかたを変えると、合わない続きは「最初から」に戻る（#178）', async () => {
+    const user = userEvent.setup()
+    trainings = [job({ training_id: 'd1' }), job({ training_id: 'c1', training_config: { timesteps: 50000, action_mode: 'continuous', reaction: 'none', seed: 0 } })]
+    render(<Train />)
+    const parent = (await screen.findByLabelText('続きから学習する')) as HTMLSelectElement
+    const values = () => [...parent.options].map((o) => o.value)
+    await waitFor(() => expect(values()).toEqual(['', 'd1'])) // 既定は選択式。選択式のモデルだけ
+    await user.selectOptions(parent, 'd1')
+    expect(parent.value).toBe('d1')
+    await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement)
+    expect(values()).toEqual(['', 'c1']) // なめらかに変えると、なめらかのモデルだけ
+    expect(parent.value).toBe('') // 選んでいた選択式のモデルは、合わないので、外れる
+    await user.selectOptions(parent, 'c1')
+    await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement) // 同じ操作のしかたを、もう一度選んでも、続きは外れない
+    expect(parent.value).toBe('c1')
+  })
+
   it('「シミュレーター」で、走行データを読み込み、トップページと同じ再生の部品で、コースを切り替えて見られる', async () => {
     const user = userEvent.setup()
     trainings = [job()]
