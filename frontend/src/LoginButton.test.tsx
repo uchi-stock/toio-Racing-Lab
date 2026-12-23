@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LoginArea, RequireLogin } from './LoginButton'
+import { AccountMenu, LoginArea, RequireLogin } from './LoginButton'
 import { readSession, saveSession } from './lib/auth'
 
 type Cb = (r: { credential?: string }) => void
@@ -15,7 +15,7 @@ const configure = () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'client-id')
   vi.stubEnv('VITE_API_URL', 'https://api.example')
 }
-const page = () => <><LoginArea /><RequireLogin what="手動運転"><div id="game">ゲーム</div></RequireLogin></>
+const page = () => <><AccountMenu /><LoginArea /><RequireLogin what="手動運転"><div id="game">ゲーム</div></RequireLogin></>
 
 beforeEach(() => { localStorage.clear(); renderButton.mockClear(); fakeGoogle() })
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); delete window.google })
@@ -49,8 +49,10 @@ describe('ログインの設定があるとき', () => {
     await waitFor(() => expect(callback).not.toBeNull())
     await act(async () => { callback!({ credential: 'google-id-token' }) })
     await waitFor(() => expect(container.querySelector('#game')).not.toBeNull())
-    expect(container.querySelector('#login-area')?.textContent).toContain('ログイン中')
+    expect(container.querySelector('#login-area')).toBeNull() // ログイン後は、見出しの下の行を出さない（ヘッダーを小さく）
+    expect(container.querySelector('#account-icon')).not.toBeNull()
     expect(readSession()?.userId).toBe('google:1')
+    fireEvent.click(container.querySelector('#account-icon') as HTMLElement)
     fireEvent.click(container.querySelector('#logout') as HTMLElement)
     await waitFor(() => expect(container.querySelector('#game')).toBeNull())
     expect(readSession()).toBeNull()
@@ -72,6 +74,69 @@ describe('ログインの設定があるとき', () => {
     cleanup()
     saveSession({ token: 't', expiresAt: Date.now() / 1000 - 10, userId: 'google:1' })
     expect(render(page()).container.querySelector('#game')).toBeNull()
+  })
+
+  describe('アカウントのアイコン（#169）', () => {
+    const login = () => saveSession({ token: 't', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' })
+    const icon = (c: HTMLElement) => c.querySelector('#account-icon') as HTMLButtonElement
+
+    it('ログイン前は、アイコンが出ない。ログイン後は、アイコンだけが出て、ログアウトは、押すまで出ない', () => {
+      expect(render(page()).container.querySelector('#account')).toBeNull()
+      cleanup()
+      login()
+      const { container } = render(page())
+      expect(icon(container)).not.toBeNull()
+      expect(icon(container).getAttribute('aria-label')).toBe('アカウント（ログイン中）') // 読み上げ用の名前
+      expect(icon(container).getAttribute('aria-expanded')).toBe('false')
+      expect(container.querySelector('#logout')).toBeNull()
+      expect(container.querySelector('#login-area')).toBeNull()
+    })
+
+    it('個人情報を出さない: 汎用の人型の図だけで、写真・氏名・メールは使わない', () => {
+      login()
+      const { container } = render(page())
+      expect(container.querySelector('#account img')).toBeNull()
+      expect(container.querySelector('#account svg')).not.toBeNull()
+      expect(container.querySelector('#account')?.textContent).toBe('') // 文字は、出さない（名前も、メールも）
+    })
+
+    it('押すと、ログアウトが開き、もう一度押すと、閉じる', () => {
+      login()
+      const { container } = render(page())
+      fireEvent.click(icon(container))
+      expect(container.querySelector('#account-menu')?.getAttribute('role')).toBe('menu')
+      expect(container.querySelector('#logout')?.textContent).toBe('ログアウト')
+      expect(icon(container).getAttribute('aria-expanded')).toBe('true')
+      fireEvent.click(icon(container))
+      expect(container.querySelector('#logout')).toBeNull()
+    })
+
+    it('枠の外を押す・Escapeで閉じる（Escapeでは、アイコンへフォーカスが戻る）。枠の中を押しても、閉じない', () => {
+      login()
+      const { container } = render(page())
+      fireEvent.click(icon(container))
+      fireEvent.pointerDown(container.querySelector('#account-menu') as HTMLElement)
+      expect(container.querySelector('#logout')).not.toBeNull() // 枠の中
+      fireEvent.pointerDown(document.body)
+      expect(container.querySelector('#logout')).toBeNull() // 枠の外
+      fireEvent.click(icon(container))
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(container.querySelector('#logout')).toBeNull()
+      expect(document.activeElement).toBe(icon(container))
+    })
+
+    it('ログアウトすると、枠が閉じ、ログイン前の表示に戻る（再びログインしても、枠は閉じたまま）', () => {
+      login()
+      const { container } = render(page())
+      fireEvent.click(icon(container))
+      fireEvent.click(container.querySelector('#logout') as HTMLElement)
+      expect(readSession()).toBeNull()
+      expect(container.querySelector('#account')).toBeNull()
+      expect(container.querySelector('#login-area')?.textContent).toContain('ログインすると')
+      act(() => login())
+      expect(container.querySelector('#account-icon')).not.toBeNull()
+      expect(container.querySelector('#logout')).toBeNull()
+    })
   })
 
   it('Googleの部品を読み込めないときは、その旨を出す', async () => {

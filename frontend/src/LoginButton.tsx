@@ -62,23 +62,74 @@ export function GoogleLoginButton() {
   )
 }
 
-/** 見出しの下の、ログインの状態とボタン（全ての画面にある、ログインの入口）。設定が無いとき（ローカル開発など）は、何も出さない。 */
+/** 汎用の人型のアイコン。利用者の写真・氏名・メールは、使わない（個人情報を、画面にも出さない。#169） */
+function PersonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="8" r="4" fill="currentColor" />
+      <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/**
+ * ログイン中のアカウント。見出しと同じ行の左に、アイコンを出す。押すと、ログアウトが開く（#169）。
+ * 枠の外を押す・Escape・ログアウトで、閉じる。外を押す判定は、iOS Safariでも届く pointerdown を使う。
+ */
+export function AccountMenu() {
+  const session = useSession()
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const icon = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      icon.current?.focus() // 閉じたら、アイコンへ、フォーカスを戻す
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!authConfig() || !session) return null
+  return (
+    <div className="account" id="account" ref={root}>
+      <button
+        type="button" id="account-icon" className="account-icon" ref={icon}
+        aria-label="アカウント（ログイン中）" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <PersonIcon />
+      </button>
+      {open && (
+        <div className="account-menu" id="account-menu" role="menu">
+          <button type="button" id="logout" role="menuitem" onClick={() => { setOpen(false); clearSession() }}>ログアウト</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * 見出しの下の、ログイン前の入口（案内とGoogleのボタン）。全ての画面にある。設定が無いとき（ローカル開発など）は、何も出さない。
+ * ログイン後は、何も出さない（アカウントは、見出しの行の AccountMenu。ヘッダーを大きくしない。#169）。
+ */
 export function LoginArea() {
   const session = useSession()
-  if (!authConfig()) return null
+  if (!authConfig() || session) return null
   return (
     <div id="login-area" className="login-area">
-      {session ? (
-        <>
-          <span className="login-state">ログイン中</span>
-          <button type="button" id="logout" onClick={clearSession}>ログアウト</button>
-        </>
-      ) : (
-        <>
-          <span className="login-state">ログインすると、手動運転と学習ができます</span>
-          <GoogleLoginButton />
-        </>
-      )}
+      <span className="login-state">ログインすると、手動運転と学習ができます</span>
+      <GoogleLoginButton />
     </div>
   )
 }

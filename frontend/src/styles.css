@@ -5,7 +5,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
 }
-h1 { font-size: 1.05rem; font-weight: 700; margin: 14px 0 4px; }
+h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
+.app-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; } /* 見出しと、アカウントのアイコンを、同じ行に（#169） */
 h2 { font-size: .95rem; font-weight: 700; margin: 22px 0 6px; }
 .sub { font-size: .85rem; color: #9aa1b2; margin: 8px 0 10px; min-height: 1.2em; }
 canvas { width: 100%; aspect-ratio: 297 / 210; margin: 0 auto; background: #ffffff; border-radius: 12px; display: block; }
@@ -87,7 +88,11 @@ td.sum { padding: 9px 4px; }
 
 /* ログイン（#55） */
 .login-area { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; font-size: 12px; color: #a6adbb; }
-.login-area button { font-size: 12px; padding: 2px 10px; }
+/* アカウントのアイコンと、ログアウトの枠（#169）。押せる範囲は、44px */
+.account { position: relative; flex: none; }
+.account-icon { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+.account-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 150px; padding: 6px; border-radius: 12px; background: #262b36; border: 1px solid #3d4455; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.account-menu button { width: 100%; }
 .login-button { margin: 0; min-height: 40px; }
 .login-error { color: #e57373; font-size: 13px; margin-top: 6px; }
 .login-required { margin: 12px 0; }
