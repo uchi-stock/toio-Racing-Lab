@@ -1,10 +1,6 @@
 """確認用の、使い捨ての署名の鍵と、利用者の券（scripts/verify_session.py。#54 段階2）。AWSには接続しない。"""
 
 import importlib.util
-import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -18,44 +14,72 @@ script = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(script)
 
 
-def test_secret_is_random_and_long_enough():
-    a, b = script.new_secret(), script.new_secret()
-    assert a != b and len(a) == 64 and int(a, 16) >= 0
+class FakeDynamo:
+    """DynamoDBの代わり。書かれた鍵を、テストだけが読める。"""
+
+    def __init__(self):
+        self.items = {}
+
+    def put_item(self, *, TableName, Item):  # noqa: N803  boto3の引数名
+        self.items[(TableName, Item["pk"]["S"])] = Item["value"]["S"]
+
+    def delete_item(self, *, TableName, Key):  # noqa: N803
+        self.items.pop((TableName, Key["pk"]["S"]), None)
 
 
-def test_token_is_the_verify_user_and_short_lived():
-    secret = script.new_secret()
-    token, expires = script.make_token(secret, now=1_000_000)
-    claims = verify_session(token, secret, now=1_000_100)
+def test_install_writes_a_random_key_and_a_token_signed_by_it(tmp_path):
+    db, out = FakeDynamo(), tmp_path / "token"
+    script.install("verify-secrets", str(out), client=db, now=1_000_000)
+    key = db.items[("verify-secrets", "session-secret")]
+    assert len(key) == 64 and int(key, 16) >= 0
+    claims = verify_session(out.read_text(encoding="utf-8"), key, now=1_000_100)
     assert claims["sub"] == "verify:bot" and not claims["sub"].startswith("google:")  # 本番の利用者とは、重ならない
-    assert expires == 1_000_000 + script.VERIFY_TTL_SECONDS and script.VERIFY_TTL_SECONDS <= 15 * 60
+    assert claims["exp"] == 1_000_000 + script.VERIFY_TTL_SECONDS and script.VERIFY_TTL_SECONDS <= 15 * 60
+
+
+def test_each_install_makes_a_new_key(tmp_path):
+    db = FakeDynamo()
+    script.install("t", str(tmp_path / "a"), client=db)
+    first = db.items[("t", "session-secret")]
+    script.install("t", str(tmp_path / "b"), client=db)
+    assert db.items[("t", "session-secret")] != first  # 使い回さない
+
+
+def test_the_key_never_leaves_the_process(tmp_path, capsys):
+    db, out = FakeDynamo(), tmp_path / "token"
+    script.install("t", str(out), client=db)
+    key = db.items[("t", "session-secret")]
+    captured = capsys.readouterr()
+    assert key not in captured.out + captured.err  # 標準出力・標準エラーに、出さない
+    assert key not in out.read_text(encoding="utf-8")  # 券のファイルにも、鍵そのものは入らない
+    assert oct(out.stat().st_mode & 0o777) == "0o600"  # 券は、本人だけが読める
+
+
+def test_token_is_short_lived_and_only_valid_for_its_own_key():
+    key = "a" * 64
+    token, expires = script.make_token(key, now=1_000_000)
     with pytest.raises(AuthError):
-        verify_session(token, secret, now=expires + 1)  # 期限が過ぎれば、通らない
-
-
-def test_a_token_is_only_valid_for_its_own_key():
-    token, _ = script.make_token(script.new_secret())
+        verify_session(token, "b" * 64, now=1_000_100)  # 別の鍵（本番の鍵を含む）では、通らない
     with pytest.raises(AuthError):
-        verify_session(token, script.new_secret())  # 別の鍵（本番の鍵を含む）では、通らない
+        verify_session(token, key, now=expires + 1)  # 期限が過ぎれば、通らない
 
 
-def test_short_secret_is_refused():
+def test_short_key_is_refused():
     with pytest.raises(ValueError):
         script.make_token("short")
 
 
-def run(*args, env=None):
-    return subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_session.py"), *args],
-                          capture_output=True, text=True, env={**os.environ, **(env or {})}, check=False)
+def test_remove_deletes_the_key():
+    db = FakeDynamo()
+    db.items[("t", "session-secret")] = "k" * 64
+    script.remove("t", client=db)
+    assert ("t", "session-secret") not in db.items
+    script.remove("t", client=db)  # 無くても、失敗しない
 
 
-def test_cli_prints_only_the_requested_value():
-    secret = run("secret").stdout.strip()
-    assert len(secret) == 64
-    out = run("token", env={"VERIFY_SESSION_SECRET": secret})
-    assert out.returncode == 0 and out.stdout.count(".") == 2 and secret not in out.stdout  # 券に、鍵は含まれない
-    assert run("token", env={"VERIFY_SESSION_SECRET": ""}).returncode == 2
-    assert run("nope").returncode == 2
+def test_the_script_has_no_way_to_print_a_key():
+    text = (ROOT / "scripts" / "verify_session.py").read_text(encoding="utf-8")
+    assert "print(" not in text and "VERIFY_SESSION_SECRET" not in text  # 鍵を出す経路を、持たない
 
 
 def test_refresh_seconds_is_zero_by_default_and_tolerates_bad_values():
@@ -92,13 +116,12 @@ def test_config_is_read_once_by_default_and_reread_when_asked(monkeypatch):
     assert len(loads) == 3  # 間隔が過ぎたら、読み直す（差し替えた鍵が、効く）
 
 
-def test_login_workflow_never_prints_the_key_and_always_discards_it():
+def test_login_workflow_never_handles_the_key_and_always_discards_it():
     text = (ROOT / ".github" / "workflows" / "aws-verify-login.yml").read_text(encoding="utf-8")
     assert "workflow_dispatch" in text and "push:" not in text  # 手動だけ
-    assert text.index('echo "::add-mask::$SECRET"') < text.index("put-item")  # 書く前に、隠す
-    assert "::add-mask::$TOKEN" in text
-    assert "echo \"$SECRET\"" not in text and "echo $SECRET" not in text and "SECRET\" >>" not in text
+    assert "verify_session.py install" in text and "::add-mask::$TOKEN" in text
+    assert "$SECRET" not in text and "${SECRET" not in text and "put-item" not in text  # 鍵は、workflowの外へ出ない・直接触れない
     assert "toio-lab-verify-api" in text and "toio-lab-api" not in text.replace("toio-lab-verify-api", "")  # 本番には、書かない
     tail = text[text.index("鍵を捨てる"):]
-    assert "if: always()" in tail and "delete-item" in tail  # 失敗しても、鍵を捨てる
-    assert json.dumps(None) and "verify:bot" in text
+    assert "if: always()" in tail and "verify_session.py remove" in tail  # 失敗しても、鍵を捨てる
+    assert "verify:bot" in text

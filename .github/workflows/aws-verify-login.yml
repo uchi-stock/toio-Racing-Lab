@@ -30,21 +30,21 @@ jobs:
         run: |
           ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
           echo "::add-mask::$ACCOUNT"
-      - name: 使い捨ての鍵を、確認用のテーブルへ書き、券を作る
+      - name: 使い捨ての鍵を、確認用のテーブルへ書き、券を作る（鍵は、プロセスの外へ出さない）
         run: |
-          SECRET=$(python scripts/verify_session.py secret)
-          echo "::add-mask::$SECRET"
+          pip install --quiet boto3
           TABLE=$(aws cloudformation describe-stack-resource --stack-name "$STACK" --logical-resource-id SecretTable \
             --query StackResourceDetail.PhysicalResourceId --output text)
           echo "::add-mask::$TABLE"
-          aws dynamodb put-item --table-name "$TABLE" --item "{\"pk\":{\"S\":\"session-secret\"},\"value\":{\"S\":\"$SECRET\"}}"
-          TOKEN=$(VERIFY_SESSION_SECRET="$SECRET" python scripts/verify_session.py token)
+          echo "TABLE=$TABLE" >> "$GITHUB_ENV"
+          python scripts/verify_session.py install --table "$TABLE" --token-out "$RUNNER_TEMP/verify-token"
+          TOKEN=$(cat "$RUNNER_TEMP/verify-token")
           echo "::add-mask::$TOKEN"
           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
             --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
           URL="${URL%/}"
           echo "::add-mask::$URL"
-          { echo "TABLE=$TABLE"; echo "TOKEN=$TOKEN"; echo "URL=$URL"; } >> "$GITHUB_ENV"
+          { echo "TOKEN=$TOKEN"; echo "URL=$URL"; } >> "$GITHUB_ENV"
           echo "鍵の書き込みと券の作成: OK"
       - name: 鍵が読み直されるのを待つ（読み直しは5秒ごと）
         run: sleep 8
@@ -69,5 +69,7 @@ jobs:
         if: always()
         run: |
           if [ -n "${TABLE:-}" ]; then
-            aws dynamodb delete-item --table-name "$TABLE" --key '{"pk":{"S":"session-secret"}}' && echo "鍵を捨てた"
+            pip install --quiet boto3
+            python scripts/verify_session.py remove --table "$TABLE" && echo "鍵を捨てた"
           fi
+          rm -f "$RUNNER_TEMP/verify-token"
