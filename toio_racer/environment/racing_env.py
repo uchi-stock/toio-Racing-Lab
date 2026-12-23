@@ -68,6 +68,7 @@ class RacingEnv(gym.Env):
             raise ValueError("action_modeは continuous・discrete・lookahead・lookahead_speed のどれかを指定してください")
         self._fixed_tracks = list(tracks) if tracks is not None else None
         self._seeds = list(seeds) if seeds is not None else list(TRAIN_SEEDS)
+        self.skipped_seeds: list[int] = []  # コースを生成できず、使わなかったシード（#283）
         self._cache: dict[int, Track] = {}
         self.conditions = conditions.validate() if conditions is not None else None
         self.reward_config = reward_config or RewardConfig()
@@ -116,10 +117,20 @@ class RacingEnv(gym.Env):
     def _pick_track(self) -> Track:
         if self._fixed_tracks is not None:
             return self._fixed_tracks[int(self.np_random.integers(len(self._fixed_tracks)))]
-        seed = self._seeds[int(self.np_random.integers(len(self._seeds)))]
-        if seed not in self._cache:
-            self._cache[seed] = generate_track(seed, conditions=self.conditions)
-        return self._cache[seed]
+        while True:
+            seed = self._seeds[int(self.np_random.integers(len(self._seeds)))]
+            if seed in self._cache:
+                return self._cache[seed]
+            try:
+                self._cache[seed] = generate_track(seed, conditions=self.conditions)
+            except RuntimeError:
+                # 難しい条件（細い道・急カーブ）では、シードによっては、走れるコースが作れない。その学習の間は、そのシードを使わない（#283）
+                self._seeds.remove(seed)
+                self.skipped_seeds.append(seed)
+                if not self._seeds:
+                    raise
+                continue
+            return self._cache[seed]
 
     # --- 先読み距離を決める操作（lookahead。#171 Phase 2） ---
     def lookahead_for_action(self, a: float) -> float:
