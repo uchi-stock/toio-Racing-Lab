@@ -1,3 +1,10 @@
+# [1.41.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.40.0...v1.41.0) (2026-12-23)
+
+
+### Features
+
+* 先読み距離と目標速度をPPOが決める操作モードを足す（[#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171) Phase 3b） ([#277](https://github.com/uchi-stock/toio-Racing-Lab/issues/277)) ([2c6a114](https://github.com/uchi-stock/toio-Racing-Lab/commit/2c6a11423af89173b5dd3477d73c5a909d9dba2a)), closes [#184](https://github.com/uchi-stock/toio-Racing-Lab/issues/184) [#184](https://github.com/uchi-stock/toio-Racing-Lab/issues/184)
+
 # [1.40.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.39.0...v1.40.0) (2026-12-23)
 
 
