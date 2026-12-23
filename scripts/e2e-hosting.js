@@ -30,6 +30,15 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForSelector('#info a[href="print/v6/fuji-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v7）: A3の入稿用PDFのリンクがある"), () => ok(false, "現在の版（v7）: A3の入稿用PDFのリンクがある"));
   ok((await pg.locator('#info a[href$="-a4.pdf"]').count()) === 0, "現在の版（v7）: A4用のリンクは無い");
 
+  // 0b) コース集（k1。国内のカートコース。#63）: プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
+  await pg.goto(`${base}/?v=k1&course=suzuka-south`);
+  await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
+  ok((await pg.locator("#courses button").count()) === 1, "コース集: 鈴鹿サーキット南コース風が出る");
+  await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
+  ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v7", "コース集: 固定コースに戻るリンクがある");
+  await pg.goto(`${base}/info.html?v=k1&course=suzuka-south&model=pure-pursuit`);
+  await pg.waitForSelector('#info a[href="print/collection/suzuka-south-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集: A3の印刷用PDFのリンクがある"));
+
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
   await pg.goto(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });

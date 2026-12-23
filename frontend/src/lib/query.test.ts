@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_VERSION, VERSIONS, VERSION_INFO, buildQuery, isA3Only, isRealScale, parseVersion, printDir } from './query'
+import { COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, VERSION_BUTTON_ORDER, VERSION_INFO, buildQuery, collectionSwitch, isA3Only, isRealScale, parseVersion, printDir } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -15,7 +15,19 @@ describe('parseVersion', () => {
 describe('版ごとの扱い', () => {
   it('実寸の版は v3〜v7。v1・v2 は違う', () => {
     expect(['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'].map((v) => isRealScale(parseVersion(v)))).toEqual([false, false, true, true, true, true, true])
-    expect(VERSIONS.filter(isA3Only)).toEqual(['v6', 'v7']) // 用紙がA3だけの版（#256）
+    expect(VERSIONS.filter(isA3Only)).toEqual(['v6', 'v7', 'k1']) // 用紙がA3だけの版（#256）。コース集（k1）も、A3だけ
+    expect(isRealScale('k1')).toBe(true)
+  })
+  it('コース集（k1。#63）: 印刷PDFは、print/collection/。版のボタンは、現在の版の次に並ぶ', () => {
+    expect(printDir('k1')).toBe('print/collection/')
+    expect(VERSION_INFO.k1).toContain('コース集')
+    expect(VERSION_BUTTON_ORDER.slice(0, 2)).toEqual(['v7', 'k1'])
+    expect([...VERSION_BUTTON_ORDER].sort()).toEqual([...VERSIONS].sort()) // 版を足したとき、ボタンの並びに入れ忘れない
+  })
+  it('固定コースとコース集の、行き来のリンクを作る', () => {
+    expect(collectionSwitch('v7')).toEqual({ href: '?v=k1', label: 'コース集（鈴鹿サーキットなど）を見る →' })
+    expect(collectionSwitch(COLLECTION_VERSION).href).toBe('?v=v7')
+    expect(collectionSwitch('v5').href).toBe('?v=k1')
   })
   it('印刷PDFの置き場所は、v5・v6が版ごとのフォルダ。v7は、同じコースのv6のPDFを使う（#184）', () => {
     expect(printDir('v5')).toBe('print/v5/')

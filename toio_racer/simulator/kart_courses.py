@@ -26,8 +26,8 @@ from . import svg_layouts
 from .layouts import catmull_rom_closed
 from .track import Track
 
-PATH = Path(__file__).resolve().parents[2] / "app" / "results" / "course_collection.json"
-VERSION = "k1"
+VERSION = "k1"  # コース集の版。固定コース（v1〜v7）と同じ仕組みで、アプリが読む（benchmark_k1.json・index_k1.json）
+PATH = Path(__file__).resolve().parents[2] / "app" / "results" / f"benchmark_{VERSION}.json"
 MAX_STRETCH = 1.3  # 縦を、横に対して、最大何倍まで引き延ばすか
 GAP_TARGET = 1.2  # 並走する道の中心線の間隔を、道幅の何倍以上にするか（押し広げの目標）。富士は、約1.13倍
 HARMONICS = 28  # 仕上げのなめらかさ。残す周波数の数（小さいほど、なめらか）

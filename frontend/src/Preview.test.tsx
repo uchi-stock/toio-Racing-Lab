@@ -81,6 +81,19 @@ describe('Preview', () => {
     expect(version).toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
   })
 
+  it('コース集（?v=k1）を開ける。固定コースとの行き来のリンクがある（#63）', async () => {
+    history.replaceState(null, '', '/?v=k1')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v7'))
+    expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+    expect(document.querySelector('#verinfo')?.textContent).toContain('コース集')
+    cleanup()
+    history.replaceState(null, '', '/')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=k1'))
+  })
+
   it('再生ボタンで、一時停止と再開ができる', async () => {
     const user = userEvent.setup()
     render(<Preview />)

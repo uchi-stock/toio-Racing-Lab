@@ -5,7 +5,7 @@ import {
   DEFAULT_VEHICLE, DT, createGame, ghostFrame, pickDefaultGhost, prepareTrack, resultLines, startGame, stepGame, timeText,
   type Game, type Ghost, type Line,
 } from './lib/play'
-import { DEFAULT_VERSION, MM_PER_UNIT } from './lib/query'
+import { COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, type Version } from './lib/query'
 import type { Laps } from './lib/types'
 import RunPicker from './RunPicker'
 import { RequireLogin } from './LoginButton'
@@ -58,7 +58,7 @@ function Pad({ id, label, value, onChange }: { id: string; label: string; value:
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
 
-/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）を使う。ログインが要る（#55）。 */
+/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）か、コース集（?v=k1）。ログインが要る（#55）。 */
 export default function Play() {
   return (
     <Shell active="play">
@@ -73,24 +73,28 @@ type Vehicle = NonNullable<Catalog['vehicle']>
 type BenchCourse = Catalog['bench'][number]
 type Track = ReturnType<typeof prepareTrack>
 
-/** データ（固定コースの現在の版）を読む */
-function useCatalogV5() {
+/** 手動運転で使う版。アドレスが ?v=k1 ならコース集、それ以外は、固定コースの現在の版 */
+const playVersion = (): Version => (new URLSearchParams(location.search).get('v') === COLLECTION_VERSION ? COLLECTION_VERSION : DEFAULT_VERSION)
+
+/** データ（固定コースの現在の版か、コース集）を読む */
+function useCatalog() {
+  const [version] = useState(playVersion)
   const [state, setState] = useState<{ catalog: Catalog | null; error: boolean }>({ catalog: null, error: false })
   useEffect(() => {
     let alive = true
-    loadCatalog(DEFAULT_VERSION)
+    loadCatalog(version)
       .then((c) => { if (alive) setState({ catalog: c, error: false }) })
       .catch((e) => {
         console.error(e)
         if (alive) setState({ catalog: null, error: true })
       })
     return () => { alive = false }
-  }, [])
-  return state
+  }, [version])
+  return { ...state, version }
 }
 
 /** 勝負するAI（ゴースト）の走りを読み、いまのゴーストを ref で返す（描画のループが読む） */
-function useGhost(catalog: Catalog | null, courseId: string, ghostId: string) {
+function useGhost(catalog: Catalog | null, courseId: string, ghostId: string, version: Version) {
   const ghostRef = useRef<Ghost | null>(null)
   const lapsCache = useRef<Record<string, Laps>>({})
   useEffect(() => {
@@ -101,7 +105,7 @@ function useGhost(catalog: Catalog | null, courseId: string, ghostId: string) {
       if (!run) return null
       let laps = lapsCache.current[run.id]
       if (!laps) {
-        laps = await getJson<Laps>(`results/${run.id}/laps_${DEFAULT_VERSION}.json`)
+        laps = await getJson<Laps>(`results/${run.id}/laps_${version}.json`)
         lapsCache.current[run.id] = laps
       }
       const lap = laps.laps[courseId]
@@ -110,7 +114,7 @@ function useGhost(catalog: Catalog | null, courseId: string, ghostId: string) {
       .then((g) => { if (alive) ghostRef.current = g })
       .catch((e) => { console.error(e); if (alive) ghostRef.current = null })
     return () => { alive = false }
-  }, [catalog, courseId, ghostId])
+  }, [catalog, courseId, ghostId, version])
   return ghostRef
 }
 
@@ -213,6 +217,7 @@ function useGameLoop({ track, edges, view, course, vehicle, gameRef, inputRef, g
 
 interface PickerProps {
   catalog: Catalog | null
+  version: Version
   courseId: string
   setCourseId: (id: string) => void
   ghostId: string
@@ -221,7 +226,8 @@ interface PickerProps {
 }
 
 /** コース選びと、勝負するAI（ゴースト）選び */
-function PlayPickers({ catalog, courseId, setCourseId, ghostId, setGhostId, onGhostChanged }: PickerProps) {
+function PlayPickers({ catalog, version, courseId, setCourseId, ghostId, setGhostId, onGhostChanged }: PickerProps) {
+  const other = collectionSwitch(version)
   return (
     <>
         <h2>コース</h2>
@@ -232,6 +238,7 @@ function PlayPickers({ catalog, courseId, setCourseId, ghostId, setGhostId, onGh
             </button>
           ))}
         </div>
+        <a id="collection-link" className="info-link" href={other.href.replace('?', 'play.html?')}>{other.label}</a>
         <h2>勝負するAI（ゴースト）</h2>
         <RunPicker
           id="ghost"
@@ -292,7 +299,7 @@ function PlayStage({ canvasRef, ui, pads, setPad, label, onStart, startDisabled,
 }
 
 function PlayGame() {
-  const { catalog, error } = useCatalogV5()
+  const { version, catalog, error } = useCatalog()
   const [pickedCourse, setCourseId] = useState('')
   const [pickedGhost, setGhostId] = useState<string | null>(null)
   // 選ぶまでは、先頭のコースと、人間と勝負しやすい「人間並み」のゴーストを使う
@@ -307,7 +314,7 @@ function PlayGame() {
   const gameRef = useRef<Game | null>(null)
   const inputRef = useRef<[number, number]>([0, 0])
   const reportedRef = useRef(false)
-  const ghostRef = useGhost(catalog, courseId, ghostId)
+  const ghostRef = useGhost(catalog, courseId, ghostId, version)
 
   const course = useMemo(() => catalog?.bench.find((c) => c.id === courseId) ?? null, [catalog, courseId])
   const track = useMemo(() => (course ? prepareTrack(course) : null), [course])
@@ -372,7 +379,7 @@ function PlayGame() {
           canvasRef={canvasRef} ui={ui} pads={pads} setPad={setPad} label={label} onStart={start} startDisabled={!track} result={result}
         />
         <PlayPickers
-          catalog={catalog} courseId={courseId} setCourseId={setCourseId} ghostId={ghostId} setGhostId={setGhostId}
+          catalog={catalog} version={version} courseId={courseId} setCourseId={setCourseId} ghostId={ghostId} setGhostId={setGhostId}
           onGhostChanged={() => { if (gameRef.current && gameRef.current.phase !== 'run') resetGame() }}
         />
         <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>

@@ -53,6 +53,24 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
   await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
 })
 
+test('コース集（鈴鹿サーキット南コース風）: プレビューで再生でき、A3の印刷リンクが出て、固定コースへ戻れる', async ({ page }, testInfo) => {
+  await page.goto('/?v=k1&course=suzuka-south')
+  await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)
+  expect(await page.locator('#courses button').count(), 'コース集のコースが出る').toBe(1)
+  await loaded(page)
+  const timeBefore = await page.textContent('#time')
+  await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(timeBefore)
+  await captureScreenshot(page, testInfo, 'collection', 'プレビュー（コース集: 鈴鹿サーキット南コース風）')
+  await page.click('#info-link')
+  await page.waitForFunction(() => document.querySelector('#info')?.textContent?.includes('登録日時'))
+  await expect(page.locator("#info a[href='print/collection/suzuka-south-a3.pdf']"), 'A3の印刷用PDFのリンクがある').toHaveCount(1)
+  expect(await page.locator("#info a[href$='-a4.pdf']").count(), 'A4用のリンクは無い').toBe(0)
+  await page.goto('/?v=k1&course=suzuka-south')
+  await page.click('#collection-link')
+  await page.waitForFunction(() => document.querySelectorAll('#courses button').length === 3)
+  expect(page.url(), '固定コースへ戻れる').toContain('v=v7')
+})
+
 test('情報: 選んだコース・モデルを引き継ぎ、印刷リンクと日本時間の登録日時がある', async ({ page }, testInfo) => {
   await page.goto('/?v=v5&course=fuji')
   await page.waitForFunction(() => document.querySelector('#courses button'))

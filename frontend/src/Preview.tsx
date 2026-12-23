@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getJson, loadCatalog, pickDefaultRun, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { VERSION_INFO, buildQuery, isRealScale, parseVersion } from './lib/query'
+import { VERSION_INFO, buildQuery, collectionSwitch, isRealScale, parseVersion } from './lib/query'
 import type { Lap, Laps } from './lib/types'
 import ReplayPlayer from './ReplayPlayer'
 import { RunButtons } from './RunPicker'
@@ -90,6 +90,7 @@ export default function Preview() {
       <div className="pick" id="model-label">モデル</div>
       <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{VERSION_INFO[version]}</div>
+      <a id="collection-link" className="info-link" href={collectionSwitch(version).href}>{collectionSwitch(version).label}</a>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(version, courseId, runId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
       <div id="msg" />

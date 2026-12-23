@@ -3,7 +3,7 @@ import Modal from './Modal'
 import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, type Catalog } from './lib/data'
-import { VERSIONS, buildQuery, parseVersion, type Version } from './lib/query'
+import { VERSION_BUTTON_ORDER, buildQuery, parseVersion, type Version } from './lib/query'
 import { bestTimes, formatTime, shortCourseLabel } from './lib/results'
 import {
   DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
@@ -14,6 +14,7 @@ import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Record<Version, string> = {
   v7: 'A3の3コース（v7）',
+  k1: 'コース集（鈴鹿など）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
   v4: 'A4の3コース（v4）',
@@ -115,7 +116,7 @@ export default function Results() {
       <h2>走行結果（固定コース・秒）</h2>
       <div className="ver-row">
         <div className="ctl-row" id="ver">
-          {VERSIONS.slice().reverse().map((v) => (
+          {VERSION_BUTTON_ORDER.map((v) => (
             <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
               {VERSION_LABELS[v]}
             </button>
