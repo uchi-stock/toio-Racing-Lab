@@ -1,3 +1,10 @@
+# [1.29.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.28.0...v1.29.0) (2026-12-23)
+
+
+### Features
+
+* **app:** 走行結果のコース選択をなくして全コースを常に出し、見出しのタップで並べ替える ([#240](https://github.com/uchi-stock/toio-Racing-Lab/issues/240)) ([64ebfe8](https://github.com/uchi-stock/toio-Racing-Lab/commit/64ebfe8b683083cd6805fe7cb1adf4b7695fef8f)), closes [#236](https://github.com/uchi-stock/toio-Racing-Lab/issues/236)
+
 # [1.28.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.27.0...v1.28.0) (2026-12-23)
 
 
