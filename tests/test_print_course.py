@@ -18,6 +18,22 @@ def media_boxes(path):
     return data, pages, [(float(w), float(h)) for w, h in boxes]
 
 
+def page_content(path) -> str:
+    """PDFの1ページ目の描画命令（圧縮を展開したもの）。"""
+    import base64
+    import zlib
+
+    raw = re.search(rb"stream\r?\n(.*?)endstream", path.read_bytes(), re.S).group(1).strip()
+    return zlib.decompress(base64.a85decode(raw, adobe=raw.endswith(b"~>"))).decode("latin-1")
+
+
+def page_box(path, name):
+    """PDFの用紙の枠（TrimBox・BleedBox など）の4つの数字（pt）。"""
+    data = path.read_bytes().decode("latin-1")
+    m = re.search(rf"/{name} \[ ?([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ?\]", data)
+    return tuple(float(x) for x in m.groups()) if m else None
+
+
 def test_edges_are_one_road_width_apart():
     track = generate_track(20024)
     left, right = pc.road_edges(track)
@@ -112,8 +128,34 @@ def test_build_all_for_v6_makes_one_a3_pdf_per_course(tmp_path):
         _, pages, boxes = media_boxes(tmp_path / r["file"])
         assert pages == 1 and r["file"].endswith("-a3.pdf")
         (w, h), = boxes
-        assert (w, h) == pytest.approx([420 / 25.4 * 72, 297 / 25.4 * 72], abs=0.1)  # A3横
+        # 仕上がり420×297mmの外側に、塗り足し3mm＝426×303mm（グラフィック社の入稿テンプレートと同じ。#173）
+        assert (w, h) == pytest.approx([426 / 25.4 * 72, 303 / 25.4 * 72], abs=0.1)
+        inset = 3 / 25.4 * 72
+        assert page_box(tmp_path / r["file"], "TrimBox") == pytest.approx((inset, inset, w - inset, h - inset), abs=0.01)
+        assert page_box(tmp_path / r["file"], "BleedBox") == pytest.approx((0, 0, w, h), abs=0.01)
     assert not list(tmp_path.glob("*a4*"))
+
+
+def test_mat_pdf_bleed_keeps_the_course_at_the_same_place_inside_the_trim(tmp_path):
+    """塗り足しをつけても、仕上がり（トリム）の中での、コースの位置は変わらない（toio座標が、ずれない）。"""
+    track = benchmark.load(benchmark.path_for("v6"))[0]["track"]
+    plain, bled = tmp_path / "p.pdf", tmp_path / "b.pdf"
+    a = pc.render_mat_pdf(track, plain, title="t")
+    b = pc.render_mat_pdf(track, bled, title="t", bleed_mm=3.0)
+    assert (a["width_mm"], a["height_mm"]) == (420.0, 297.0) and page_box(plain, "TrimBox") is None
+    assert (b["width_mm"], b["height_mm"]) == (426.0, 303.0) and b["trim_mm"] == (420.0, 297.0) and b["bleed_mm"] == 3.0
+    assert a["road_mm"] == b["road_mm"]
+    # 塗り足しの有無で、描くものは同じ。違うのは、背景の塗り（塗り足しまで白）と、3mmの移動だけ
+    pa, pb = page_content(plain), page_content(bled)
+    assert "n 0 0 426 303 re f*" in pb and " re f*" not in pa  # 塗り足しまで、白で塗る
+    assert "1 0 0 1 3 3 cm" in pb and "1 0 0 1 3 3 cm" not in pa  # 仕上がりの左上の位置が、3mm内側になる
+    assert pa[pa.index("1 j"):] == pb[pb.index("1 j"):]  # コースの描画そのものは、1文字も違わない（座標がずれない）
+
+
+def test_negative_bleed_is_rejected(tmp_path):
+    track = benchmark.load(benchmark.path_for("v6"))[0]["track"]
+    with pytest.raises(ValueError, match="bleed"):
+        pc.render_mat_pdf(track, tmp_path / "x.pdf", title="t", bleed_mm=-1.0)
 
 
 def test_road_note_only_when_narrower_than_toio():
