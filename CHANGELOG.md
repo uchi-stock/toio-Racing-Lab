@@ -1,3 +1,10 @@
+# [1.36.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.35.0...v1.36.0) (2026-12-23)
+
+
+### Features
+
+* **app:** toioとBLEで接続し、位置（XY座標・角度）を取る確認用の画面を加える ([#259](https://github.com/uchi-stock/toio-Racing-Lab/issues/259)) ([b7bd1ea](https://github.com/uchi-stock/toio-Racing-Lab/commit/b7bd1eaddd222c271b8090b007efa9e1223d1480)), closes [#174](https://github.com/uchi-stock/toio-Racing-Lab/issues/174) [#7](https://github.com/uchi-stock/toio-Racing-Lab/issues/7)
+
 # [1.35.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.34.0...v1.35.0) (2026-12-23)
 
 
