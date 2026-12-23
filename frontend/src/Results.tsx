@@ -59,7 +59,6 @@ export default function Results() {
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
   const shown = useMemo(() => (catalog ? sortRuns(filterByKind(catalog.runs, kind), sort) : []), [catalog, kind, sort])
   const courses = catalog ? catalog.bench.filter((c) => course === 'all' || c.id === course) : []
-  const allCourses = course === 'all'
   const kinds = useMemo(() => new Set(catalog?.runs.map((r) => r.kind)), [catalog])
 
   return (
@@ -83,75 +82,12 @@ export default function Results() {
       </details>
 
       {catalog && (
-        <div className="filters" id="filters">
-          <div className="ctl-row" id="kind-filter" role="group" aria-label="種類で絞る">
-            {(Object.keys(KIND_FILTER_LABELS) as KindFilter[]).filter((k) => k === 'all' || kinds.has(k)).map((k) => (
-              <button key={k} type="button" data-kind={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{KIND_FILTER_LABELS[k]}</button>
-            ))}
-          </div>
-          <div className="ctl-row" id="course-filter" role="group" aria-label="コースで絞る">
-            <button type="button" data-course-filter="all" className={allCourses ? 'on' : ''} onClick={() => setCourse('all')}>全コース</button>
-            {catalog.bench.map((c) => (
-              <button key={c.id} type="button" data-course-filter={c.id} className={course === c.id ? 'on' : ''} onClick={() => setCourse(c.id)}>
-                {shortCourseLabel(c.label)}
-              </button>
-            ))}
-          </div>
-          <div className="ctl-row" id="sort" role="group" aria-label="並べ替え">
-            {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-              <button key={k} type="button" data-sort={k} className={k === sort ? 'on' : ''} onClick={() => setSort(k)}>{SORT_LABELS[k]}</button>
-            ))}
-          </div>
-        </div>
+        <ResultFilters
+          catalog={catalog} kinds={kinds} kind={kind} setKind={setKind} course={course} setCourse={setCourse} sort={sort} setSort={setSort}
+        />
       )}
 
-      <div className="tablewrap">
-        <table id="table">
-          <tbody>
-            {catalog && (
-              <>
-                <tr>
-                  <th>モデル</th>
-                  {courses.map((c) => <th key={c.id}>{shortCourseLabel(c.label)}</th>)}
-                  {allCourses && <th>合計</th>}
-                </tr>
-                {shown.map((r) => {
-                  const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
-                  const base = baselineFor(r, catalog.runs)
-                  const cmp = compareWithBaseline(r, base, allCourses ? undefined : course)
-                  return (
-                    <tr key={r.id} data-run-row={r.id}>
-                      <td>
-                        <a className="name-link" href={`#run-${r.id}`}>{r.name}</a>
-                        {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
-                        {r.archived && <span className="archived-tag">アーカイブ</span>}
-                        {r.kind !== 'pure_pursuit' && ( // 基準そのものには、「基準」のタグが付くので、差は出さない
-                          <div className={`cmp${cmpClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
-                        )}
-                      </td>
-                      {courses.map((c) => {
-                        const t = r.summary.lap_times?.[c.id] ?? null
-                        const cls = [t == null ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
-                        return (
-                          <td key={c.id} className={cls}>
-                            <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{formatTime(t)}</a>
-                          </td>
-                        )
-                      })}
-                      {allCourses && (
-                        <td className={`sum${all ? '' : ' fail'}`}>
-                          {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
-                          {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
-                        </td>
-                      )}
-                    </tr>
-                  )
-                })}
-              </>
-            )}
-          </tbody>
-        </table>
-      </div>
+      {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} course={course} version={version} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
 
@@ -164,5 +100,106 @@ export default function Results() {
         </>
       )}
     </Shell>
+  )
+}
+
+interface FilterProps {
+  catalog: Catalog
+  kinds: Set<string>
+  kind: KindFilter
+  setKind: (k: KindFilter) => void
+  course: string
+  setCourse: (c: string) => void
+  sort: SortKey
+  setSort: (k: SortKey) => void
+}
+
+/** 種類・コース・並べ替えの絞り込み */
+function ResultFilters({ catalog, kinds, kind, setKind, course, setCourse, sort, setSort }: FilterProps) {
+  const allCourses = course === 'all'
+  return (
+    <div className="filters" id="filters">
+      <div className="ctl-row" id="kind-filter" role="group" aria-label="種類で絞る">
+        {(Object.keys(KIND_FILTER_LABELS) as KindFilter[]).filter((k) => k === 'all' || kinds.has(k)).map((k) => (
+          <button key={k} type="button" data-kind={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{KIND_FILTER_LABELS[k]}</button>
+        ))}
+      </div>
+      <div className="ctl-row" id="course-filter" role="group" aria-label="コースで絞る">
+        <button type="button" data-course-filter="all" className={allCourses ? 'on' : ''} onClick={() => setCourse('all')}>全コース</button>
+        {catalog.bench.map((c) => (
+          <button key={c.id} type="button" data-course-filter={c.id} className={course === c.id ? 'on' : ''} onClick={() => setCourse(c.id)}>
+            {shortCourseLabel(c.label)}
+          </button>
+        ))}
+      </div>
+      <div className="ctl-row" id="sort" role="group" aria-label="並べ替え">
+        {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+          <button key={k} type="button" data-sort={k} className={k === sort ? 'on' : ''} onClick={() => setSort(k)}>{SORT_LABELS[k]}</button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+interface TableProps {
+  catalog: Catalog
+  courses: Catalog['bench']
+  shown: Catalog['runs']
+  best: Record<string, number | null>
+  course: string
+  version: Version
+}
+
+/** モデルごとの、固定コースのタイム表 */
+function ResultsTable({ catalog, courses, shown, best, course, version }: TableProps) {
+  const allCourses = course === 'all'
+  return (
+    <div className="tablewrap">
+      <table id="table">
+        <tbody>
+          {catalog && (
+            <>
+              <tr>
+                <th>モデル</th>
+                {courses.map((c) => <th key={c.id}>{shortCourseLabel(c.label)}</th>)}
+                {allCourses && <th>合計</th>}
+              </tr>
+              {shown.map((r) => {
+                const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
+                const base = baselineFor(r, catalog.runs)
+                const cmp = compareWithBaseline(r, base, allCourses ? undefined : course)
+                return (
+                  <tr key={r.id} data-run-row={r.id}>
+                    <td>
+                      <a className="name-link" href={`#run-${r.id}`}>{r.name}</a>
+                      {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
+                      {r.archived && <span className="archived-tag">アーカイブ</span>}
+                      {r.kind !== 'pure_pursuit' && ( // 基準そのものには、「基準」のタグが付くので、差は出さない
+                        <div className={`cmp${cmpClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
+                      )}
+                    </td>
+                    {courses.map((c) => {
+                      const t = r.summary.lap_times?.[c.id] ?? null
+                      const cls = [t == null ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
+                      return (
+                        <td key={c.id} className={cls}>
+                          <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{formatTime(t)}</a>
+                        </td>
+                      )
+                    })}
+                    {allCourses && (
+                      <td className={`sum${all ? '' : ' fail'}`}>
+                        {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
+                        {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
+                      </td>
+                    )}
+                  </tr>
+                )
+              })}
+            </>
+          )}
+        </tbody>
+      </table>
+    </div>
   )
 }

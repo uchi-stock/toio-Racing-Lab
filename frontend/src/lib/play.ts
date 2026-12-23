@@ -122,42 +122,50 @@ function finish(g: Game, ok: boolean) {
 
 /** 1ステップ（DT秒）進める。input は、左右のモーター（-1〜1）。 */
 export function stepGame(g: Game, t: Track, v: Vehicle, input: readonly [number, number]) {
-  if (g.phase === 'count') {
-    g.count -= DT
-    g.banner = g.count > 0 ? String(Math.ceil(g.count)) : 'GO!'
-    if (g.count <= 0) {
-      g.phase = 'run'
-      g.goLeft = GO_FLASH
-    }
-    return
+  if (g.phase === 'count') stepCount(g)
+  else if (g.phase === 'spin') stepSpin(g)
+  else if (g.phase === 'run') stepRun(g, t, v, input)
+}
+
+/** カウントダウン。0になったら、走行へ。 */
+function stepCount(g: Game) {
+  g.count -= DT
+  g.banner = g.count > 0 ? String(Math.ceil(g.count)) : 'GO!'
+  if (g.count <= 0) {
+    g.phase = 'run'
+    g.goLeft = GO_FLASH
   }
-  if (g.phase === 'spin') {
-    g.spin += DT
-    g.elapsed += DT
-    const from = g.spinFrom as NonNullable<Game['spinFrom']>
-    const to = g.spinTo as NonNullable<Game['spinTo']>
-    const spinTime = SPIN * SPIN_SHARE
-    if (g.spin < spinTime) {
-      // 前半: コースアウトした地点で、その場で1回転する
-      g.th = from.th + (2 * Math.PI * g.spin) / spinTime
-    } else {
-      // 後半: 道路中央へ移動しながら、コースの向きに合わせる
-      const u = Math.min(1, (g.spin - spinTime) / (SPIN - spinTime))
-      g.x = from.x + (to.x - from.x) * u
-      g.y = from.y + (to.y - from.y) * u
-      g.th = from.th + wrapAngle(to.th - from.th) * u
-    }
-    if (g.spin >= SPIN) {
-      g.x = to.x
-      g.y = to.y
-      g.th = to.th
-      g.vl = g.vr = 0
-      g.phase = 'run'
-      g.banner = ''
-    }
-    return
+}
+
+/** コースアウトのスピン。その場で1回転し、そのあと、道路中央へ移動して、コースの向きに合わせる。終わったら、走行へ。 */
+function stepSpin(g: Game) {
+  g.spin += DT
+  g.elapsed += DT
+  const from = g.spinFrom as NonNullable<Game['spinFrom']>
+  const to = g.spinTo as NonNullable<Game['spinTo']>
+  const spinTime = SPIN * SPIN_SHARE
+  if (g.spin < spinTime) {
+    // 前半: コースアウトした地点で、その場で1回転する
+    g.th = from.th + (2 * Math.PI * g.spin) / spinTime
+  } else {
+    // 後半: 道路中央へ移動しながら、コースの向きに合わせる
+    const u = Math.min(1, (g.spin - spinTime) / (SPIN - spinTime))
+    g.x = from.x + (to.x - from.x) * u
+    g.y = from.y + (to.y - from.y) * u
+    g.th = from.th + wrapAngle(to.th - from.th) * u
   }
-  if (g.phase !== 'run') return
+  if (g.spin >= SPIN) {
+    g.x = to.x
+    g.y = to.y
+    g.th = to.th
+    g.vl = g.vr = 0
+    g.phase = 'run'
+    g.banner = ''
+  }
+}
+
+/** 走行。進めて、進んだ距離を数え、コースアウトならスピンへ、ゴールなら終了へ。 */
+function stepRun(g: Game, t: Track, v: Vehicle, input: readonly [number, number]) {
   if (g.goLeft > 0) {
     g.goLeft -= DT
     if (g.goLeft <= 0) g.banner = ''

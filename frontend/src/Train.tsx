@@ -4,14 +4,14 @@ import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  ACTION_LABEL, ApiError, COURSE_CHOICES, MODE_LABEL, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, STATUS_LABEL, buildRequest, configLine,
-  formatCost, formatSeconds, formatWeight, isActive, summaryLine, weightsSummary, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
+  ApiError, STATUS_LABEL, buildRequest, configLine,
+  formatCost, formatSeconds, isActive, summaryLine, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
 } from './lib/training'
 import type { Laps } from './lib/types'
 import { RequireLogin, useSession } from './LoginButton'
 import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
-import { COURSE_SHAPES } from './lib/course-shapes'
+import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
 
 const POLL_MS = 5000
 
@@ -36,12 +36,8 @@ export default function Train() {
   )
 }
 
-function TrainBody() {
-  const cfg = authConfig()
-  const session = useSession()
-  const apiUrl = cfg?.apiUrl
-  const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
-
+/** 学習画面の、通信と状態。初期値・一覧・固定コースの形を読み、終わっていない学習があるあいだ取り直し、設定が変わったら概算を取り直す */
+function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: unknown) {
   const [options, setOptions] = useState<Options | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])
   const [limits, setLimits] = useState<Limits | null>(null)
@@ -49,7 +45,6 @@ function TrainBody() {
   const [form, setForm] = useState<Form | null>(null)
   const [estimate, setEstimate] = useState<Estimate | null>(null)
   const [message, setMessage] = useState('')
-  const [starting, setStarting] = useState(false)
 
   const handleError = useCallback((e: unknown) => setMessage(e instanceof ApiError ? e.message : '学習の操作に失敗しました'), [])
 
@@ -96,6 +91,35 @@ function TrainBody() {
     }
   }, [api, request])
 
+  return { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError }
+}
+
+/**
+ * 続きにできる学習・今日の残り回数・「学習を始める」を押せるか。
+ * 続きから学習できるのは、操作のしかた（実機と同じ・なめらか）が同じモデルだけ（違うと、モデルを読み込めず、失敗する。#178）
+ */
+function startState(jobs: Job[], form: Form, limits: Limits | null, estimate: Estimate | null, starting: boolean) {
+  const completed = jobs.filter((j) => j.status === 'COMPLETED' && j.training_config.action_mode === form.actionMode)
+  const remaining = limits?.remaining_today ?? 0
+  const canStart = !starting && remaining > 0 && (estimate?.allowed ?? true)
+  return { completed, remaining, canStart }
+}
+
+/** 設定を変える。操作のしかたを変えたとき、選んでいた続きが合わなくなったら、「最初から」に戻す */
+function applyPatch(form: Form, jobs: Job[], patch: Partial<Form>): Form {
+  const next = { ...form, ...patch }
+  if (patch.actionMode && !jobs.some((j) => j.training_id === next.parent && j.training_config.action_mode === next.actionMode)) next.parent = ''
+  return next
+}
+
+function TrainBody() {
+  const cfg = authConfig()
+  const session = useSession()
+  const apiUrl = cfg?.apiUrl
+  const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
+  const { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
+  const [starting, setStarting] = useState(false)
+
   const start = async () => {
     if (!api || !request || starting) return
     setStarting(true)
@@ -115,51 +139,15 @@ function TrainBody() {
   if (!cfg) return <div className="info" id="train-unavailable">この環境では、学習を使えません（ログインの設定がありません）。</div>
   if (!options || !form) return <div className="info" id="train-loading">{message || '読み込み中…'}</div>
 
-  // 続きから学習できるのは、操作のしかた（実機と同じ・なめらか）が同じモデルだけ（違うと、モデルを読み込めず、失敗する。#178）
-  const completed = jobs.filter((j) => j.status === 'COMPLETED' && j.training_config.action_mode === form.actionMode)
-  const remaining = limits?.remaining_today ?? 0
-  const canStart = !starting && remaining > 0 && (estimate?.allowed ?? true)
-  const set = (patch: Partial<Form>) => {
-    const next = { ...form, ...patch }
-    // 操作のしかたを変えたとき、選んでいた続きが合わなくなったら、「最初から」に戻す
-    if (patch.actionMode && !jobs.some((j) => j.training_id === next.parent && j.training_config.action_mode === next.actionMode)) next.parent = ''
-    setForm(next)
-  }
+  const { completed, remaining, canStart } = startState(jobs, form, limits, estimate, starting)
+  const set = (patch: Partial<Form>) => setForm(applyPatch(form, jobs, patch))
 
   return (
     <>
       <div className="info">設定を決めて「学習を始める」を押します。結果が出るまで、数分かかります。</div>
       <section className="train-form" id="train-form">
-        <div className="pick" id="modes-label">学習の量</div>
-        <div className="ctl-row chips" id="modes" role="group" aria-labelledby="modes-label" style={{ marginTop: 0 }}>
-          {Object.entries(options.modes).map(([m, steps]) => (
-            <button key={m} type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
-              {MODE_LABEL[m] ?? m}
-              <small>{steps.toLocaleString('ja-JP')}</small>
-            </button>
-          ))}
-        </div>
-        <div className="pick" id="action-modes-label">操作のしかた</div>
-        <div className="ctl-row chips" id="action-modes" role="group" aria-labelledby="action-modes-label" style={{ marginTop: 0 }}>
-          {options.action_modes.map((a) => (
-            <button key={a} type="button" data-action={a} className={a === form.actionMode ? 'on' : ''} onClick={() => set({ actionMode: a })}>
-              {ACTION_LABEL[a] ?? a}
-            </button>
-          ))}
-        </div>
-        <div className="pick" id="course-label">学習に使うコース</div>
-        <div className="course-cards" id="course-cards" role="radiogroup" aria-labelledby="course-label">
-          {COURSE_CHOICES.map((c) => (
-            <button
-              key={c.id} type="button" role="radio" aria-checked={c.id === form.course} data-course-choice={c.id}
-              className={c.id === form.course ? 'on' : ''} onClick={() => set({ course: c.id })}
-            >
-              <CourseShape id={c.id} />
-              <b>{c.label}</b>
-              <small>{c.hint}</small>
-            </button>
-          ))}
-        </div>
+        <ModePicker form={form} options={options} set={set} />
+        <CourseCards form={form} set={set} />
         <label className="pick" htmlFor="parent">続きから学習する</label>
         <select id="parent" value={form.parent} onChange={(e) => set({ parent: e.target.value })}>
           <option value="">最初から</option>
@@ -167,47 +155,8 @@ function TrainBody() {
             <option key={j.training_id} value={j.training_id}>{`${formatJst(j.created_at, false)} ／ ${summaryLine(j.evaluation_result)}`}</option>
           ))}
         </select>
-        <details id="weights-panel">
-          <summary>走りの性格を調整する<span className="state" id="weights-state">{weightsSummary(form.weights, options.reward_defaults)}</span></summary>
-          <div className="weights" id="weights">
-            {REWARD_FIELDS.map((f) => {
-              const def = options.reward_defaults[f.key]
-              const raw = form.weights[f.key]
-              const value = Number.isFinite(raw) ? raw : def
-              const changed = value !== def
-              const pos = (v: number) => Math.min(1, Math.max(0, (v - f.min) / (f.max - f.min)))
-              return (
-                <div key={f.key} className="weight">
-                  <div className="weight-head">
-                    <span>{f.label}</span>
-                    <span className={`value${changed ? ' changed' : ''}`} data-weight-value={f.key}>{formatWeight(value)}</span>
-                  </div>
-                  <small>{f.hint}</small>
-                  <div className="slider">
-                    <input
-                      type="range" min={f.min} max={f.max} step={f.step} data-weight={f.key} aria-label={f.label}
-                      className={changed ? 'changed' : ''} value={value}
-                      onChange={(e) => set({ weights: { ...form.weights, [f.key]: Number(e.target.value) } })}
-                    />
-                    {Number.isFinite(def) && <i className="default-mark" aria-hidden="true" title="初期値" style={{ left: `calc(11px + (100% - 22px) * ${pos(def)})` }} />}
-                  </div>
-                </div>
-              )
-            })}
-            <button type="button" id="weights-reset" onClick={() => set({ weights: { ...options.reward_defaults } })}>初期値に戻す</button>
-          </div>
-        </details>
-        <details id="reaction-panel">
-          <summary>人間らしさ（反応の遅れ）<span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
-          <div className="ctl-row chips" id="reactions">
-            {options.reactions.map((r) => (
-              <button key={r} type="button" data-reaction={r} className={r === form.reaction ? 'on' : ''} onClick={() => set({ reaction: r })}>
-                {REACTION_LABEL[r] ?? r}
-              </button>
-            ))}
-          </div>
-          <div className="hint" id="reaction-hint">{REACTION_HINT[form.reaction] ?? ''}</div>
-        </details>
+        <WeightsPanel form={form} options={options} set={set} />
+        <ReactionPanel form={form} options={options} set={set} />
         <div className="estimate" id="estimate">
           {estimate
             ? `概算 ${formatCost(estimate.estimated_cost)}・${formatSeconds(estimate.seconds)}（上限 ${formatCost(estimate.budget)}）`
@@ -229,26 +178,36 @@ function TrainBody() {
   )
 }
 
-/** コースのカードの絵。上から見た道の形（実際のコース生成の形。scripts/gen_course_shapes.py）。 */
-function CourseShape({ id }: { id: string }) {
-  const pts = COURSE_SHAPES[id]
-  if (!pts) return <svg viewBox="0 0 100 70" className="course-shape" aria-hidden="true" />
-  const d = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ') + ' Z'
+type Api = ReturnType<typeof trainingApi> | null
+type Fixed = NonNullable<NonNullable<Job['evaluation_result']>['fixed']>
+
+/** 固定コースごとの、タイムとコースアウトの回数 */
+function FixedCoursesTable({ fixed, catalog }: { fixed: Fixed; catalog: Catalog }) {
   return (
-    <svg viewBox="0 0 100 70" className="course-shape" aria-hidden="true">
-      <path d={d} className="road" />
-      <path d={d} className="line" />
-    </svg>
+    <table className="run-courses">
+      <tbody>
+        {catalog.bench.map((c) => {
+          const t = fixed.lap_times[c.id] ?? null
+          const n = fixed.respawns?.[c.id]
+          return (
+            <tr key={c.id}>
+              <td>{shortCourseLabel(c.label)}</td>
+              <td className={t == null ? 'fail' : ''}>{formatTime(t)}</td>
+              <td>{n == null ? '' : `コースアウト ${n}回`}</td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
   )
 }
 
-function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api: ReturnType<typeof trainingApi> | null }) {
+/** 「シミュレーター」ボタンと、開いたときの再生（走行データは、開いたときに読む） */
+function JobSimulator({ job, catalog, api }: { job: Job; catalog: Catalog | null; api: Api }) {
   const [sim, setSim] = useState<{ laps: Laps; courseId: string } | null>(null)
   const [simError, setSimError] = useState('')
   const [loading, setLoading] = useState(false)
-  const fixed = job.evaluation_result?.fixed
-  const val = job.evaluation_result?.validation
-  const canSim = job.status === 'COMPLETED' && job.evaluation_result?.has_laps !== false
+  const canSim = job.evaluation_result?.has_laps !== false
 
   const openSim = async () => {
     if (sim) { setSim(null); return }
@@ -270,6 +229,35 @@ function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api
   const lap = sim?.laps.laps[sim.courseId]
 
   return (
+    <>
+      {canSim && (
+        <button type="button" className="sim-button" data-sim={job.training_id} disabled={loading} onClick={openSim}>
+          {simLabel(sim !== null, loading)}
+        </button>
+      )}
+      {simError && <div className="login-error">{simError}</div>}
+      {sim && course && lap && catalog && (
+        <div className="sim" data-sim-panel={job.training_id}>
+          <div className="ctl-row chips sim-courses">
+            {catalog.bench.filter((c) => sim.laps.laps[c.id]).map((c) => (
+              <button key={c.id} type="button" data-course={c.id} className={c.id === sim.courseId ? 'on' : ''} onClick={() => setSim({ ...sim, courseId: c.id })}>
+                {shortCourseLabel(c.label)}
+              </button>
+            ))}
+          </div>
+          <div className="sub">{lap.completed ? `${(lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（制限時間を超えた）'}</div>
+          <ReplayPlayer course={course} lap={lap} dt={sim.laps.dt} body={catalog.body} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api: Api }) {
+  const fixed = job.evaluation_result?.fixed
+  const val = job.evaluation_result?.validation
+
+  return (
     <article className="run-card" data-job={job.training_id} data-status={job.status}>
       <h3>
         {formatJst(job.created_at, false)}
@@ -286,47 +274,13 @@ function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api
       {job.status === 'COMPLETED' && (
         <>
           <div className="run-total">固定コース <b>{summaryLine(job.evaluation_result)}</b></div>
-          {fixed && catalog && (
-            <table className="run-courses">
-              <tbody>
-                {catalog.bench.map((c) => {
-                  const t = fixed.lap_times[c.id] ?? null
-                  const n = fixed.respawns?.[c.id]
-                  return (
-                    <tr key={c.id}>
-                      <td>{shortCourseLabel(c.label)}</td>
-                      <td className={t == null ? 'fail' : ''}>{formatTime(t)}</td>
-                      <td>{n == null ? '' : `コースアウト ${n}回`}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
+          {fixed && catalog && <FixedCoursesTable fixed={fixed} catalog={catalog} />}
           {val && (
             <div className="run-validation">
               広い道（{val.episodes}本）: 完走 {Math.round(val.wide.completion_rate * 100)}%（平均 {formatTime(val.wide.mean_lap_time)} 秒）
             </div>
           )}
-          {canSim && (
-            <button type="button" className="sim-button" data-sim={job.training_id} disabled={loading} onClick={openSim}>
-              {simLabel(sim !== null, loading)}
-            </button>
-          )}
-          {simError && <div className="login-error">{simError}</div>}
-          {sim && course && lap && catalog && (
-            <div className="sim" data-sim-panel={job.training_id}>
-              <div className="ctl-row chips sim-courses">
-                {catalog.bench.filter((c) => sim.laps.laps[c.id]).map((c) => (
-                  <button key={c.id} type="button" data-course={c.id} className={c.id === sim.courseId ? 'on' : ''} onClick={() => setSim({ ...sim, courseId: c.id })}>
-                    {shortCourseLabel(c.label)}
-                  </button>
-                ))}
-              </div>
-              <div className="sub">{lap.completed ? `${(lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（制限時間を超えた）'}</div>
-              <ReplayPlayer course={course} lap={lap} dt={sim.laps.dt} body={catalog.body} />
-            </div>
-          )}
+          <JobSimulator job={job} catalog={catalog} api={api} />
         </>
       )}
     </article>

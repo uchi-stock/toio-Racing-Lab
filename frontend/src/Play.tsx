@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
 import { getJson, loadCatalog, type Catalog } from './lib/data'
 import {
@@ -69,82 +69,30 @@ export default function Play() {
   )
 }
 
-function PlayGame() {
-  const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [error, setError] = useState(false)
-  const [courseId, setCourseId] = useState('')
-  const [ghostId, setGhostId] = useState('')
-  const [ghost, setGhost] = useState<Ghost | null>(null)
-  const [ui, setUi] = useState({ time: '0.00 秒', banner: '' })
-  const [result, setResult] = useState<Line[]>([])
-  const [label, setLabel] = useState(START_LABEL)
-  const [best, setBest] = useState<number | null>(null)
-  const [pads, setPads] = useState<[number, number]>([0, 0])
+type Vehicle = NonNullable<Catalog['vehicle']>
+type BenchCourse = Catalog['bench'][number]
+type Track = ReturnType<typeof prepareTrack>
 
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const gameRef = useRef<Game | null>(null)
-  const inputRef = useRef<[number, number]>([0, 0])
-  const ghostRef = useRef<Ghost | null>(null)
-  const reportedRef = useRef(false)
-  const lapsCache = useRef<Record<string, Laps>>({})
-
-  const course = useMemo(() => catalog?.bench.find((c) => c.id === courseId) ?? null, [catalog, courseId])
-  const track = useMemo(() => (course ? prepareTrack(course) : null), [course])
-  const edges = useMemo(() => (course ? makeEdges(course) : null), [course])
-  const view = useMemo(() => (course ? makeView(course) : null), [course])
-  const vehicle = catalog?.vehicle ?? DEFAULT_VEHICLE
-
-  // 動作確認用（画面の操作には使わない）。公開後の確認スクリプトが使う
-  const trackRef = useRef(track)
-  const courseRef = useRef(course)
-  useEffect(() => {
-    trackRef.current = track
-    courseRef.current = course
-  }, [track, course])
-  const resetGame = useCallback(() => {
-    if (!trackRef.current) return
-    gameRef.current = createGame(trackRef.current)
-    reportedRef.current = false
-    setResult([])
-  }, [])
-  const start = useCallback(() => {
-    if (!trackRef.current) return
-    gameRef.current = startGame(trackRef.current)
-    reportedRef.current = false
-    setResult([])
-  }, [])
-  useEffect(() => {
-    const hook = { setInput: (l: number, r: number) => { inputRef.current = [l, r] }, state: () => gameRef.current, course: () => courseRef.current, start, DT }
-    ;(window as unknown as { __play?: typeof hook }).__play = hook
-    return () => { delete (window as unknown as { __play?: typeof hook }).__play }
-  }, [start])
-
-  // データを読む
+/** データ（固定コースの版 v5）を読む */
+function useCatalogV5() {
+  const [state, setState] = useState<{ catalog: Catalog | null; error: boolean }>({ catalog: null, error: false })
   useEffect(() => {
     let alive = true
     loadCatalog('v5')
-      .then((c) => {
-        if (!alive) return
-        setCatalog(c)
-        setCourseId(c.bench[0].id)
-        setGhostId(pickDefaultGhost(c.runs).id) // 人間と勝負しやすい「人間並み」を既定にする
-      })
+      .then((c) => { if (alive) setState({ catalog: c, error: false }) })
       .catch((e) => {
         console.error(e)
-        if (alive) setError(true)
+        if (alive) setState({ catalog: null, error: true })
       })
     return () => { alive = false }
   }, [])
+  return state
+}
 
-  // コースを選んだら、最初から
-  useEffect(() => {
-    if (!course) return
-    resetGame()
-    setLabel(START_LABEL)
-    setBest(readBest(course.id))
-  }, [course, resetGame])
-
-  // 勝負するAI（ゴースト）の走りを読む
+/** 勝負するAI（ゴースト）の走りを読み、いまのゴーストを ref で返す（描画のループが読む） */
+function useGhost(catalog: Catalog | null, courseId: string, ghostId: string) {
+  const ghostRef = useRef<Ghost | null>(null)
+  const lapsCache = useRef<Record<string, Laps>>({})
   useEffect(() => {
     if (!catalog || !courseId) return
     let alive = true
@@ -159,71 +107,15 @@ function PlayGame() {
       const lap = laps.laps[courseId]
       return lap && lap.completed ? { name: run.name, dt: laps.dt, frames: lap.frames, lapTime: lap.lap_time as number, completed: true } : null
     })()
-      .then((g) => { if (alive) setGhost(g) })
-      .catch((e) => { console.error(e); if (alive) setGhost(null) })
+      .then((g) => { if (alive) ghostRef.current = g })
+      .catch((e) => { console.error(e); if (alive) ghostRef.current = null })
     return () => { alive = false }
   }, [catalog, courseId, ghostId])
-  useEffect(() => { ghostRef.current = ghost }, [ghost])
+  return ghostRef
+}
 
-  // 走行と描画のループ
-  useEffect(() => {
-    if (!track || !edges || !view || !course) return
-    let raf = 0
-    let last = 0
-    let acc = 0
-    const loop = (now: number) => {
-      acc += Math.min(0.1, Math.max(0, now - last) / 1000)
-      last = now
-      const g = gameRef.current
-      if (g) {
-        while (acc >= DT) {
-          stepGame(g, track, vehicle, inputRef.current)
-          acc -= DT
-        }
-        draw(g)
-        if (g.phase === 'done' && !reportedRef.current) {
-          reportedRef.current = true
-          const { lines, best: nb } = resultLines(g, ghostRef.current, readBest(course.id))
-          if (nb != null) {
-            localStorage.setItem(bestKey(course.id), String(nb))
-            setBest(nb)
-          }
-          setResult(lines)
-          setLabel(AGAIN_LABEL)
-        }
-        const time = timeText(g, ghostRef.current)
-        setUi((u) => (u.time === time && u.banner === g.banner ? u : { time, banner: g.banner }))
-      }
-      raf = requestAnimationFrame(loop)
-    }
-    const draw = (g: Game) => {
-      const cv = canvasRef.current
-      const ctx = cv?.getContext('2d')
-      if (!cv || !ctx) return
-      const w = Math.round(cv.clientWidth * (window.devicePixelRatio || 1))
-      if (!w) return
-      if (cv.width !== w) {
-        cv.width = w
-        cv.height = Math.round(w / ASPECT)
-      }
-      paintCourse(ctx, course, edges, view, cv.width, cv.height)
-      paintTrail(ctx, view, cv.width, cv.height, g.trail, g.trail.length - 1)
-      const gh = ghostRef.current
-      if (gh) {
-        const f = ghostFrame(g, gh)
-        paintCar(ctx, view, cv.width, cv.height, f[0], f[1], f[2], vehicle.body, '#ff9e40', 0.55)
-      }
-      paintCar(ctx, view, cv.width, cv.height, g.x, g.y, g.th, vehicle.body)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [track, edges, view, course, vehicle])
-
-  // 入力（左右のパッド。パソコンのキーボードは、左 W/S、右 I/K）
-  const setPad = useCallback((idx: 0 | 1, v: number) => {
-    inputRef.current[idx] = v
-    setPads((p) => (idx === 0 ? [v, p[1]] : [p[0], v]))
-  }, [])
+/** パソコンのキーボードで、左右のパッドを動かす（左 W/S、右 I/K） */
+function useKeyPads(setPad: (idx: 0 | 1, v: number) => void) {
   useEffect(() => {
     const keys: Record<string, boolean> = {}
     const apply = () => {
@@ -245,34 +137,93 @@ function PlayGame() {
       removeEventListener('keyup', ku)
     }
   }, [setPad])
+}
 
-  if (error) return <div id="msg">データを読み込めませんでした。</div>
+/** 動作確認用（画面の操作には使わない）。公開後の確認スクリプトが使う */
+function useDebugHook(hook: { setInput: (l: number, r: number) => void; state: () => Game | null; course: () => BenchCourse | null; start: () => void; DT: number }) {
+  useEffect(() => {
+    ;(window as unknown as { __play?: typeof hook }).__play = hook
+    return () => { delete (window as unknown as { __play?: typeof hook }).__play }
+  }, [hook])
+}
 
-  const bestText = best != null ? ` ／ 自己ベスト ${best.toFixed(2)} 秒` : ''
-  const sub = course
-    ? `${course.label}（幅 ${course.width}＝約${Math.round(course.width * MM_PER_UNIT)}mm、全長 ${course.length}＝約${Math.round((course.length * MM_PER_UNIT) / 10)}cm）` +
-      bestText
-    : '読み込み中…'
+interface LoopArgs {
+  track: Track | null
+  edges: ReturnType<typeof makeEdges> | null
+  view: ReturnType<typeof makeView> | null
+  course: BenchCourse | null
+  vehicle: Vehicle
+  gameRef: RefObject<Game | null>
+  inputRef: RefObject<[number, number]>
+  ghostRef: RefObject<Ghost | null>
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  reportedRef: RefObject<boolean>
+  onDone: (g: Game, courseId: string) => void
+  onFrame: (g: Game) => void
+}
 
+/** 走行と描画のループ。終わったら一度だけ onDone、毎フレーム onFrame を呼ぶ */
+function useGameLoop({ track, edges, view, course, vehicle, gameRef, inputRef, ghostRef, canvasRef, reportedRef, onDone, onFrame }: LoopArgs) {
+  useEffect(() => {
+    if (!track || !edges || !view || !course) return
+    let raf = 0
+    let last = 0
+    let acc = 0
+    const draw = (g: Game) => {
+      const cv = canvasRef.current
+      const ctx = cv?.getContext('2d')
+      if (!cv || !ctx) return
+      const w = Math.round(cv.clientWidth * (window.devicePixelRatio || 1))
+      if (!w) return
+      if (cv.width !== w) {
+        cv.width = w
+        cv.height = Math.round(w / ASPECT)
+      }
+      paintCourse(ctx, course, edges, view, cv.width, cv.height)
+      paintTrail(ctx, view, cv.width, cv.height, g.trail, g.trail.length - 1)
+      const gh = ghostRef.current
+      if (gh) {
+        const f = ghostFrame(g, gh)
+        paintCar(ctx, view, cv.width, cv.height, f[0], f[1], f[2], vehicle.body, '#ff9e40', 0.55)
+      }
+      paintCar(ctx, view, cv.width, cv.height, g.x, g.y, g.th, vehicle.body)
+    }
+    const loop = (now: number) => {
+      acc += Math.min(0.1, Math.max(0, now - last) / 1000)
+      last = now
+      const g = gameRef.current
+      if (g) {
+        while (acc >= DT) {
+          stepGame(g, track, vehicle, inputRef.current)
+          acc -= DT
+        }
+        draw(g)
+        if (g.phase === 'done' && !reportedRef.current) {
+          reportedRef.current = true
+          onDone(g, course.id)
+        }
+        onFrame(g)
+      }
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [track, edges, view, course, vehicle, gameRef, inputRef, ghostRef, canvasRef, reportedRef, onDone, onFrame])
+}
+
+interface PickerProps {
+  catalog: Catalog | null
+  courseId: string
+  setCourseId: (id: string) => void
+  ghostId: string
+  setGhostId: (id: string) => void
+  onGhostChanged: () => void
+}
+
+/** コース選びと、勝負するAI（ゴースト）選び */
+function PlayPickers({ catalog, courseId, setCourseId, ghostId, setGhostId, onGhostChanged }: PickerProps) {
   return (
     <>
-      <div className="play">
-        <h2 style={{ marginTop: 12 }}>人が走る（AIと勝負）</h2>
-        <div className="sub" id="sub">{sub}</div>
-        <canvas id="cv" ref={canvasRef} />
-        <div className="stat">
-          <span id="time">{ui.time}</span>
-          <span id="state">{ui.banner}</span>
-        </div>
-        <div className="pads">
-          <Pad id="padL" label="左モーター" value={pads[0]} onChange={(v) => setPad(0, v)} />
-          <Pad id="padR" label="右モーター" value={pads[1]} onChange={(v) => setPad(1, v)} />
-        </div>
-        <div className="info">左右のパッドを、上に押すと前進、下に押すと後退します。離すと止まります。両方を上に押して直進、片方だけ押して曲がります。</div>
-        <div className="ctl-row">
-          <button id="go" type="button" onClick={start} disabled={!track}>{label}</button>
-        </div>
-        <div id="result">{result.map((line, i) => <div key={i}>{renderLine(line)}</div>)}</div>
         <h2>コース</h2>
         <div className="ctl-row" id="courses">
           {catalog?.bench.map((c) => (
@@ -290,8 +241,139 @@ function PlayGame() {
           label={(r) => `${r.name}（合計 ${r.summary.total_time ?? '-'} 秒）`}
           onChange={(id) => {
             setGhostId(id)
-            if (gameRef.current && gameRef.current.phase !== 'run') resetGame()
+            onGhostChanged()
           }}
+        />
+    </>
+  )
+}
+
+/** コースの説明の行（幅・全長・自己ベスト）。読み込み中は、その旨 */
+function courseSubtitle(course: Catalog['bench'][number] | null, best: number | null): string {
+  const bestText = best != null ? ` ／ 自己ベスト ${best.toFixed(2)} 秒` : ''
+  const sub = course
+    ? `${course.label}（幅 ${course.width}＝約${Math.round(course.width * MM_PER_UNIT)}mm、全長 ${course.length}＝約${Math.round((course.length * MM_PER_UNIT) / 10)}cm）` +
+      bestText
+    : '読み込み中…'
+  return sub
+}
+
+interface StageProps {
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  ui: { time: string; banner: string }
+  pads: [number, number]
+  setPad: (idx: 0 | 1, v: number) => void
+  label: string
+  onStart: () => void
+  startDisabled: boolean
+  result: Line[]
+}
+
+/** 走行の画面: コース・時間・左右のパッド・スタートボタン・結果 */
+function PlayStage({ canvasRef, ui, pads, setPad, label, onStart, startDisabled, result }: StageProps) {
+  return (
+    <>
+        <canvas id="cv" ref={canvasRef} />
+        <div className="stat">
+          <span id="time">{ui.time}</span>
+          <span id="state">{ui.banner}</span>
+        </div>
+        <div className="pads">
+          <Pad id="padL" label="左モーター" value={pads[0]} onChange={(v) => setPad(0, v)} />
+          <Pad id="padR" label="右モーター" value={pads[1]} onChange={(v) => setPad(1, v)} />
+        </div>
+        <div className="info">左右のパッドを、上に押すと前進、下に押すと後退します。離すと止まります。両方を上に押して直進、片方だけ押して曲がります。</div>
+        <div className="ctl-row">
+          <button id="go" type="button" onClick={onStart} disabled={startDisabled}>{label}</button>
+        </div>
+        <div id="result">{result.map((line, i) => <div key={i}>{renderLine(line)}</div>)}</div>
+    </>
+  )
+}
+
+function PlayGame() {
+  const { catalog, error } = useCatalogV5()
+  const [pickedCourse, setCourseId] = useState('')
+  const [pickedGhost, setGhostId] = useState<string | null>(null)
+  // 選ぶまでは、先頭のコースと、人間と勝負しやすい「人間並み」のゴーストを使う
+  const courseId = pickedCourse || catalog?.bench[0].id || ''
+  const ghostId = pickedGhost ?? (catalog ? pickDefaultGhost(catalog.runs).id : '')
+  const [ui, setUi] = useState({ time: '0.00 秒', banner: '' })
+  const [result, setResult] = useState<Line[]>([])
+  const [label, setLabel] = useState(START_LABEL)
+  const [best, setBest] = useState<number | null>(null)
+  const [pads, setPads] = useState<[number, number]>([0, 0])
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const gameRef = useRef<Game | null>(null)
+  const inputRef = useRef<[number, number]>([0, 0])
+  const reportedRef = useRef(false)
+  const ghostRef = useGhost(catalog, courseId, ghostId)
+
+  const course = useMemo(() => catalog?.bench.find((c) => c.id === courseId) ?? null, [catalog, courseId])
+  const track = useMemo(() => (course ? prepareTrack(course) : null), [course])
+  const edges = useMemo(() => (course ? makeEdges(course) : null), [course])
+  const view = useMemo(() => (course ? makeView(course) : null), [course])
+  const vehicle = catalog?.vehicle ?? DEFAULT_VEHICLE
+
+  const trackRef = useRef(track)
+  const courseRef = useRef(course)
+  useEffect(() => {
+    trackRef.current = track
+    courseRef.current = course
+  }, [track, course])
+  const begin = useCallback((make: typeof createGame) => {
+    if (!trackRef.current) return
+    gameRef.current = make(trackRef.current)
+    reportedRef.current = false
+    setResult([])
+  }, [])
+  const resetGame = useCallback(() => begin(createGame), [begin])
+  const start = useCallback(() => begin(startGame), [begin])
+  useDebugHook(useMemo(() => ({ setInput: (l: number, r: number) => { inputRef.current = [l, r] }, state: () => gameRef.current, course: () => courseRef.current, start, DT }), [start]))
+
+  // コースを選んだら、最初から（自己ベストと、ボタンの文字も、そのコースのものに戻す）
+  useEffect(() => { if (course) resetGame() }, [course, resetGame])
+  const [bestFor, setBestFor] = useState<string | null>(null)
+  if (course && bestFor !== course.id) {
+    setBestFor(course.id)
+    setBest(readBest(course.id))
+    setLabel(START_LABEL)
+  }
+
+  const onDone = useCallback((g: Game, id: string) => {
+    const { lines, best: nb } = resultLines(g, ghostRef.current, readBest(id))
+    if (nb != null) {
+      localStorage.setItem(bestKey(id), String(nb))
+      setBest(nb)
+    }
+    setResult(lines)
+    setLabel(AGAIN_LABEL)
+  }, [ghostRef])
+  const onFrame = useCallback((g: Game) => {
+    const time = timeText(g, ghostRef.current)
+    setUi((u) => (u.time === time && u.banner === g.banner ? u : { time, banner: g.banner }))
+  }, [ghostRef])
+  useGameLoop({ track, edges, view, course, vehicle, gameRef, inputRef, ghostRef, canvasRef, reportedRef, onDone, onFrame })
+
+  // 入力（左右のパッド。パソコンのキーボードは、左 W/S、右 I/K）
+  const setPad = useCallback((idx: 0 | 1, v: number) => {
+    inputRef.current[idx] = v
+    setPads((p) => (idx === 0 ? [v, p[1]] : [p[0], v]))
+  }, [])
+  useKeyPads(setPad)
+
+  if (error) return <div id="msg">データを読み込めませんでした。</div>
+  return (
+    <>
+      <div className="play">
+        <h2 style={{ marginTop: 12 }}>人が走る（AIと勝負）</h2>
+        <div className="sub" id="sub">{courseSubtitle(course, best)}</div>
+        <PlayStage
+          canvasRef={canvasRef} ui={ui} pads={pads} setPad={setPad} label={label} onStart={start} startDisabled={!track} result={result}
+        />
+        <PlayPickers
+          catalog={catalog} courseId={courseId} setCourseId={setCourseId} ghostId={ghostId} setGhostId={setGhostId}
+          onGhostChanged={() => { if (gameRef.current && gameRef.current.phase !== 'run') resetGame() }}
         />
         <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
       </div>

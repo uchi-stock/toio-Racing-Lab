@@ -192,15 +192,10 @@ def test_duplication_check_is_enabled_with_the_standard_threshold():
     assert "duplication_threshold: 5" in ci
 
 
-def test_lint_rules_that_reached_zero_are_errors():
-    """lint（#213）。0件にできたルールは、errorへ上げ、後戻りさせない。"""
+def test_lint_has_no_warnings_and_every_rule_is_an_error():
+    """lint（#213）。警告は0件で、全てのルールが error。警告化の仕組みは、持たない。"""
     config = (ROOT / "frontend" / "eslint.config.js").read_text(encoding="utf-8")
-    for rule in (
-        "sonarjs/prefer-specific-assertions",
-        "@typescript-eslint/no-explicit-any",
-        "sonarjs/no-nested-conditional",
-        "jsx-a11y/label-has-associated-control",
-        "no-restricted-globals",
-        "react-hooks/refs",
-    ):
-        assert f"'{rule}': 'error'" in config
+    assert "const LEVEL = 'error'" in config
+    assert "toWarn" not in config
+    package = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))
+    assert package["scripts"]["lint"] == "eslint . --max-warnings 0"

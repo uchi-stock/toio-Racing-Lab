@@ -14,11 +14,22 @@ const playLabelOf = (playing: boolean, atEnd: boolean) => {
   return atEnd ? '↻ もう一度' : '▶ 再生'
 }
 
+/** 画面の大きさが変わるたびに増える数（描き直しのきっかけ） */
+function useResizeTick(): number {
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    const onResize = () => setTick((n) => n + 1)
+    addEventListener('resize', onResize)
+    return () => removeEventListener('resize', onResize)
+  }, [])
+  return tick
+}
+
 export default function ReplayPlayer({ course, lap, dt, body, real = true }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean }) {
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
-  const [resized, setResized] = useState(0)
+  const resized = useResizeTick()
   const frameRef = useRef(0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const edges = useMemo(() => makeEdges(course), [course])
@@ -26,16 +37,18 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
   const frames = lap.frames
   const max = frames.length - 1
 
-  const moveTo = useCallback((f: number) => {
-    frameRef.current = f
-    setFrame(f)
-  }, [])
+  const moveTo = useCallback((f: number) => { frameRef.current = f; setFrame(f) }, [])
 
-  // 走行が変わったら、頭から再生する
-  useEffect(() => {
-    moveTo(0)
+  // 走行（コース・走り）が変わったら、頭から再生する。effectで状態を戻さず、描画中に、前の値と比べて調整する（Reactの推奨の形）
+  const [shown, setShown] = useState<{ lap: Lap; course: Course } | null>(null)
+  if (shown?.lap !== lap || shown?.course !== course) {
+    setShown({ lap, course })
+    setFrame(0)
     setPlaying(true)
-  }, [lap, course, moveTo])
+  }
+  useEffect(() => {
+    frameRef.current = 0 // 再生ループが動く前（rAFより前）に、位置の記録も、頭に戻す
+  }, [shown])
 
   // 再生
   useEffect(() => {
@@ -54,12 +67,6 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
     return () => cancelAnimationFrame(raf)
   }, [playing, rate, max, dt, moveTo])
 
-  // 画面の大きさが変わったら、描き直す
-  useEffect(() => {
-    const onResize = () => setResized((n) => n + 1)
-    addEventListener('resize', onResize)
-    return () => removeEventListener('resize', onResize)
-  }, [])
 
   // 描画
   useEffect(() => {

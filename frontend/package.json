@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "lint": "eslint . --max-warnings 10"
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
