@@ -13,6 +13,11 @@ from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import VehicleParams
 
 
+# PPOが先読み距離を決める操作モード（``lookahead``。#171 Phase 2）の設定。
+LOOKAHEAD_RANGE = (8.0, 60.0)  # PPOが選べる先読み距離の上下限。異常な値でも、この範囲に収める
+LOOKAHEAD_SPEED = {"speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}  # 目標速度は、ルール（Phase 3a）のまま。学習するのは、先読みだけ
+
+
 class PurePursuit:
     def __init__(
         self,
@@ -33,6 +38,10 @@ class PurePursuit:
         self._seg: int | None = None
 
     def reset(self) -> None:
+        self._seg = None
+
+    def relocate(self) -> None:
+        """位置が飛んだとき（コースアウトからの再開）に、中心線の探索の手がかりを捨てる。"""
         self._seg = None
 
     def plan(self, x: float, y: float, theta: float, speed: float) -> tuple[float, float, float]:
@@ -108,6 +117,7 @@ class AdaptivePurePursuit(PurePursuit):
         self.curve_gain = curve_gain
         self.bend_window = bend_window
         self.steering_gain = steering_gain
+        self.lookahead_override: float | None = None  # 指定すると、規則ではなく、この先読み距離を使う（PPOが決める。#171 Phase 2）
         self.trace: list[tuple[float, float, float]] = []  # (先読み距離, 前方の曲率, 速さ) を、plan() ごとに
 
     def reset(self) -> None:
@@ -121,11 +131,19 @@ class AdaptivePurePursuit(PurePursuit):
         ld = self.lookahead_min + (self.lookahead_max - self.lookahead_min) * speed_term * straight_term
         return float(np.clip(ld, self.lookahead_min, self.lookahead_max))
 
+    def rule_lookahead(self, x: float, y: float, speed: float) -> float:
+        """規則（速さと前方の曲がり）で決まる先読み距離。走行の状態は、変えない。"""
+        s, _, _, _ = self.track.project(np.array([x, y]), hint=self._seg)
+        return self.lookahead_for(speed, self.track.bend_ahead(s, self.bend_window))
+
     def plan(self, x: float, y: float, theta: float, speed: float) -> tuple[float, float, float]:
         pos = np.array([x, y])
         s, _, _, self._seg = self.track.project(pos, hint=self._seg)
         bend = self.track.bend_ahead(s, self.bend_window)
-        ld = self.lookahead_for(speed, bend)
+        if self.lookahead_override is None:
+            ld = self.lookahead_for(speed, bend)
+        else:  # PPOが決めた先読み距離。上下限に収める
+            ld = float(np.clip(self.lookahead_override, self.lookahead_min, self.lookahead_max))
         target = self.track.points_at(s + ld)[0]
         dx, dy = target - pos
         dist = max(float(np.hypot(dx, dy)), 1e-6)
