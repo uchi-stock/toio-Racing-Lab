@@ -135,3 +135,14 @@ def test_release_config_follows_conventional_commits():
                  "@semantic-release/git", "@semantic-release/github", "@semantic-release/npm",
                  "@semantic-release/exec", "@semantic-release/release-notes-generator"):
         assert name in pkg["devDependencies"], name
+
+
+def test_backend_coverage_threshold_is_enforced_in_the_root_test_script():
+    """Pythonのカバレッジ閾値（#201）。共通CIの閾値はJS向けのため、pytest-cov 自身の閾値で、同じ効果を得る。"""
+    import json
+
+    script = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["scripts"]["test"]
+    assert "--cov=toio_racer" in script  # toio_racer 配下の全ファイルを数える（import されないファイルも0%として）
+    assert "--cov-fail-under=85" in script  # 実測（90%）より少し下。段階的に上げる
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "pytest-cov" in pyproject  # 開発用の依存に入っている

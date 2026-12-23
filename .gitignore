@@ -61,3 +61,4 @@ logs/
 
 # CDがコピーする、dev-standards の共通のリリース設定
 /release-config.cjs
+.coverage
