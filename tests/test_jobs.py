@@ -267,3 +267,20 @@ def test_cli_estimate(capsys):
     assert out["allowed"] and out["timesteps"] == 200_000
     assert cli_main(["estimate", "--timesteps", "1000000", "--budget", "0.001"]) == 3
     assert cli_main(["estimate", "--timesteps", "5"]) == 2
+
+
+@pytest.mark.parametrize("mode", ["lookahead", "lookahead_speed"])
+def test_lookahead_modes_are_accepted_with_no_reaction_and_have_a_cost_estimate(mode):
+    """先読み方式（#287）は、受け付ける。費用の見積もりも出る。"""
+    tc, _, _ = validate_request({"mode": "quick", "action_mode": mode}, None, None)
+    assert tc["action_mode"] == mode and tc["reaction"] == "none"
+    est = cost.estimate(tc["timesteps"], tc["action_mode"], tc["reaction"], cost.Resources())
+    assert est.seconds > 0 and est.cost > 0
+
+
+@pytest.mark.parametrize("mode", ["lookahead", "lookahead_speed"])
+@pytest.mark.parametrize("reaction", ["fast", "human"])
+def test_lookahead_modes_reject_a_reaction_delay(mode, reaction):
+    """先読み方式は、反応の遅れを、まだ指定できない。"""
+    with pytest.raises(JobRequestError, match="反応の遅れ"):
+        validate_request({"mode": "quick", "action_mode": mode, "reaction": reaction}, None, None)

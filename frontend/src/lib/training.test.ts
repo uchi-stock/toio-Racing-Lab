@@ -1,0 +1,49 @@
+import { describe, expect, it, vi } from 'vitest'
+import { ACTION_LABEL, ApiError, buildRequest, formatCost, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi } from './training'
+
+const REWARD_DEFAULTS = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 }
+
+describe('lib/training', () => {
+  it('依頼は、既定と違う重みだけを送り、コースの選び方と続きの元を入れる', () => {
+    const d = REWARD_DEFAULTS
+    const form = { mode: 'quick', actionMode: 'discrete', reaction: 'fast', weights: { ...d, speed: 0.3, idle_turn: NaN }, course: 'hard', parent: 'p1' }
+    expect(buildRequest(form, d)).toEqual({
+      training_config: { mode: 'quick', action_mode: 'discrete', reaction: 'fast' },
+      reward_config: { speed: 0.3 }, // 空欄（NaN）は、送らない
+      track_set: { difficulty: 'hard' }, parent_model_id: 'p1',
+    })
+    expect(buildRequest({ ...form, parent: '', course: 'unknown' }, d).track_set).toEqual({ difficulty: 'standard' })
+  })
+
+  it('表示の整形・状態', () => {
+    expect(formatCost(0.0004)).toBe('$0.0004')
+    expect(formatCost(0.0123)).toBe('$0.012')
+    expect(formatSeconds(49)).toBe('約49秒')
+    expect(formatSeconds(300)).toBe('約5分')
+    expect(summaryLine(null)).toBe('結果を計測中です')
+    expect(isActive('RUNNING')).toBe(true)
+    expect(isActive('COMPLETED')).toBe(false)
+    expect(isActive('BUDGET_EXCEEDED')).toBe(false)
+  })
+
+  it('API: セッションが無い・期限切れ・通信失敗・サーバーの理由を、利用者向けの言葉にする', async () => {
+    const mk = (fetchFn: typeof fetch, token: string | null = 'tok') => trainingApi('https://api.example', () => token, fetchFn)
+    await expect(mk(vi.fn(), null).list()).rejects.toMatchObject({ status: 401, message: 'ログインしてください' })
+    await expect(mk(vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }) as Response)).list()).rejects.toThrow('期限が切れました')
+    await expect(mk(vi.fn(async () => { throw new TypeError('x') })).list()).rejects.toThrow('通信できませんでした')
+    await expect(mk(vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ error: '予算を超えます' }) }) as Response)).list()).rejects.toThrow('予算を超えます')
+    await expect(mk(vi.fn(async () => ({ ok: false, status: 500, json: async () => { throw new Error('x') } }) as unknown as Response)).list()).rejects.toThrow('しばらくしてから')
+    expect(new ApiError('x', 1).status).toBe(1)
+  })
+})
+
+describe('先読み方式（#287）', () => {
+  it('名前がある。先読み方式だけが、反応の遅れを指定できない', () => {
+    expect(ACTION_LABEL.lookahead).toBe('AIが先読み距離を決める')
+    expect(ACTION_LABEL.lookahead_speed).toBe('AIが先読み距離と速さを決める')
+    expect(isLookaheadMode('lookahead')).toBe(true)
+    expect(isLookaheadMode('lookahead_speed')).toBe(true)
+    expect(isLookaheadMode('discrete')).toBe(false)
+    expect(isLookaheadMode('continuous')).toBe(false)
+  })
+})

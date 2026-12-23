@@ -243,6 +243,11 @@ def main(argv=None):
         if args.action_mode == "discrete":
             entry = save_run("pure-pursuit-discrete", "Pure Pursuit（選択式）", "pure_pursuit",
                              pure_pursuit_factory, action_mode="discrete")
+        elif args.action_mode in ("lookahead", "lookahead_speed"):
+            # 先読み方式の基準: 先読み距離（と目標速度）も、規則で決める（#287）。PPOと、同じ行動の形で比べる
+            what = "先読み距離" if args.action_mode == "lookahead" else "先読み距離と目標速度"
+            entry = save_run(f"pure-pursuit-{args.action_mode.replace('_', '-')}", f"Pure Pursuit（{what}を規則で決める）", "pure_pursuit",
+                             pure_pursuit_factory, action_mode=args.action_mode)
         else:
             entry = save_run("pure-pursuit", "Pure Pursuit（基準）", "pure_pursuit", pure_pursuit_factory)
     elif args.model:

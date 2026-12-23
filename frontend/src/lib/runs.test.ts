@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baselineFor, courseConditionText, durationText, kindLabel, resumeLabel, rewardRows, slowdown, sortTable, nextSort, parseSort, sortQuery, DEFAULT_SORT } from './runs'
+import { actionLabel, baselineFor, courseConditionText, durationText, kindLabel, resumeLabel, rewardRows, slowdown, sortTable, nextSort, parseSort, sortQuery, DEFAULT_SORT } from './runs'
 import type { Run } from './types'
 
 const mk = (id: string, over: Partial<Run> & { total?: number | null; done?: number } = {}): Run => {
@@ -110,5 +110,23 @@ describe('結果の種別（第三の種別: 先読み調整。#171）', () => {
     expect(baselineFor(ad, [base, ad])?.id).toBe('pp')
     expect(slowdown(ad, base)).toBeCloseTo(1.1)
     expect(slowdown(base, base)).toBeNull()
+  })
+})
+
+describe('先読み方式（#287）', () => {
+  it('操作の名前が、方式ごとに出る。知らない・無いものは、連続値', () => {
+    expect(actionLabel(mk('a', { action_mode: 'discrete' }))).toBe('選択式')
+    expect(actionLabel(mk('b', { action_mode: 'lookahead' }))).toBe('先読み距離を学習')
+    expect(actionLabel(mk('c', { action_mode: 'lookahead_speed' }))).toBe('先読み距離と目標速度を学習')
+    expect(actionLabel(mk('d', { action_mode: 'continuous' }))).toBe('連続値')
+    expect(actionLabel(mk('e', { action_mode: undefined }))).toBe('連続値')
+  })
+
+  it('比べる基準は、同じ先読み方式の基準を選ぶ（連続値の基準と、取り違えない）', () => {
+    const base = (id: string, mode: string) => mk(id, { kind: 'pure_pursuit', action_mode: mode as Run['action_mode'] })
+    const runs = [base('pp', 'continuous'), base('pp-la', 'lookahead'), base('pp-las', 'lookahead_speed')]
+    expect(baselineFor(mk('x', { action_mode: 'lookahead_speed' }), runs)?.id).toBe('pp-las')
+    expect(baselineFor(mk('y', { action_mode: 'lookahead' }), runs)?.id).toBe('pp-la')
+    expect(baselineFor(mk('z', { action_mode: 'continuous' }), runs)?.id).toBe('pp')
   })
 })
