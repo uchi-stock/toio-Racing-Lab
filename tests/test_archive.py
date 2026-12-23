@@ -57,11 +57,16 @@ def test_a_better_new_result_swaps_the_main_and_archives_the_old_one(tmp_path):
     assert flags["ppo-c"] is True  # 前のメインは、アーカイブへ
 
 
-def test_the_published_results_have_exactly_one_ppo_and_one_baseline_in_main():
+def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in_main():
+    """メインは、最良のPPO1つと、（あれば）最良の先読み調整1つ（第三の種別。#171）、それぞれの操作方式の基準。"""
     import glob
+    from collections import Counter
 
     for f in glob.glob("app/results/index_v*.json"):
         runs = json.load(open(f, encoding="utf-8"))["runs"]
         main = [r for r in runs if not r.get("archived")]
-        assert sorted(r["kind"] for r in main) == ["ppo", "pure_pursuit"], f
+        kinds = Counter(r["kind"] for r in main)
+        assert kinds["ppo"] == 1 and kinds["adaptive_pure_pursuit"] <= 1, f
+        assert 1 <= kinds["pure_pursuit"] <= 1 + kinds["adaptive_pure_pursuit"], f  # 基準は、操作方式ごとに1つ
+        assert set(kinds) <= {"ppo", "pure_pursuit", "adaptive_pure_pursuit"}, f
         assert main_run_ids(runs) == {r["id"] for r in main}, f  # 印が、規則どおり

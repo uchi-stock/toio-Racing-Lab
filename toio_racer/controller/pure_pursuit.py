@@ -62,6 +62,74 @@ class PurePursuit:
         return np.array([v_l, v_r]) / self.params.max_speed
 
 
+class AdaptivePurePursuit(PurePursuit):
+    """先読み距離を、速度と前方の曲がり具合に応じて、動的に変えるPure Pursuit（#171 Phase 1）。
+
+    固定の先読みは、直線では短すぎて蛇行しやすく、急なカーブでは長すぎて内側を切りやすい。
+    そこで、先読み距離を、次の規則で、毎ステップ決める。機械学習は使わない。
+
+    ``ld = lookahead_min + (lookahead_max - lookahead_min) × 速さの項 × 直線の項``
+
+    - 速さの項 = ``|速さ| / 最高速度``（速いほど遠くを見る。0〜1）
+    - 直線の項 = ``1 / (1 + curve_gain × 前方の曲がり）``（先がカーブなら、近くを見る。0〜1）
+    - 前方の曲がり = 「現在位置から ``bend_window`` 先まで」の、進む向きの変化（ラジアン）
+
+    先読み距離は、必ず ``[lookahead_min, lookahead_max]`` に収まる（異常な速さ・曲がりでも、走行が破綻しない）。
+    ``steering_gain`` は、旋回の強さ（曲率）にかける倍率。走行ごとの先読み距離と曲率は、``trace`` に記録する。
+    """
+
+    def __init__(
+        self,
+        track: Track,
+        params: VehicleParams | None = None,
+        *,
+        lookahead_min: float = 30.0,
+        lookahead_max: float = 60.0,
+        curve_gain: float = 2.0,
+        bend_window: float = 60.0,
+        steering_gain: float = 1.0,
+        speed_ratio: float = 0.7,
+        curve_slowdown: float = 40.0,
+    ):
+        super().__init__(
+            track, params, lookahead_min=lookahead_min, lookahead_gain=0.0, speed_ratio=speed_ratio, curve_slowdown=curve_slowdown
+        )
+        if lookahead_max < lookahead_min:
+            raise ValueError("lookahead_max は lookahead_min 以上にしてください")
+        self.lookahead_max = lookahead_max
+        self.curve_gain = curve_gain
+        self.bend_window = bend_window
+        self.steering_gain = steering_gain
+        self.trace: list[tuple[float, float, float]] = []  # (先読み距離, 前方の曲率, 速さ) を、plan() ごとに
+
+    def reset(self) -> None:
+        super().reset()
+        self.trace = []
+
+    def lookahead_for(self, speed: float, bend: float) -> float:
+        """速さ ``speed`` と、前方の曲がり ``bend``（ラジアン）から、先読み距離を決める。"""
+        speed_term = min(abs(speed) / self.params.max_speed, 1.0)
+        straight_term = 1.0 / (1.0 + self.curve_gain * max(bend, 0.0))
+        ld = self.lookahead_min + (self.lookahead_max - self.lookahead_min) * speed_term * straight_term
+        return float(np.clip(ld, self.lookahead_min, self.lookahead_max))
+
+    def plan(self, x: float, y: float, theta: float, speed: float) -> tuple[float, float, float]:
+        pos = np.array([x, y])
+        s, _, _, self._seg = self.track.project(pos, hint=self._seg)
+        bend = self.track.bend_ahead(s, self.bend_window)
+        ld = self.lookahead_for(speed, bend)
+        target = self.track.points_at(s + ld)[0]
+        dx, dy = target - pos
+        dist = max(float(np.hypot(dx, dy)), 1e-6)
+        alpha = float(wrap_angle(np.arctan2(dy, dx) - theta))
+        kappa = 2.0 * np.sin(alpha) / dist * self.steering_gain
+        v = self.params.max_speed * self.speed_ratio / (1.0 + self.curve_slowdown * abs(kappa))
+        if abs(alpha) > np.pi / 2:
+            v *= 0.2
+        self.trace.append((round(ld, 1), round(bend / self.bend_window, 4), round(abs(speed), 1)))
+        return v, float(kappa), alpha
+
+
 class DiscretePurePursuit:
     """選択式の操作で動かす基準の制御（#67）。
 

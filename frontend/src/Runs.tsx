@@ -3,7 +3,7 @@ import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  HYPER_LABELS, SORT_LABELS, actionLabel, baselineFor, courseConditionText, durationText, reactionLabel,
+  HYPER_LABELS, SORT_LABELS, actionLabel, baselineFor, courseConditionText, durationText, kindLabel, reactionLabel,
   resumeLabel, rewardRows, slowdown, sortRuns, type SortKey,
 } from './lib/runs'
 import { buildQuery } from './lib/query'
@@ -26,7 +26,7 @@ function RunCard({ run, runs, catalog }: { run: Run; runs: Run[]; catalog: Catal
     <article className="run-card" data-run={run.id}>
       <h3>
         {run.name}
-        {run.kind === 'pure_pursuit' && <span className="tag">基準</span>}
+        {run.kind !== 'ppo' && <span className="tag">{kindLabel(run)}</span>}
         {run.archived && <span className="archived-tag">アーカイブ</span>}
       </h3>
       <div className="run-total">

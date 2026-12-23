@@ -81,6 +81,12 @@ export function slowdown(run: Run, base?: Run): number | null {
   return (run.summary.total_time as number) / (base.summary.total_time as number)
 }
 
+/** 結果の種別。ppo=学習したAI、pure_pursuit=基準、adaptive_pure_pursuit=先読みを動的に変える制御（第三の種別。#171）。 */
+export const KIND_LABELS: Record<string, string> = { ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
+export const kindLabel = (run: Run): string => KIND_LABELS[run.kind] ?? run.kind
+
+export const CONTROLLER_LABELS: Record<string, string> = { lookahead_max: '先読みの上限', curve_gain: '曲がりへの反応', bend_window: '曲がりを見る範囲' }
+
 export const actionLabel = (run: Run): string => (run.action_mode === 'discrete' ? '選択式' : '連続値')
 
 export const reactionLabel = (run: Run): string => (!run.reaction || run.reaction === 'none' ? 'なし' : run.reaction)

@@ -65,6 +65,24 @@ describe('Runs（学習結果の一覧）', () => {
     expect(ids(container)).toEqual(['b', 'a', 'pp'])
   })
 
+  it('第三の種別（先読み調整）: タグを付け、同じ操作方式の基準と比べる。報酬の欄は出さない（#171）', async () => {
+    const ad: Run = {
+      id: 'ad', name: 'Adaptive Pure Pursuit（先読み調整）', kind: 'adaptive_pure_pursuit', action_mode: 'discrete', created: '2026-12-22T03:00:00+00:00',
+      summary: { completed: 2, courses: 2, total_time: 12, lap_times: { oval: 5, fuji: 7 }, respawns: { oval: 0, fuji: 0 } },
+    }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('index_') ? { runs: [...RUNS, ad] } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    const { container } = render(<Runs />)
+    await waitFor(() => expect(container.querySelectorAll('.run-card').length).toBe(4))
+    const card = container.querySelector('[data-run="ad"]') as HTMLElement
+    expect(card.querySelector('.tag')?.textContent).toBe('先読み調整')
+    expect(card.textContent).toContain('基準の 1.2 倍')
+    expect(card.querySelector('summary')?.textContent ?? '').not.toContain('初期値と違う報酬')
+    expect(container.querySelector('[data-run="a"] .tag')).toBeNull() // PPOには、種別のタグを付けない
+  })
+
   it('読み込めないときは、その旨を出す', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) }) as Response))
     vi.spyOn(console, 'error').mockImplementation(() => {})

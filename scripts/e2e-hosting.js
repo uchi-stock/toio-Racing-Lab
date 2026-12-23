@@ -21,14 +21,15 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
-  await pg.goto(`${base}/?v=v5&course=fuji&model=pure-pursuit`);
+  await pg.goto(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelector("#model").options.length > 1, null, { timeout: 20000 });
   ok(await pg.locator("#courses button").count() === 3, "プレビュー: 固定コースが3本ある");
   // アーカイブのモデルも、アドレスで指定できる。そのときは、アーカイブの枠が開いて、そこで選ばれている（#126）
-  ok((await pg.inputValue("#model-archive")) === "pure-pursuit", "プレビュー: アーカイブのモデルが、アドレスの指定どおり");
+  ok((await pg.inputValue("#model-archive")) === "20261222-ppo-200k", "プレビュー: アーカイブのモデルが、アドレスの指定どおり");
   ok(await pg.locator("details.archive").evaluate((e) => e.open), "プレビュー: アーカイブの枠が開いている");
   const mainOpts = await pg.locator("#model option:not([disabled])").count();
-  ok(mainOpts === 2, "プレビュー: メインの選択欄は、2件だけ（" + mainOpts + "件）");
+  // メイン: 最良のPPO＋その基準、先読み調整（第三の種別）＋その基準。過去のモデルは、アーカイブの枠へ（#126・#171）
+  ok(mainOpts === 4, "プレビュー: メインの選択欄は、4件だけ（" + mainOpts + "件）");
   const active = await pg.locator("#courses button.on, #courses button.active, #courses button[aria-pressed=true]").first().getAttribute("data-id").catch(() => null);
   ok(active === "fuji" || active === null, "プレビュー: コースがアドレスの指定どおり（" + active + "）");
   // コースと結果の一覧が出たあとに、走行のデータを読む。読み込みが終わるまで待つ
@@ -45,7 +46,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 1b) コースとモデルの情報: 別の画面。選択を引き継ぎ、印刷リンクと日本時間の登録日時がある
   await pg.click("#info-link");
   await pg.waitForFunction(() => document.querySelector("#info")?.textContent.includes("登録日時"), null, { timeout: 20000 });
-  ok(/info\.html\?.*course=fuji.*model=pure-pursuit/.test(pg.url()), "情報: 選んだコース・モデルを引き継ぐ（" + pg.url().split("?")[1] + "）");
+  ok(/info\.html\?.*course=fuji.*model=20261222-ppo-200k/.test(pg.url()), "情報: 選んだコース・モデルを引き継ぐ（" + pg.url().split("?")[1] + "）");
   ok((await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "情報: 印刷リンクがある");
   ok(/登録日時: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/.test(await pg.textContent("#info")), "情報: 登録日時は日本時間");
   await pg.click("#back");

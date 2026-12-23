@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { baselineFor, courseConditionText, durationText, resumeLabel, rewardRows, slowdown, sortRuns } from './runs'
+import { baselineFor, courseConditionText, durationText, kindLabel, resumeLabel, rewardRows, slowdown, sortRuns } from './runs'
 import type { Run } from './types'
 
 const mk = (id: string, over: Partial<Run> & { total?: number | null; done?: number } = {}): Run => {
@@ -69,5 +69,26 @@ describe('表示の文', () => {
     expect(durationText(172.8)).toBe('2分53秒')
     expect(durationText(40)).toBe('40秒')
     expect(durationText(undefined)).toBe('（記録なし）')
+  })
+})
+
+describe('結果の種別（第三の種別: 先読み調整。#171）', () => {
+  const run = (kind: string) => ({ id: 'x', name: 'x', kind, created: '', summary: { completed: 0, total_time: null } }) as Run
+
+  it('3つの種別に、表示名がある。知らない種別は、そのまま出す', () => {
+    expect(kindLabel(run('ppo'))).toBe('AI（学習）')
+    expect(kindLabel(run('pure_pursuit'))).toBe('基準')
+    expect(kindLabel(run('adaptive_pure_pursuit'))).toBe('先読み調整')
+    expect(kindLabel(run('other'))).toBe('other')
+  })
+
+  it('先読み調整は、同じ操作方式の基準と比べる（基準そのものは、比べない）', () => {
+    const mk = (id: string, kind: string, total: number | null, extra = {}) =>
+      ({ id, name: id, kind, created: '', action_mode: 'continuous', summary: { completed: 3, courses: 3, total_time: total, lap_times: { a: 1 } }, ...extra }) as Run
+    const base = mk('pp', 'pure_pursuit', 10)
+    const ad = mk('ad', 'adaptive_pure_pursuit', 11)
+    expect(baselineFor(ad, [base, ad])?.id).toBe('pp')
+    expect(slowdown(ad, base)).toBeCloseTo(1.1)
+    expect(slowdown(base, base)).toBeNull()
   })
 })

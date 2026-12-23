@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
+import { CONTROLLER_LABELS } from './lib/runs'
 import { MM_PER_UNIT, buildQuery, isRealScale, parseVersion, printDir, type Version } from './lib/query'
 import type { Course, Run, Validation } from './lib/types'
 import Shell from './Shell'
@@ -91,6 +92,19 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
           <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
           <div>報酬の重み: {Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</div>
           {r.model && <div><a href={r.model}>モデルファイル（zip）</a></div>}
+        </>
+      ) : r.kind === 'adaptive_pure_pursuit' ? (
+        <>
+          <div>学習なしの従来制御（機械学習は使いません）。Pure Pursuitの先読み距離を、速さと前方のカーブに応じて、自動で変えます。連続値の操作だけです。</div>
+          {r.controller && (
+            <>
+              {(['wide', 'narrow'] as const).map((k) => (
+                <div key={k}>
+                  {`設定（${k === 'wide' ? '広い道' : `幅 ${r.controller?.narrow_below_width} より細い道`}）: ${Object.entries(r.controller?.[k] ?? {}).map(([n, v]) => `${CONTROLLER_LABELS[n] ?? n} ${v}`).join(' / ')}`}
+                </div>
+              ))}
+            </>
+          )}
         </>
       ) : (
         <div>学習なしの従来制御。AIの比較基準です。</div>

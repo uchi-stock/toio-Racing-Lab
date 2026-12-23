@@ -28,6 +28,8 @@ export interface Run {
   resume_from?: string // 続きから学習した元のモデルの場所
   model?: string
   note?: string
+  // 先読み調整（adaptive_pure_pursuit）の設定。道幅が narrow_below_width より細いときは narrow、そうでなければ wide（#171）
+  controller?: { wide: Record<string, number>; narrow: Record<string, number>; narrow_below_width: number }
   archived?: boolean // アーカイブ（過去のモデル）。プレビューの選択欄では、メインとは別に出す（#126）
   course_conditions?: string | { shape?: string; width?: number[]; size?: number[]; fit_a4?: boolean; min_radius_ratio?: number }
   // 学習に使っていないシードのコースでの検証（#123）。wide=広いランダムな道、same=学習と同じ条件（学習の条件が分かるときだけ）
