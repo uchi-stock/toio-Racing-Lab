@@ -67,7 +67,9 @@ describe('Results（走行結果: タイム表の部分）', () => {
       await waitFor(() => expect(container.querySelectorAll('tbody tr, tr').length).toBeGreaterThan(3))
       expect(container.textContent).toContain('PPO 旧')
       expect(container.querySelectorAll('#table .archived-tag')).toHaveLength(1)
-      expect(container.querySelectorAll('#runs .archived-tag')).toHaveLength(1) // 詳細カードにも、同じ印
+      expect(container.querySelector('.sheet')).toBeNull() // 詳細は、タップするまで出ない
+      fireEvent.click(container.querySelector('[data-run-row="old"] a.name-link') as HTMLElement)
+      expect(container.querySelectorAll('.sheet .archived-tag')).toHaveLength(1) // 詳細にも、同じ印
     } finally {
       RUNS.pop()
     }
@@ -99,21 +101,22 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     }))
   })
   const rowIds = (c: HTMLElement) => [...c.querySelectorAll('#table tr[data-run-row]')].map((e) => e.getAttribute('data-run-row'))
-  const cardIds = (c: HTMLElement) => [...c.querySelectorAll('#runs .run-card')].map((e) => e.getAttribute('data-run'))
+  const openDetail = (c: HTMLElement, id: string) => fireEvent.click(c.querySelector(`[data-run-row="${id}"] a.name-link`) as HTMLElement)
+  const modal = (c: HTMLElement) => c.querySelector('.sheet') as HTMLElement | null
   const cmp = (c: HTMLElement, id: string) => c.querySelector(`[data-run-row="${id}"] .cmp`)?.textContent?.replace('基準との差 ', '')
 
-  it('1つの画面に、タイム表と、結果ごとの詳細カードが出る。初めは、合計が速い順（未完走は後ろ）', async () => {
+  it('タイム表だけが出る（詳細の一覧は無い）。初めは、合計が速い順（未完走は後ろ）。名前のリンクは、開く詳細を指す', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
-    expect(cardIds(container)).toEqual(rowIds(container)) // 表と詳細は、同じ並び
-    expect((container.querySelector('[data-run-row="a"] a.name-link') as HTMLAnchorElement).getAttribute('href')).toBe('#run-a') // 表から詳細へ
-    expect(container.querySelector('#run-a')).toBeTruthy()
+    expect((container.querySelector('[data-run-row="a"] a.name-link') as HTMLAnchorElement).getAttribute('href')).toBe('?v=v5&run=a') // 共有・別タブでも開ける
+    expect(container.querySelector('#runs')).toBeNull() // 表の下の「詳細」の一覧は、無い（#227）
+    expect(modal(container)).toBeNull()
   })
 
   it('基準（同じ操作方式のPure Pursuit）との差と改善率。未完走・基準そのものは、比べない', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(cmp(container, 'b')).toBe('−2.00 秒（20.0%速い）') // 8 対 基準10
     expect(cmp(container, 'a')).toBe('+20.00 秒（200.0%遅い）')
     expect(cmp(container, 'ad')).toBe('+2.00 秒（20.0%遅い）')
@@ -126,7 +129,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('コースの選択ボタンは無く、常に、全てのコースと合計の列が出る（基準との差は、合計で比べる）', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(container.querySelector('#course-filter')).toBeNull()
     expect(container.querySelector('#sort')).toBeNull() // 表の上の並べ替えボタンも無い（見出しで並べ替える）
     const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent?.replace(/ [▲▼]$/, ''))
@@ -136,7 +139,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('種類で絞る。絞っても、基準との比較は消えない', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     fireEvent.click(container.querySelector('#kind-filter button[data-kind="ppo"]') as HTMLElement)
     expect(rowIds(container)).toEqual(['b', 'a', 'half'])
     expect(cmp(container, 'b')).toBe('−2.00 秒（20.0%速い）')
@@ -150,7 +153,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('見出しのタップで並べ替わる。同じ見出しをもう一度で、向きが逆。タイムが無いものは、向きに関わらず末尾。表と詳細は、同じ並び', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(ariaSort(container, 'total')).toBe('ascending') // 初めは、合計が速い順
     expect(head(container, 'total').textContent).toContain('▲')
     fireEvent.click(head(container, 'oval'))
@@ -165,12 +168,11 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
     fireEvent.click(head(container, 'fuji')) // 降順でも、half は末尾
     expect(rowIds(container)).toEqual(['a', 'ad', 'pp', 'b', 'half'])
-    expect(cardIds(container)).toEqual(rowIds(container))
   })
 
   it('モデル（名前）の見出しで、名前順に並ぶ', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     fireEvent.click(head(container, 'name'))
     const names = [...container.querySelectorAll('#table tr[data-run-row] a.name-link')].map((e) => e.textContent ?? '')
     expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y, 'ja')))
@@ -180,7 +182,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
   it('アドレスの ?sort=&dir= で、並べ替えが復元される。版を切り替えても残り、存在しない列は、既定に戻る', async () => {
     history.replaceState(null, '', '/results.html?v=v5&sort=fuji&dir=desc')
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(rowIds(container)).toEqual(['a', 'ad', 'pp', 'b', 'half'])
     expect(ariaSort(container, 'fuji')).toBe('descending')
     fireEvent.click(container.querySelector('#ver button[data-ver="v4"]') as HTMLElement)
@@ -188,15 +190,17 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     cleanup()
     history.replaceState(null, '', '/results.html?v=v5&sort=zzz&dir=desc')
     const again = render(<Results />)
-    await waitFor(() => expect(again.container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    await waitFor(() => expect(again.container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
     expect(rowIds(again.container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
     expect(ariaSort(again.container, 'total')).toBe('ascending')
   })
 
   it('詳細: 合計・コース別のタイムとコースアウト・検証・学習のパラメータ・走行の再生への入口', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
-    const card = container.querySelector('#runs [data-run="a"]') as HTMLElement
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    openDetail(container, 'a')
+    expect(modal(container)?.getAttribute('aria-label') ?? modal(container)?.querySelector('h2')?.textContent).toBe('PPO 遅い')
+    const card = modal(container)?.querySelector('[data-run="a"]') as HTMLElement
     expect(card.textContent).toContain('30.00 秒')
     expect(card.textContent).toContain('基準の 3.0 倍')
     expect(card.textContent).toContain('コースアウト 4回')
@@ -205,8 +209,70 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(card.textContent).toContain('2分53秒')
     expect([...card.querySelectorAll('dd.changed')].map((e) => e.textContent)).toContain('0.3（初期値 0.1）')
     expect((card.querySelector('.run-courses a') as HTMLAnchorElement).getAttribute('href')).toBe('./?v=v5&course=oval&model=a') // 既存の再生へ
-    expect(container.querySelector('#runs [data-run="pp"] summary')?.textContent).not.toContain('初期値と違う報酬') // 基準には、報酬が無い
-    expect(container.querySelector('#runs [data-run="ad"] .tag')?.textContent).toBe('先読み調整')
-    expect(container.querySelector('#runs [data-run="a"] .tag')).toBeNull()
+    expect(card.querySelector('.tag')).toBeNull()
+    openDetail(container, 'pp')
+    expect(modal(container)?.querySelector('summary')?.textContent).not.toContain('初期値と違う報酬') // 基準には、報酬が無い
+    openDetail(container, 'ad')
+    expect(modal(container)?.querySelector('.tag')?.textContent).toBe('先読み調整')
+  })
+
+  it('名前をタップすると、詳細がモーダルで開く。アドレスに run= が入り、ブラウザの「戻る」で閉じる。表の位置は、そのまま', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    expect(modal(container)).toBeNull()
+    openDetail(container, 'a')
+    expect(modal(container)).toBeTruthy()
+    expect(location.search).toBe('?v=v5&run=a')
+    expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'a', 'half']) // 後ろの表は、そのまま
+    history.back()
+    await waitFor(() => expect(modal(container)).toBeNull())
+    expect(location.search).toBe('?v=v5')
+  })
+
+  it('閉じるボタン・Escキーでも閉じる。並べ替えは、開いている間も、アドレスに残る', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    openDetail(container, 'b')
+    fireEvent.click(container.querySelector('.sheet-close') as HTMLElement)
+    await waitFor(() => expect(modal(container)).toBeNull())
+    fireEvent.click(head(container, 'oval'))
+    openDetail(container, 'pp')
+    expect(location.search).toBe('?v=v5&sort=oval&dir=asc&run=pp')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(modal(container)).toBeNull())
+    expect(location.search).toBe('?v=v5&sort=oval&dir=asc')
+  })
+
+  it('共有されたアドレス（?run=）で開くと、その詳細が開いた状態。閉じても、画面を離れない。無効なidは、開かない', async () => {
+    history.replaceState(null, '', '/results.html?v=v5&run=ad')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(modal(container)).toBeTruthy())
+    expect(modal(container)?.querySelector('h2')?.textContent).toBe('先読み調整')
+    fireEvent.click(container.querySelector('.sheet-close') as HTMLElement)
+    await waitFor(() => expect(modal(container)).toBeNull())
+    expect(location.search).toBe('?v=v5')
+    expect(location.pathname).toBe('/results.html')
+    cleanup()
+    history.replaceState(null, '', '/results.html?v=v5&run=zzz')
+    const again = render(<Results />)
+    await waitFor(() => expect(again.container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    expect(modal(again.container)).toBeNull()
+  })
+
+  it('前へ・次へで、表の並びのまま、続けて詳細を見られる。端では、押せない', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    openDetail(container, 'b') // 表の先頭
+    expect((container.querySelector('#run-prev') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(container.querySelector('#run-next') as HTMLElement)
+    expect(modal(container)?.querySelector('h2')?.textContent).toBe('Pure Pursuit（基準）')
+    expect(location.search).toBe('?v=v5&run=pp')
+    fireEvent.click(container.querySelector('#run-prev') as HTMLElement)
+    expect(modal(container)?.querySelector('h2')?.textContent).toBe('PPO 速い')
+    cleanup()
+    history.replaceState(null, '', '/results.html?v=v5&run=half') // 表の最後
+    const last = render(<Results />)
+    await waitFor(() => expect(modal(last.container)).toBeTruthy())
+    expect((last.container.querySelector('#run-next') as HTMLButtonElement).disabled).toBe(true)
   })
 })
