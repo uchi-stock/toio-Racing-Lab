@@ -279,6 +279,25 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(location.search).toBe('?v=v5')
   })
 
+  it('履歴: 一覧から開いて閉じるときは、足した履歴を戻す（history.back）。共有されたアドレスで開いたときは、戻さない（#248）', async () => {
+    const back = vi.spyOn(history, 'back')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
+    openDetail(container, 'a') // 履歴を1つ足して開く
+    fireEvent.click(container.querySelector('.sheet-close') as HTMLElement)
+    await waitFor(() => expect(modal(container)).toBeNull())
+    expect(back).toHaveBeenCalledTimes(1) // 足した分を戻すので、「戻る」が余計に残らない
+    cleanup()
+    back.mockClear()
+    history.replaceState(null, '', '/results.html?v=v5&run=ad') // 共有されたアドレス（履歴は足していない）
+    const shared = render(<Results />)
+    await waitFor(() => expect(modal(shared.container)).toBeTruthy())
+    fireEvent.click(shared.container.querySelector('.sheet-close') as HTMLElement)
+    await waitFor(() => expect(modal(shared.container)).toBeNull())
+    expect(back).not.toHaveBeenCalled() // 戻すと、画面の外へ出てしまう
+    back.mockRestore()
+  })
+
   it('閉じるボタン・Escキーでも閉じる。並べ替えは、開いている間も、アドレスに残る', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(5))
