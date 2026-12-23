@@ -1,3 +1,10 @@
+## [1.42.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.42.0...v1.42.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **environment:** コースを生成できないシードは、その学習の間、使わない（[#283](https://github.com/uchi-stock/toio-Racing-Lab/issues/283)） ([#284](https://github.com/uchi-stock/toio-Racing-Lab/issues/284)) ([f90e49e](https://github.com/uchi-stock/toio-Racing-Lab/commit/f90e49ea4254efd3a5baa1b8531c16aa98a6e4f7)), closes [#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)
+
 # [1.42.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.41.0...v1.42.0) (2026-12-23)
 
 
