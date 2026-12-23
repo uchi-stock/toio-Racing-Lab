@@ -43,6 +43,8 @@ describe('先読み方式（#287）', () => {
     expect(ACTION_LABEL.lookahead_speed).toBe('AIが先読み距離と速さを決める')
     expect(isLookaheadMode('lookahead')).toBe(true)
     expect(isLookaheadMode('lookahead_speed')).toBe(true)
+    expect(isLookaheadMode('lookahead_speed_residual')).toBe(true) // 規則の修正を学習する操作（#171 Phase 3c）
+    expect(ACTION_LABEL.lookahead_speed_residual).toBe('AIが規則を直す（先読み距離と速さ）')
     expect(isLookaheadMode('discrete')).toBe(false)
     expect(isLookaheadMode('continuous')).toBe(false)
   })

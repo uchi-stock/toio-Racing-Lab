@@ -19,11 +19,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import benchmark
-from ..environment.racing_env import RacingEnv
+from ..environment.racing_env import ACTION_MODES, RacingEnv
 from ..simulator.generator import VALIDATION_SEEDS, CourseConditions
+from ..controller.pure_pursuit import ADAPTIVE_NARROW, ADAPTIVE_WIDE
 from .evaluate import (
-    ADAPTIVE_NARROW,
-    ADAPTIVE_WIDE,
     PolicyFactory,
     adaptive_pure_pursuit_factory,
     evaluate,
@@ -32,6 +31,8 @@ from .evaluate import (
 )
 
 RESULTS_DIR = benchmark.PATH.parent
+# 規則からの修正を学習する操作（残差）の基準は、規則そのもの（先読み距離と目標速度を規則で決める基準）と、同じ走りになる。基準を重ねて出さない
+BASELINE_MODE = {"lookahead_speed_residual": "lookahead_speed"}
 VALIDATION_EPISODES = 20  # 検証のコース数（学習に使っていない、別のシード）
 
 
@@ -139,6 +140,7 @@ def main_run_ids(runs: list[dict]) -> set[str]:
     def baseline_of(run: dict) -> str | None:
         base = [r for r in runs if r["kind"] == "pure_pursuit"]
         mode = run.get("action_mode", "continuous")
+        mode = BASELINE_MODE.get(mode, mode)
         same = [r for r in base if r.get("action_mode", "continuous") == mode]
         return (same or base)[0]["id"] if (same or base) else None
 
@@ -227,7 +229,7 @@ def main(argv=None):
     p.add_argument("--model", help="登録する学習済みモデル(zip)。同じフォルダのmeta.jsonも取り込む")
     p.add_argument("--name", help="表示名")
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
-    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead", "lookahead_speed"], default="continuous")
+    p.add_argument("--action-mode", choices=list(ACTION_MODES), default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
     p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")
@@ -249,9 +251,9 @@ def main(argv=None):
         if args.action_mode == "discrete":
             entry = save_run("pure-pursuit-discrete", "Pure Pursuit（選択式）", "pure_pursuit",
                              pure_pursuit_factory, action_mode="discrete")
-        elif args.action_mode in ("lookahead", "lookahead_speed"):
+        elif args.action_mode in ("lookahead", "lookahead_speed", "lookahead_speed_residual"):
             # 先読み方式の基準: 先読み距離（と目標速度）も、規則で決める（#287）。PPOと、同じ行動の形で比べる
-            what = "先読み距離" if args.action_mode == "lookahead" else "先読み距離と目標速度"
+            what = {"lookahead": "先読み距離", "lookahead_speed": "先読み距離と目標速度", "lookahead_speed_residual": "規則からの修正が0の、規則そのもの"}[args.action_mode]
             entry = save_run(f"pure-pursuit-{args.action_mode.replace('_', '-')}", f"Pure Pursuit（{what}を規則で決める）", "pure_pursuit",
                              pure_pursuit_factory, action_mode=args.action_mode)
         else:

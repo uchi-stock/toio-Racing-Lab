@@ -21,7 +21,7 @@ from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
 from .. import flags, guard
-from ..environment.racing_env import RacingEnv
+from ..environment.racing_env import ACTION_MODES, RacingEnv
 from ..environment.reward import RewardConfig
 from ..simulator.generator import TRAIN_SEEDS, VALIDATION_SEEDS, CourseConditions
 from .evaluate import evaluate, model_factory, pure_pursuit_factory
@@ -220,8 +220,8 @@ def main(argv=None):
     p.add_argument("--ent-coef", type=float, default=0.0)
     p.add_argument("--reward", action="append", default=[], metavar="KEY=VALUE",
                    help="報酬の重みを変える。例: --reward speed=0.5（複数指定可）")
-    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead", "lookahead_speed"], default="continuous",
-                   help="continuous=連続値 / discrete=実機に合わせた選択式の操作 / lookahead=Pure Pursuitの先読み距離だけを学習（#171 Phase 2） / lookahead_speed=先読み距離と目標速度を学習（Phase 3b）")
+    p.add_argument("--action-mode", choices=list(ACTION_MODES), default="continuous",
+                   help="continuous=連続値 / discrete=実機に合わせた選択式の操作 / lookahead=Pure Pursuitの先読み距離だけを学習（#171 Phase 2） / lookahead_speed=先読み距離と目標速度を学習（Phase 3b） / lookahead_speed_residual=規則の値からの修正を学習（0＝規則そのもの。Phase 3c）")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none",
                    help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
     p.add_argument("--offtrack", dest="offtrack_mode", choices=["respawn", "gameover"], default="respawn",

@@ -11,6 +11,7 @@ Pure Pursuit（コース上の少し先の点を追う制御）の**先読み距
 | Phase 2 | PPOで、先読み距離を調整する（C: PPO + Adaptive Pure Pursuit） | **環境・アプリは対応済み**（操作モード `lookahead`）。学習は、1回・20万ステップ以下で、確認なしに実行してよい（#282） |
 | Phase 3a | ルールで、目標速度を動かす（先のカーブの手前から減速し、直線では最高速度まで）。**機械学習は使わない** | **実装済み（「目標速度」の節）** |
 | Phase 3b | 先読み距離に加えて、目標速度も、PPOが決める（操作モード `lookahead_speed`） | **環境・アプリは対応済み**。1回学習した（下記）。基準には、届かなかった |
+| Phase 3c | 規則が決めた先読み距離と目標速度を、PPOが**直す**（操作モード `lookahead_speed_residual`） | **環境・アプリは対応済み**。学習の結果は、下の節に記す |
 
 比較の記号（#171のベンチマーク）: A=固定Pure Pursuit／B=Adaptive Pure Pursuit（ルール）／C=PPO＋Adaptive／D=既存のPPO単独。この資料は、AとBの比較。
 
@@ -179,3 +180,17 @@ python -m toio_racer.learning.results --baseline
 - 固定のPure Pursuitよりは、約10%速い。ただし、**規則の基準には、届かなかった**（固定3コースで約18%遅い。検証でも約20%遅い）。コースアウトは、どちらも0回
 - 1回目の結果。同じ設定での学習は、繰り返さない。設定を変えて、改善を探す（次の段階）
 - この学習で、**コースを生成できないシードがあり、学習が止まる不具合**が見つかり、直した（#283）。外したシード: 1905・6249・6816・7539（学習の記録の `skipped_seeds`）
+
+## Phase 3c: PPOが規則を直す（操作モード `lookahead_speed_residual`）
+
+`RacingEnv(action_mode="lookahead_speed_residual")`（#171）。Phase 3bの学習は、行動がほぼ一定になり、規則の基準に届かなかった（先読み距離は、ほぼ下限の8。目標速度は、91〜98%のステップで、ほぼ最高）。
+Phase 3cは、行動の意味を変える。**行動0＝規則そのもの**にして、PPOは、規則の値からの**修正**だけを学ぶ。
+
+- 先読み距離: 規則の値 ＋ 12×行動（`RESIDUAL_LOOKAHEAD`）。範囲（8〜60）に収める
+- 目標速度: 規則の値 ＋ 0.25×行動（`RESIDUAL_SPEED`）。範囲（0.2〜1.0）に収める
+- 観測は、`lookahead_speed` と同じ16次元。行動は、2次元（-1〜1）
+- 規則の値は、環境の中で、毎ステップ計算する（`AdaptivePurePursuit.rule_values`）。規則の設定は、道幅に応じて、学習と評価で同じ（`controller/pure_pursuit.py` の `rule_kwargs`）
+- 基準は、規則そのもの（`lookahead_speed` の基準）と同じ。アプリの「基準との差」は、その基準と比べる
+- 行動0の走りは、規則と同じ周回タイムになる（3コースで確認。`tests/test_residual_env.py`）。学習の出発点が、規則と同じため、規則より大きく悪くなりにくい
+- 学習の入口: `python -m toio_racer.learning.train --action-mode lookahead_speed_residual ...`。**学習は、20万ステップ以下で、1回だけ**（#25）
+- 自動テストは、学習を動かさない（#25）

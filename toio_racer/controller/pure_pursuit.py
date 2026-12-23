@@ -140,6 +140,18 @@ class AdaptivePurePursuit(PurePursuit):
         s, _, _, _ = self.track.project(np.array([x, y]), hint=self._seg)
         return self.lookahead_for(speed, self.track.bend_ahead(s, self.bend_window))
 
+    def rule_values(self, x: float, y: float, theta: float, speed: float) -> tuple[float, float]:
+        """規則が、いまの状態で選ぶ（先読み距離, 目標速度（対最大速度））。走行ログ（``trace``）は、変えない。
+
+        規則の基準（``learning/evaluate.py``）と、残差の操作（``environment/racing_env.py``。#171 Phase 3c）が、同じ計算を使う。
+        """
+        ld = self.rule_lookahead(x, y, speed)
+        self.lookahead_override, self.speed_override = ld, None
+        n = len(self.trace)
+        target, _, _ = self.plan(x, y, theta, speed)
+        del self.trace[n:]  # 先読みの計算のために呼んだだけ。走行ログには、残さない
+        return ld, target / self.params.max_speed
+
     def plan(self, x: float, y: float, theta: float, speed: float) -> tuple[float, float, float]:
         pos = np.array([x, y])
         s, _, _, self._seg = self.track.project(pos, hint=self._seg)
@@ -248,3 +260,26 @@ class DiscretePurePursuit:
             if score > best_score:
                 best_score, best_first = score, seq[0]
         return best_first
+
+
+# --- 規則（先読みを動的に変えるPure Pursuit）の設定。評価の基準（learning/evaluate.py）と、残差の操作（environment。#171 Phase 3c）が、同じ値を使う ---
+NARROW_ROAD = 24.0  # これより狭い道（v5の富士・教習所）では、連続値のPure Pursuitの先読みを短く、曲がりでの減速を弱くする
+NARROW_PP = {"lookahead_min": 8.0, "speed_ratio": 0.7, "curve_slowdown": 5.0}
+
+# 先読みを動的に変えるPure Pursuitの設定（#171）。広い道・狭い道で、固定版と同じ土台（先読みの下限・速さ・曲がりでの減速）に、
+# 先読みの上限と、前方の曲がりへの反応、目標速度（#171 Phase 3）を足す。値は、固定コースの合計タイムが最も短かった組み合わせ（docs/adaptive-pure-pursuit.md に、試した範囲と結果）
+# 目標速度: 最高速度まで上げ（speed_ratio=1.0）、いまの曲率での減速は弱く（curve_slowdown=5。固定版は40）、20ユニット先のカーブの手前から減速する
+ADAPTIVE_WIDE = {"lookahead_max": 40.0, "curve_gain": 1.0, "bend_window": 60.0, "speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}
+# 細い道（富士・教習所）は、旋回の限界（#184）があるので、v6までより強く減速し、先のカーブの手前の減速（brake_window）は、使わない。
+# v7の固定コースで探索し（curve_slowdown 10〜30・brake_window 0〜40）、コースアウト0で最速・検証の細い道も速い組み合わせを選んだ（docs/adaptive-pure-pursuit.md）
+ADAPTIVE_NARROW = {"lookahead_max": 40.0, "curve_gain": 0.5, "bend_window": 20.0, "speed_ratio": 1.0, "curve_slowdown": 15.0, "brake_window": 0.0}
+
+
+def narrow_kwargs(track_width: float) -> dict:
+    """連続値のPure Pursuitの設定。細い道では、先読みを短く、曲がりでの減速を弱くする。"""
+    return dict(NARROW_PP) if track_width < NARROW_ROAD else {}
+
+
+def rule_kwargs(track_width: float) -> dict:
+    """規則（先読みを動的に変えるPure Pursuit）の設定。道幅（広い・細い）で、先読みの上限・曲がりへの反応・減速の強さが変わる。"""
+    return {**narrow_kwargs(track_width), **(ADAPTIVE_NARROW if track_width < NARROW_ROAD else ADAPTIVE_WIDE)}

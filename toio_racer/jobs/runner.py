@@ -16,9 +16,9 @@ from . import cost
 from .model import JobStatus, TrainingJob
 from .store import JobStore
 
-ACTION_MODES = ("continuous", "discrete", "lookahead", "lookahead_speed")
+ACTION_MODES = ("continuous", "discrete", "lookahead", "lookahead_speed", "lookahead_speed_residual")
 # 先読み方式（AIが先読み距離、または先読み距離と目標速度を決める。#171・#287）。反応の遅れ（人間らしさ）は、まだ対応していない
-LOOKAHEAD_MODES = ("lookahead", "lookahead_speed")
+LOOKAHEAD_MODES = ("lookahead", "lookahead_speed", "lookahead_speed_residual")
 REACTIONS = ("none", "fast", "human")
 HYPERPARAMETERS = ("learning_rate", "batch_size", "n_steps", "gamma", "ent_coef")
 # 画面で変えられる報酬の重みの範囲（最小, 最大）。画面のスライダー（frontend/src/lib/training.ts の REWARD_FIELDS）と同じ（#170。tests/test_reward_ranges.py で一致を確認）

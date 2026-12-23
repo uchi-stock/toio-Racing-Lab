@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from toio_racer import benchmark
+from toio_racer.controller import pure_pursuit as pp_module
 from toio_racer.controller.pure_pursuit import AdaptivePurePursuit, PurePursuit
 from toio_racer.environment.racing_env import RacingEnv
 from toio_racer.learning.evaluate import adaptive_pure_pursuit_factory, pure_pursuit_factory
@@ -138,6 +139,15 @@ def test_main_runs_keep_the_best_adaptive_run_and_a_single_baseline_as_a_third_k
     assert main_run_ids(runs) == {"ppo-d", "pp-d", "ad-2"}  # PPO＋同じ方式の基準（1種類だけ。#228）、先読み調整
 
 
+def test_residual_ppo_is_compared_with_the_rule_baseline_not_a_stray_one():
+    # 規則からの修正を学習するPPO（#171 Phase 3c）の基準は、規則そのもの（先読み距離と目標速度を規則で決める基準）
+    runs = [
+        run("pp-c", "pure_pursuit", 10), run("pp-las", "pure_pursuit", 11.65, "lookahead_speed"),
+        run("ppo-r", "ppo", 11.0, "lookahead_speed_residual"),
+    ]
+    assert main_run_ids(runs) == {"ppo-r", "pp-las"}
+
+
 def test_main_runs_with_only_adaptive_runs_and_without_any_still_work():
     runs = [run("pp-c", "pure_pursuit", 10), run("ad", "adaptive_pure_pursuit", 11)]
     assert main_run_ids(runs) == {"pp-c", "ad"} | {runs[0]["id"]}
@@ -191,7 +201,7 @@ def test_published_adaptive_settings_use_the_faster_speed_rule_and_still_finish_
     from toio_racer.learning.replay import run_lap
 
     for key in ("speed_ratio", "curve_slowdown", "brake_window"):
-        assert key in ev.ADAPTIVE_WIDE and key in ev.ADAPTIVE_NARROW
+        assert key in pp_module.ADAPTIVE_WIDE and key in pp_module.ADAPTIVE_NARROW
     total_fixed = total_adaptive = 0.0
     for c in benchmark.load():
         fixed = run_lap(ev.pure_pursuit_factory, c["track"], "continuous", "none", "respawn", c.get("vehicle_params"))

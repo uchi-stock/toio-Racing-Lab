@@ -129,4 +129,11 @@ describe('先読み方式（#287）', () => {
     expect(baselineFor(mk('y', { action_mode: 'lookahead' }), runs)?.id).toBe('pp-la')
     expect(baselineFor(mk('z', { action_mode: 'continuous' }), runs)?.id).toBe('pp')
   })
+
+  it('規則の修正を学習する操作（残差）の基準は、規則そのもの（先読み距離と目標速度を規則で決める基準）', () => {
+    const base = (id: string, mode: string) => mk(id, { kind: 'pure_pursuit', action_mode: mode as Run['action_mode'] })
+    const runs = [base('pp', 'continuous'), base('pp-las', 'lookahead_speed')]
+    expect(baselineFor(mk('r', { action_mode: 'lookahead_speed_residual' }), runs)?.id).toBe('pp-las')
+    expect(actionLabel(mk('r', { action_mode: 'lookahead_speed_residual' }))).toBe('規則の修正を学習')
+  })
 })
