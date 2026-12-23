@@ -24,6 +24,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.goto(`${base}/?course=fuji`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   ok((await pg.locator("#courses button").count()) === 3, "現在の版（v6）: 固定コースが3本ある");
+  // 走行のデータ（laps）の読み込みが終わってから、次の画面へ移る（読み込み中に移ると、通信が打ち切られて、取得失敗になる）
+  await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   await pg.goto(`${base}/info.html?v=v6&course=fuji&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/v6/fuji-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v6）: A3の入稿用PDFのリンクがある"), () => ok(false, "現在の版（v6）: A3の入稿用PDFのリンクがある"));
   ok((await pg.locator('#info a[href$="-a4.pdf"]').count()) === 0, "現在の版（v6）: A4用のリンクは無い");
