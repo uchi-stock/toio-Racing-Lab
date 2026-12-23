@@ -24,4 +24,6 @@ def test_links_between_readme_and_docs_are_not_broken():
         for target in re.findall(r"\]\(([^)\s#]+)(?:#[^)]*)?\)", path.read_text(encoding="utf-8")):
             if re.match(r"^(https?:|mailto:)", target):
                 continue
+            if "dev-standards/" in target:
+                continue  # サブモジュール。CIの単体テストの環境には、取得されていない
             assert (path.parent / target).resolve().exists(), f"{path.name}: リンク切れ {target}"
