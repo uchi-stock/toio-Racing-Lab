@@ -1,3 +1,10 @@
+## [1.50.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.1...v1.50.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **infra:** ログイン後の確認で、自分の学習の印が出るまで待ってから数える ([#320](https://github.com/uchi-stock/toio-Racing-Lab/issues/320)) ([c6f992d](https://github.com/uchi-stock/toio-Racing-Lab/commit/c6f992d97560ab1cf3e348e4ec446bcd21886be3)), closes [#319](https://github.com/uchi-stock/toio-Racing-Lab/issues/319) [#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54)
+
 ## [1.50.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.0...v1.50.1) (2026-12-23)
 
 
