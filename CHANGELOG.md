@@ -1,3 +1,10 @@
+# [1.27.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.26.1...v1.27.0) (2026-12-23)
+
+
+### Features
+
+* **simulator:** 学習コース「難しい」を、富士のような細い道・ヘアピン・左右カーブにする ([#235](https://github.com/uchi-stock/toio-Racing-Lab/issues/235)) ([0d9bf7d](https://github.com/uchi-stock/toio-Racing-Lab/commit/0d9bf7de8d74eee5b126001bacb00ce67a38edaf)), closes [#232](https://github.com/uchi-stock/toio-Racing-Lab/issues/232)
+
 ## [1.26.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.26.0...v1.26.1) (2026-12-23)
 
 
