@@ -88,7 +88,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
         <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>
       </div>
       <div className="ctl-row">
-        <button id="play" onClick={() => { if (!playing && atEnd) moveTo(0); setPlaying(!playing) }}>{playLabel}</button>
+        <button id="play-broken" onClick={() => { if (!playing && atEnd) moveTo(0); setPlaying(!playing) }}>{playLabel}</button>
         {RATES.map((r) => (
           <button key={r} data-rate={r} className={r === rate ? 'on' : ''} onClick={() => setRate(r)}>{r}x</button>
         ))}
