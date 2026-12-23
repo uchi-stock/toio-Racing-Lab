@@ -1,0 +1,140 @@
+import { test as base, expect, type Page } from '@playwright/test'
+import { captureScreenshot } from './screenshot'
+
+// 画面のE2E（#192）。公開後の確認（scripts/e2e-hosting.js）と同じ内容を、PRの段階で、ビルド済みの画面に対して動かす。
+// 画面は、スマホ幅（390px）。主要な画面は、撮影して、PRのコメントへ画像で出す（スマホで見られるように）。
+// 学習・AWSには、つながない（#25）。ログインは、無効のビルドで確かめる（ログイン前の案内は、ログインが有効なときの動き）。
+
+// エラー・取得失敗が、1つも出ていないことを、全てのテストで確かめる。Googleのボタン（iframe）は、画面を移動すると、
+// 読み込みの途中で打ち切られる。これは、失敗として数えない。403などの応答と、コンソールのエラーは、失敗として数える
+const test = base.extend<{ errors: string[] }>({
+  errors: [
+    async ({ page }, use) => {
+      const errs: string[] = []
+      page.on('pageerror', (e) => errs.push(e.message))
+      page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()) })
+      page.on('requestfailed', (r) => {
+        if (!r.url().startsWith('https://accounts.google.com/gsi/button')) errs.push('取得失敗 ' + r.url())
+      })
+      page.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()) })
+      await use(errs)
+      expect(errs.filter((e) => !/favicon/.test(e)), 'エラー・取得失敗が無い').toEqual([])
+    },
+    { auto: true },
+  ],
+})
+
+const loaded = (page: Page) =>
+  page.waitForFunction(() => !/読み込み中/.test(document.querySelector('#sub')?.textContent ?? '読み込み中'))
+
+test('プレビュー: コースとモデルを選んで再生できる', async ({ page }, testInfo) => {
+  await page.goto('/?v=v5&course=fuji')
+  await page.waitForFunction(() => document.querySelector('#courses button') && (document.querySelector('#model') as HTMLSelectElement).options.length > 1)
+  expect(await page.locator('#courses button').count(), '固定コースが3本ある').toBe(3)
+  expect(await page.locator('#model option:not([disabled])').count(), 'メインの選択欄に、モデルが並ぶ').toBeGreaterThanOrEqual(2)
+  await loaded(page)
+  await page.click('#play')
+  await page.waitForTimeout(800)
+  expect(await page.textContent('#time'), '再生できる（時間が進む）').toMatch(/\d/)
+  expect(await page.locator('#info').count(), 'コースとモデルの情報は、下に出さない').toBe(0)
+  expect(await page.textContent('#version'), 'バージョンと更新日時（日本時間）が出る').toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
+  await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
+})
+
+test('情報: 選んだコース・モデルを引き継ぎ、印刷リンクと日本時間の登録日時がある', async ({ page }, testInfo) => {
+  await page.goto('/?v=v5&course=fuji')
+  await page.waitForFunction(() => document.querySelector('#courses button'))
+  await loaded(page)
+  await page.click('#info-link')
+  await page.waitForFunction(() => document.querySelector('#info')?.textContent?.includes('登録日時'))
+  expect(page.url(), '選択を引き継ぐ').toMatch(/info\.html\?.*course=fuji/)
+  expect(await page.locator("#info a[href*='-a4.pdf']").count(), '印刷リンクがある').toBeGreaterThan(0)
+  expect(await page.textContent('#info'), '登録日時は日本時間').toMatch(/登録日時: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/)
+  await captureScreenshot(page, testInfo, 'info', 'コースとモデルの情報')
+  await page.click('#back')
+  await page.waitForFunction(() => document.querySelector('#courses button'))
+  expect(page.url(), 'プレビューへ戻っても、選択が残る').toMatch(/course=fuji/)
+})
+
+test('走行結果: 表・絞り込み・並べ替え・版の切り替え', async ({ page }, testInfo) => {
+  await page.goto('/results.html?v=v5')
+  await page.waitForFunction(() => document.querySelectorAll('#table tr').length > 2)
+  expect(await page.locator('#table tr').count(), '表に行がある').toBeGreaterThanOrEqual(3)
+  expect(await page.locator('#table .cmp').count(), '「基準との差」が出る').toBeGreaterThanOrEqual(3)
+  expect(await page.locator('#kind-filter button').count(), '種類の絞り込みがある').toBeGreaterThanOrEqual(2)
+  expect(await page.locator('#course-filter button').count(), 'コースの絞り込みがある（全部＋3コース）').toBe(4)
+  const cards = await page.locator('#runs .run-card').count()
+  expect(cards, '詳細のカードがある').toBeGreaterThanOrEqual(3)
+  const first = (await page.locator('#runs .run-card').first().textContent()) ?? ''
+  expect(first).toMatch(/固定コースの合計/)
+  expect(first).toMatch(/コースアウト \d+回/)
+  expect((await page.locator('#runs .run-card details').first().textContent()) ?? '', '学習のパラメータが見られる').toContain('学習の回数')
+  const order = () => page.locator('#runs .run-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-run')).join(','))
+  const before = await order()
+  await page.locator('#sort button[data-sort=newest]').click()
+  expect(await order(), '並べ替えができる').not.toBe(before)
+  await captureScreenshot(page, testInfo, 'results', '走行結果（表。画面の上部）', { fullPage: false })
+  await page.locator('#ver button[data-ver=v2]').click()
+  await page.waitForFunction(() => /v=v2/.test(location.search))
+  expect(page.url(), '版を切り替えると、アドレスが変わる').toMatch(/v=v2/)
+})
+
+test('走行結果: 旧「学習結果」のアドレスは、走行結果へ移る', async ({ page }) => {
+  await page.goto('/runs.html')
+  await page.waitForURL(/results\.html/)
+  expect(page.url()).toMatch(/results\.html/)
+})
+
+test('学習: ログイン前は、学習を始めるボタンが出ない', async ({ page }, testInfo) => {
+  await page.goto('/train.html')
+  await page.waitForFunction(() => document.querySelector('#login-required') || document.querySelector('#train-unavailable') || document.querySelector('#start'))
+  if (await page.locator('#login-required').count()) {
+    expect(await page.locator('#start').count(), 'ログイン前は、学習を始めるボタンが出ない').toBe(0)
+    expect((await page.locator('#login-required').textContent()) ?? '').toContain('学習は、ログイン後に使えます')
+  }
+  expect(((await page.locator('.tabs a.on').textContent()) ?? '').trim(), 'タブが選ばれている').toBe('学習')
+  await captureScreenshot(page, testInfo, 'train', '学習（ログイン前）')
+})
+
+test('手動運転: 操作が反映され、コースアウトでスピンして、コース上に戻る', async ({ page }, testInfo) => {
+  await page.goto('/play.html')
+  await page.waitForFunction(() => document.querySelector('#login-required') || (window as any).__play?.course())
+  if (await page.locator('#login-required').count()) {
+    // ログインが有効なビルド（公開URL）では、ログイン前は、案内が出る。ログイン済みの状態にして、ゲームを確かめる
+    expect((await page.locator('#login-required').textContent()) ?? '').toContain('手動運転は、ログイン後に使えます')
+    await page.evaluate(() => localStorage.setItem('toio-session', JSON.stringify({ token: 'e2e', expiresAt: Math.floor(Date.now() / 1000) + 3600, userId: 'google:e2e' })))
+    await page.reload()
+  }
+  await page.waitForFunction(() => (window as any).__play?.course())
+  await page.evaluate(() => (window as any).__play.start())
+  await page.waitForFunction(() => (window as any).__play.state().phase === 'run')
+  await captureScreenshot(page, testInfo, 'play', '手動運転（スタート直後）')
+  await page.evaluate(() => (window as any).__play.setInput(1, 1))
+  await page.waitForFunction(() => (window as any).__play.state().vl > 0, null, { timeout: 5000, polling: 'raf' })
+  // 直進を続けると、コースアウトする。その場でスピンし、止めておけば、コース上に戻って再開する（#51）
+  await page.waitForFunction(() => (window as any).__play.state().phase === 'spin', null, { timeout: 15000, polling: 'raf' })
+  await page.evaluate(() => (window as any).__play.setInput(0, 0))
+  await page.waitForFunction(() => { const s = (window as any).__play.state(); return s.phase === 'run' && s.respawns >= 1 }, null, { timeout: 8000, polling: 'raf' })
+})
+
+test('PWA: Service Workerとmanifestがあり、圏外でも、一度開いた画面と結果が開く', async ({ browser, baseURL, request }) => {
+  const mf = await (await request.get('/manifest.webmanifest')).json()
+  expect(!!mf.name && Array.isArray(mf.icons) && mf.icons.length > 0, 'manifestに名前とアイコンがある').toBe(true)
+  const cfg = await (await request.get('/sw-config.js')).text()
+  expect(cfg, '保存の名前が、バージョンとビルド時刻から作られる').toMatch(/"cacheVersion":\s*"\d+\.\d+\.\d+-\d{14}"/)
+  // 新しい端末（保存が空）で、プレビューを開く
+  const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  const pg = await ctx.newPage()
+  await pg.goto('/')
+  await pg.waitForFunction(() => document.querySelector('#courses button'))
+  expect(await pg.evaluate(async () => !!(await navigator.serviceWorker.ready).active), 'Service Workerが登録され、有効になる').toBe(true)
+  await pg.reload() // Service Workerの制御下で読み直す（画面と結果が、保存される）
+  await pg.waitForFunction(() => navigator.serviceWorker.controller && document.querySelector('#courses button'))
+  // 結果（走行のデータ）の読み込みが終わってから、圏外にする。終わる前だと、保存が間に合わないことがある
+  await loaded(pg)
+  await ctx.setOffline(true)
+  await pg.goto('/')
+  await pg.waitForFunction(() => document.querySelector('#courses button.on') && !/読み込み中/.test(document.querySelector('#sub')?.textContent ?? '読み込み中'))
+  await ctx.setOffline(false)
+  await ctx.close()
+})
