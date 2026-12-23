@@ -112,9 +112,13 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
       {isA3Only(version) && (
         <>
           <div>
-            印刷サービスへの入稿用（A3横1枚・実寸・公式プレイマットの座標どおり）: <a href={`${dir}${c.id}-a3.pdf`}>A3用PDF</a>
+            印刷サービスへの入稿用（A3横1枚・実寸・公式プレイマットの座標どおり。塗り足し3mm込みの426×303mm）: <a href={`${dir}${c.id}-a3.pdf`}>A3用PDF</a>
           </div>
-          <div>位置情報のパターンは入っていません（印刷サービスが付けます）。</div>
+          <div>
+            位置情報（Position ID）のパターンは、PDFに入っていません。印刷サービス（グラフィック社の「toio用プレイマット」）が、印刷するときに付けます。
+            入稿の条件は、<a id="print-template" href="https://www.graphic.jp/download/templates/224" target="_blank" rel="noopener noreferrer">入稿テンプレート（グラフィック社）</a>を見てください。
+          </div>
+          <div>印刷物が届いたら、<a href="toio.html">toioとの接続の確認</a>で、座標が取れることを確かめられます。</div>
         </>
       )}
       {isRealScale(version) && !isA3Only(version) && (

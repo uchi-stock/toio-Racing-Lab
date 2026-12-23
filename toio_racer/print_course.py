@@ -106,11 +106,15 @@ def render_a4_pdf(track: Track, path: str | Path, *, title: str, style: str = "p
     return {"width_mm": PAGE_MM[0], "height_mm": PAGE_MM[1], "road_mm": road_mm, "course_mm": (cw - 2 * PAD_MM, ch - 2 * PAD_MM)}
 
 
-def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "paper") -> dict:
+def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "paper", bleed_mm: float = 0.0) -> dict:
     """公式プレイマット（A3横）の座標どおりに、コースを配置したPDFを書き出す。印刷サービスへの入稿用。
 
-    ページの左上が、toio座標の (x=98, y=142)。ページには、コース以外（文字・目印）を入れない。
+    仕上がり（トリム）の左上が、toio座標の (x=98, y=142)。ページには、コース以外（文字・目印）を入れない。
     コースが、外形から3mm以上内側に収まらないときは ``ValueError``。
+
+    ``bleed_mm`` が0より大きいときは、仕上がりの外側に、その幅の塗り足しをつけた入稿用のPDFにする
+    （グラフィック社の入稿テンプレートは、420×297mmの仕上がりに、3mmの塗り足し＝426×303mm。#173）。
+    背景は、塗り足しまで白で塗り、TrimBox（仕上がり）・BleedBox（塗り足しを含む）をPDFに書く。
     """
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas
@@ -132,13 +136,25 @@ def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "
         y_top = (mat.MAT_Y[1] - p[:, 1]) * s  # シミュレーターのy（上向き）→ ページの上からの距離
         return np.column_stack([x, h - y_top])
 
-    c = canvas.Canvas(str(path), pagesize=(w * mm, h * mm))
+    b = float(bleed_mm)
+    if b < 0:
+        raise ValueError("bleed_mm は0以上にしてください")
+    pw, ph = w + 2 * b, h + 2 * b
+    c = canvas.Canvas(str(path), pagesize=(pw * mm, ph * mm))
     c.setTitle(f"toio mat {title}")
+    if b > 0:
+        c.setTrimBox((b * mm, b * mm, (b + w) * mm, (b + h) * mm))  # 仕上がり（ここが、toio座標の範囲）
+        c.setArtBox((b * mm, b * mm, (b + w) * mm, (b + h) * mm))
+        c.setBleedBox((0, 0, pw * mm, ph * mm))  # 塗り足しを含む
     c.scale(mm, mm)
+    if b > 0:  # 塗り足しまで、背景を塗る。文字・目印は入れない（入稿時に、不要なものは削除する決まり）
+        c.setFillColorRGB(1, 1, 1)
+        c.rect(0, 0, pw, ph, stroke=0, fill=1)
+    c.translate(b, b)
     _draw_course(c, track, to_page(np.asarray(track.points, dtype=float)), to_page(left), to_page(right), style, s)
     c.showPage()
     c.save()
-    return {"width_mm": w, "height_mm": h, "road_mm": track.width * s}
+    return {"width_mm": pw, "height_mm": ph, "trim_mm": (w, h), "bleed_mm": b, "road_mm": track.width * s}
 
 
 def _poly(c, pts: np.ndarray, closed: bool):
@@ -283,7 +299,8 @@ def build_all(out_dir: Path | None = None, version: str | None = None) -> list[d
     """固定コース（現在の版）を、``out_dir`` に出力する。
 
     - v5以前（A4に収まるコース）: 1コースあたり、A4（紙・フィルム）とA3マットの3ファイル
-    - v6（A3に収まるコース。#256）: 1コースあたり、A3横1枚（``<コース>-a3.pdf``。公式プレイマットの座標どおり。印刷サービスへの入稿用）
+    - v6（A3に収まるコース。#256）: 1コースあたり、A3横1枚（``<コース>-a3.pdf``。公式プレイマットの座標どおり。印刷サービスへの入稿用。
+      仕上がり420×297mmの外側に塗り足し3mm＝426×303mm。#173）
 
     ``version`` を省略すると、現在の版。``out_dir`` を省略すると、``app/print/<版>/``（例: ``app/print/v6/``）。v4以前は、``app/print/`` の直下に残る。
     """
@@ -297,7 +314,7 @@ def build_all(out_dir: Path | None = None, version: str | None = None) -> list[d
         track = course["track"]
         if course.get("page") == "a3":  # A3に収まるコース。A4のPDFは作れない（収まらない）
             name = f"{course['id']}-a3.pdf"
-            info = render_mat_pdf(track, out_dir / name, title=course["id"])
+            info = render_mat_pdf(track, out_dir / name, title=course["id"], bleed_mm=mat.A3_BLEED_MM)  # 入稿テンプレートに合わせる（#173）
             rows.append({"course": course["id"], "style": "a3", "file": name, "road_mm": info["road_mm"]})
             continue
         for style in ("paper", "film"):

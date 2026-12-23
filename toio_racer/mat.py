@@ -44,6 +44,7 @@ A4_FIT_MARGIN_UNITS = 2.0  # 余裕（ユニット）
 A3_MM = MAT_PAGE_MM
 A3_MARGIN_MM = A4_MARGIN_MM
 A3_PRINT_MM = (A3_MM[0] - 2 * A3_MARGIN_MM, A3_MM[1] - 2 * A3_MARGIN_MM)
+A3_BLEED_MM = 3.0  # 印刷サービス（グラフィック社のtoio用プレイマット）の入稿テンプレートの塗り足し。ページは、仕上がり（420×297）の外側に3mmずつ広い（426×303）
 A3_SCALE = A3_PRINT_MM[0] / A4_PRINT_MM[0]  # A4の印刷範囲に対する、A3の印刷範囲の長さの比（約1.44）。道幅・形を、この倍率で大きくする
 
 

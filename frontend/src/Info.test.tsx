@@ -54,6 +54,10 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info a[href$="-a4.pdf"]')).toBeNull()
     expect(document.querySelector('#info a[href$="-a4-film.pdf"]')).toBeNull()
     expect(document.querySelector('#info')?.textContent).toContain('A3横1枚')
+    expect(document.querySelector('#info')?.textContent).toContain('426×303mm') // 塗り足し3mm込み（入稿テンプレートと同じ。#173）
+    expect(document.querySelector('#info')?.textContent).toContain('Position ID')
+    expect(document.querySelector('#print-template')?.getAttribute('href')).toBe('https://www.graphic.jp/download/templates/224')
+    expect(document.querySelector('#info a[href="toio.html"]')).not.toBeNull()
   })
 
   it('先読み調整（第三の種別）は、機械学習を使わないことと、設定を出す', async () => {
