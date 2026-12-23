@@ -1,3 +1,10 @@
+## [1.50.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.0...v1.50.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **infra:** 公開後の確認で、Googleの部品（gsi/）の通信の中断を、失敗に数えない ([#317](https://github.com/uchi-stock/toio-Racing-Lab/issues/317)) ([b58fe20](https://github.com/uchi-stock/toio-Racing-Lab/commit/b58fe205907c545521794e7be77c53f69b683ddd)), closes [#316](https://github.com/uchi-stock/toio-Racing-Lab/issues/316)
+
 # [1.50.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.49.0...v1.50.0) (2026-12-23)
 
 
