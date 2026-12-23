@@ -15,9 +15,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const errs = [];
   pg.on("pageerror", (e) => errs.push(e.message));
   pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
-  // Googleのボタン（iframe）は、画面を移動・再読み込みすると、読み込みの途中で打ち切られる。この確認が自分で再読み込みするための打ち切りなので、取得失敗には数えない。
+  // Googleのログインの部品（gsi/以下。ボタンの読み込み・描画時間のログ送信など）は、画面を移動・再読み込みすると、通信の途中で打ち切られる（#316）。この確認が自分で再読み込みするための打ち切りなので、取得失敗には数えない。
   // 403などの応答（許可されていないURLなど）と、コンソールのエラーは、今までどおり失敗として数える
-  pg.on("requestfailed", (r) => { if (!r.url().startsWith("https://accounts.google.com/gsi/button")) errs.push("取得失敗 " + r.url()); });
+  pg.on("requestfailed", (r) => { if (!r.url().startsWith("https://accounts.google.com/gsi/")) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 0) 現在の版（v7。A3。旋回の限界。#184）: アドレスに版が無いときは、v7の3コースが出る。情報の画面に、A3の入稿用PDF（v6と同じコースなので、v6のPDF）のリンクがある
