@@ -1,3 +1,10 @@
+# [1.30.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.29.0...v1.30.0) (2026-12-23)
+
+
+### Features
+
+* **app:** 走行結果の詳細を、表の名前をタップして開くモーダルにする ([#242](https://github.com/uchi-stock/toio-Racing-Lab/issues/242)) ([6095b41](https://github.com/uchi-stock/toio-Racing-Lab/commit/6095b41c61ff4fecd5a8bc6aa58dad872962d038)), closes [#227](https://github.com/uchi-stock/toio-Racing-Lab/issues/227)
+
 # [1.29.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.28.0...v1.29.0) (2026-12-23)
 
 
