@@ -1,3 +1,10 @@
+# [1.38.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.37.0...v1.38.0) (2026-12-23)
+
+
+### Features
+
+* **print:** 入稿用のA3のPDFを、グラフィック社の入稿テンプレートの条件（塗り足し3mm）に合わせる ([#265](https://github.com/uchi-stock/toio-Racing-Lab/issues/265)) ([5dfd712](https://github.com/uchi-stock/toio-Racing-Lab/commit/5dfd712f64a187a1ae48415569e456285287f80b)), closes [#173](https://github.com/uchi-stock/toio-Racing-Lab/issues/173)
+
 # [1.37.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.36.0...v1.37.0) (2026-12-23)
 
 
