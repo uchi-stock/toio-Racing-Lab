@@ -1,3 +1,10 @@
+# [1.31.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.30.0...v1.31.0) (2026-12-23)
+
+
+### Features
+
+* **app:** 「基準との差」を詳細のモーダルだけに移し、「この設定で学習する」で学習画面へ設定を引き継ぐ ([#244](https://github.com/uchi-stock/toio-Racing-Lab/issues/244)) ([8336e76](https://github.com/uchi-stock/toio-Racing-Lab/commit/8336e76be3f8fa0f1075ac593cedd70de3d7d4d2)), closes [#234](https://github.com/uchi-stock/toio-Racing-Lab/issues/234)
+
 # [1.30.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.29.0...v1.30.0) (2026-12-23)
 
 
