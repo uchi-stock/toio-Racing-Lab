@@ -2,7 +2,7 @@
 
 # プロジェクト固有
 
-toio AI Racing Lab。概要・設計・ロードマップは[`README.md`](README.md)を参照する。
+toio AI Racing Lab。概要とドキュメント一覧は[`README.md`](README.md)、設計・ロードマップは[`docs/`](docs/)（[`docs/inception-deck.md`](docs/inception-deck.md)・[`docs/roadmap-and-evaluation.md`](docs/roadmap-and-evaluation.md)）を参照する。
 
 - Pythonパッケージ `toio_racer/`（シミュレーター・強化学習）。テストは`pytest`で実行する
 - 仕様・使い方は[`docs/simulator.md`](docs/simulator.md)、学習の計算時間と費用の見積もりは[`docs/benchmark-phase1.md`](docs/benchmark-phase1.md)を参照する
