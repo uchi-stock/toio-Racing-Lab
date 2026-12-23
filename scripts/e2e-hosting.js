@@ -129,7 +129,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
     // ログイン済みの状態にする（画面の見た目の確認。サーバー側の確認は、APIの動作確認で行う）
     await pg.evaluate(() => localStorage.setItem("toio-session", JSON.stringify({ token: "e2e", expiresAt: Math.floor(Date.now() / 1000) + 3600, userId: "google:e2e" })));
     await pg.reload();
-    ok((await pg.locator("#login-area").textContent()).includes("ログイン中"), "ログイン: ログイン済みの表示になる");
+    ok((await pg.locator("#account-icon").count()) === 1 && (await pg.locator("#login-area").count()) === 0, "ログイン: ログイン済みは、見出しの行にアカウントのアイコンが出る（#169）");
+    ok((await pg.locator("#logout").count()) === 0, "ログイン: ログアウトは、アイコンを押すまで出ない");
+    await pg.locator("#account-icon").click();
+    ok(await pg.locator("#logout").isVisible(), "ログイン: アイコンを押すと、ログアウトが出る");
+    await pg.keyboard.press("Escape");
+    ok((await pg.locator("#logout").count()) === 0, "ログイン: Escapeで、ログアウトの枠が閉じる");
   }
   await pg.waitForFunction(() => window.__play && window.__play.course(), null, { timeout: 20000 });
   await pg.evaluate(() => window.__play.start());

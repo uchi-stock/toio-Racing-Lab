@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LoginArea } from './LoginButton'
+import { AccountMenu, LoginArea } from './LoginButton'
 import ServiceWorkerRegistration from './pwa/ServiceWorkerRegistration.jsx'
 import UpdateNotifier from './pwa/UpdateNotifier.jsx'
 
@@ -10,7 +10,10 @@ export default function Shell({ active, children }: { active?: 'preview' | 'resu
       {/* 標準のPWA（#52）。Service Worker を登録し、新しい版が出たら、「更新する」を出す */}
       <ServiceWorkerRegistration />
       <UpdateNotifier />
-      <h1>toio AI Racing Lab</h1>
+      <div className="app-head">
+        <AccountMenu />
+        <h1>toio AI Racing Lab</h1>
+      </div>
       <LoginArea />
       <nav className="tabs">
         <a href="./" className={active === 'preview' ? 'on' : ''}>プレビュー</a>
