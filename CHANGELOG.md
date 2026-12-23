@@ -1,3 +1,10 @@
+# [1.52.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.51.1...v1.52.0) (2026-12-23)
+
+
+### Features
+
+* **kart-courses:** 鈴鹿サーキット（レーシングコース）風を、コース集に足す ([#327](https://github.com/uchi-stock/toio-Racing-Lab/issues/327)) ([56dc2a3](https://github.com/uchi-stock/toio-Racing-Lab/commit/56dc2a31cdb0baf551550f706b6f0a3d874f4140)), closes [#80](https://github.com/uchi-stock/toio-Racing-Lab/issues/80)
+
 ## [1.51.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.51.0...v1.51.1) (2026-12-23)
 
 
