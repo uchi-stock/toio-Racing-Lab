@@ -279,18 +279,27 @@ def _draw_page_furniture(c, title: str, style: str, road_mm: float) -> None:
     c.drawString((x0 + 30) * mm, (y0 - 3.2) * mm, "100 mm")
 
 
-def build_all(out_dir: Path | None = None) -> list[dict]:
-    """固定コース（現在の版）を、``out_dir`` に出力する。1コースあたり、A4（紙・フィルム）とA3マットの3ファイル。
+def build_all(out_dir: Path | None = None, version: str | None = None) -> list[dict]:
+    """固定コース（現在の版）を、``out_dir`` に出力する。
 
-    ``out_dir`` を省略すると、``app/print/<版>/``（例: ``app/print/v5/``）。v4以前は、``app/print/`` の直下に残る。
+    - v5以前（A4に収まるコース）: 1コースあたり、A4（紙・フィルム）とA3マットの3ファイル
+    - v6（A3に収まるコース。#256）: 1コースあたり、A3横1枚（``<コース>-a3.pdf``。公式プレイマットの座標どおり。印刷サービスへの入稿用）
+
+    ``version`` を省略すると、現在の版。``out_dir`` を省略すると、``app/print/<版>/``（例: ``app/print/v6/``）。v4以前は、``app/print/`` の直下に残る。
     """
     from . import benchmark
 
-    out_dir = Path(out_dir) if out_dir is not None else PRINT_DIR / benchmark.VERSION
+    version = version or benchmark.VERSION
+    out_dir = Path(out_dir) if out_dir is not None else PRINT_DIR / version
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
-    for course in benchmark.load():
+    for course in benchmark.load(benchmark.path_for(version)):
         track = course["track"]
+        if course.get("page") == "a3":  # A3に収まるコース。A4のPDFは作れない（収まらない）
+            name = f"{course['id']}-a3.pdf"
+            info = render_mat_pdf(track, out_dir / name, title=course["id"])
+            rows.append({"course": course["id"], "style": "a3", "file": name, "road_mm": info["road_mm"]})
+            continue
         for style in ("paper", "film"):
             name = f"{course['id']}-a4{'' if style == 'paper' else '-film'}.pdf"
             try:

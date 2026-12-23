@@ -28,7 +28,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 構成（アーキテクチャ。クラウド学習・処理フロー・コスト・ジョブ状態・機能領域）は [docs/architecture.md](docs/architecture.md)
 - ユーザーカスタマイズ（報酬の重み・学習パラメータ・モデルのバージョン管理）は [docs/customization.md](docs/customization.md)
 - コースの印刷（実寸のPDF・位置情報のIDパターン）は [docs/simulator-print.md](docs/simulator-print.md)
-- 固定コース v4・v5（手で設計した3本と、SVGから作った富士・教習所）は [docs/simulator-fixed-courses.md](docs/simulator-fixed-courses.md)
+- 固定コース v4〜v6（手で設計した3本と、SVGから作った富士・教習所、A3に収まる大きさの版）は [docs/simulator-fixed-courses.md](docs/simulator-fixed-courses.md)
 - テストとカバレッジ（閾値・計測の範囲・見方）は [docs/testing.md](docs/testing.md)
 - 学習の依頼API・学習画面（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
 

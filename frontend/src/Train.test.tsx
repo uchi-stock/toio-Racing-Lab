@@ -370,7 +370,7 @@ describe('学習画面: 結果の設定を入れる（?from=）', () => {
     expect((document.querySelector('#parent') as HTMLSelectElement).value).toBe('') // 続きではなく、最初から
     await new Promise((r) => setTimeout(r, 50))
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(false) // 費用が出るので、押すまで始めない
-    expect(calls.some((c) => c.url.includes('index_v5'))).toBe(true)
+    expect(calls.some((c) => c.url.includes('index_v6'))).toBe(true)
   })
 
   it('入れた設定は、そのまま依頼になる（変えずに押すと、結果と同じ設定で学習する）', async () => {

@@ -32,7 +32,7 @@ ld = lookahead_min + (lookahead_max − lookahead_min) × 速さの項 × 直線
 
 ### 設定値
 
-固定版と同じく、道幅 24 未満（v5の富士・教習所）では、細い道用の設定にする（`learning/evaluate.py` の `ADAPTIVE_WIDE`・`ADAPTIVE_NARROW`）。
+固定版と同じく、道幅 24 未満（v5・v6の富士・教習所）では、細い道用の設定にする（`learning/evaluate.py` の `ADAPTIVE_WIDE`・`ADAPTIVE_NARROW`）。
 
 | | 広い道 | 細い道 |
 |---|---|---|
