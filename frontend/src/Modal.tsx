@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 
 interface Props {
   title: string
   onClose: () => void
+  /** 閉じたあと、フォーカスを戻す先。iOS Safari は、タップしたボタンにフォーカスが乗らないため、開くボタンを、ここで教える */
+  returnFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }
 
@@ -13,12 +15,14 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * 閉じ方: 外側のタップ・「閉じる」ボタン・Escキー。開いている間は、後ろの画面をスクロールさせず（位置を保つ）、
  * Tabキーの移動をモーダルの中に閉じ込める。閉じたら、開く前にフォーカスのあった要素へ戻す。
  */
-export default function Modal({ title, onClose, children }: Props) {
+export default function Modal({ title, onClose, returnFocus, children }: Props) {
   const titleId = useId()
   const panel = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
+  const returnRef = useRef(returnFocus)
   useEffect(() => {
     onCloseRef.current = onClose
+    returnRef.current = returnFocus
   })
 
   useEffect(() => {
@@ -50,7 +54,8 @@ export default function Modal({ title, onClose, children }: Props) {
     return () => {
       document.removeEventListener('keydown', onKey)
       document.body.style.overflow = overflow
-      if (opener && document.contains(opener)) opener.focus()
+      const target = returnRef.current?.current ?? opener
+      if (target && document.contains(target)) target.focus()
     }
   }, [])
 

@@ -44,13 +44,46 @@ describe('Results（走行結果: タイム表の部分）', () => {
     expect(link.getAttribute('href')).toBe('./?v=v5&course=fuji&model=pp')
   })
 
-  it('版を切り替えると、アドレスと説明が変わる', async () => {
+  it('版を切り替えると、アドレスが変わる。説明は、画面の上には出さず、❓のモーダルに、その版のものが出る（#225）', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
     fireEvent.click(container.querySelector('#ver button[data-ver="v2"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=v2'))
-    expect(container.querySelector('#verinfo')?.textContent).toContain('公式プレイマットに収まる大きさ')
     expect(container.querySelector('#ver button[data-ver="v2"]')?.classList.contains('on')).toBe(true)
+    expect(container.querySelector('#verinfo')).toBeNull() // 説明の文章は、画面の上に常には出さない
+    expect(container.querySelector('#howto')).toBeNull()
+    expect(container.textContent).not.toContain('公式プレイマットに収まる大きさ')
+    fireEvent.click(container.querySelector('#help') as HTMLElement)
+    expect(container.querySelector('.sheet #help-version')?.textContent).toBe('この版（v2）のコース')
+    expect(container.querySelector('.sheet .verinfo-text')?.textContent).toContain('公式プレイマットに収まる大きさ')
+  })
+
+  it('❓で説明が開く（見かた・この版のコース）。✕・外側のタップ・Escで閉じ、閉じたら❓へフォーカスが戻る。版を変えて開き直すと、その版の説明', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
+    const help = container.querySelector('#help') as HTMLButtonElement
+    expect(help.getAttribute('aria-label')).toBe('走行結果の説明を開く')
+    expect(container.querySelector('.sheet')).toBeNull()
+    fireEvent.click(help)
+    const sheet = container.querySelector('.sheet') as HTMLElement
+    expect(sheet.querySelector('h2')?.textContent).toBe('走行結果の見かた')
+    expect(sheet.textContent).toContain('見出し（モデル・各コース・合計）をタップすると')
+    expect(sheet.textContent).toContain('詳細の「基準との差」')
+    expect(sheet.querySelector('.verinfo-text')?.textContent).toContain('オーバル')
+    expect(location.search).toBe('?v=v5') // 説明は、アドレスに入れない
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(container.querySelector('.sheet')).toBeNull())
+    expect(document.activeElement).toBe(help) // 閉じたら、❓へ戻る
+    fireEvent.click(help)
+    fireEvent.click(container.querySelector('.sheet-close') as HTMLElement)
+    await waitFor(() => expect(container.querySelector('.sheet')).toBeNull())
+    fireEvent.click(help)
+    fireEvent.click(container.querySelector('.sheet-backdrop') as HTMLElement)
+    await waitFor(() => expect(container.querySelector('.sheet')).toBeNull())
+    fireEvent.click(container.querySelector('#ver button[data-ver="v3"]') as HTMLElement)
+    await waitFor(() => expect(location.search).toBe('?v=v3'))
+    fireEvent.click(help)
+    expect(container.querySelector('.sheet .verinfo-text')?.textContent).toContain('ランダムに作った5コース')
   })
 
   it('読み込めないときは、メッセージを出す', async () => {

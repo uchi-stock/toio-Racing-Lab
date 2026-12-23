@@ -68,6 +68,13 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.goto(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr[data-run-row]").length > 2, null, { timeout: 20000 });
   ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter").count() === 0 && await pg.locator("#table th button[data-sort-col]").count() === 5, "走行結果: 種類の絞り込みがあり、コースの選択ボタンは無く、見出しが並べ替えのボタン");
+  ok((await pg.locator("#verinfo, #howto").count()) === 0, "走行結果: 説明の文章は、画面の上に常には出ない（❓のモーダルへ）");
+  await pg.locator("#help").click();
+  await pg.locator(".sheet[role=dialog]").waitFor({ timeout: 10000 });
+  ok((await pg.locator(".sheet .verinfo-text").textContent()).includes("オーバル"), "走行結果: ❓で、この版のコースの説明が読める");
+  await pg.keyboard.press("Escape");
+  await pg.locator(".sheet").waitFor({ state: "detached", timeout: 10000 });
+  ok(await pg.locator("#help").evaluate((el) => el === document.activeElement), "走行結果: 閉じたら、❓へフォーカスが戻る");
   ok((await pg.locator("#runs").count()) === 0, "走行結果: 表の下の詳細の一覧は無い");
   await pg.locator("#table a.name-link").first().click();
   await pg.locator(".sheet[role=dialog]").waitFor({ timeout: 10000 });
