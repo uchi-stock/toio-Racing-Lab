@@ -1,3 +1,10 @@
+# [1.35.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.34.0...v1.35.0) (2026-12-23)
+
+
+### Features
+
+* **env:** PPOが先読み距離だけを決める操作モード（lookahead）を加える ([#257](https://github.com/uchi-stock/toio-Racing-Lab/issues/257)) ([edb461f](https://github.com/uchi-stock/toio-Racing-Lab/commit/edb461fdadca4905ebabacc28fb8c6b4ddfe5a57)), closes [#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)
+
 # [1.34.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.33.0...v1.34.0) (2026-12-23)
 
 
