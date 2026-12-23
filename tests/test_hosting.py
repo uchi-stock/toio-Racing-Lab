@@ -97,7 +97,8 @@ def test_hosting_workflow_builds_the_frontend_and_ships_its_output():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert '"dir":"frontend"' in ci  # frontend のテストも、CIで実行する
     assert '"coverage_threshold":80' in ci  # frontend のカバレッジ閾値（#195）。実測より少し下で、段階的に上げる
-    assert 'coverage_unmeasured_mode: "fail"' in ci  # テストの無いソースが集計から消えたら、CIを失敗させる
+    assert 'coverage_unmeasured_mode: "fail"' in ci
+    assert "enable_e2e_test: true" in ci  # PRで、画面のE2Eを動かす（#192）  # テストの無いソースが集計から消えたら、CIを失敗させる
 
 
 def test_the_root_page_belongs_to_the_react_app():
