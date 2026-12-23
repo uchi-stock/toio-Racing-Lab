@@ -8,11 +8,16 @@ const ppo: Run = {
   id: 'ppo-a', name: 'PPO A', kind: 'ppo', created: '2026-12-22T01:35:50.123456+00:00', summary: { completed: 3, total_time: 9 },
   timesteps: 200000, train_seconds: 30, seed: 7, action_mode: 'discrete', reaction: 'human', reward_config: { speed: 0.3 },
 }
+const adaptive: Run = {
+  id: 'adaptive-pure-pursuit', name: 'Adaptive Pure Pursuit（先読み調整）', kind: 'adaptive_pure_pursuit', action_mode: 'continuous',
+  created: '2026-12-23T00:00:00+00:00', summary: { completed: 3, total_time: 10 },
+  controller: { wide: { lookahead_max: 40, curve_gain: 1 }, narrow: { lookahead_max: 40, curve_gain: 0.5 }, narrow_below_width: 24 },
+}
 const pp: Run = { id: 'pure-pursuit', name: 'Pure Pursuit（基準）', kind: 'pure-pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 3, total_time: 10 } }
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const body = url.includes('index_') ? { runs: [pp, ppo] } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+    const body = url.includes('index_') ? { runs: [pp, ppo, adaptive] } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 })
@@ -40,6 +45,17 @@ describe('InfoScreen', () => {
     await waitFor(() => expect(document.querySelector('#info a[href="print/v5/fuji-a4.pdf"]')).not.toBeNull())
     expect(document.querySelector('#info a[href="print/v5/fuji-a3-mat.pdf"]')).not.toBeNull()
     expect(document.querySelector('#info')?.textContent).toContain('学習なしの従来制御')
+  })
+
+  it('先読み調整（第三の種別）は、機械学習を使わないことと、設定を出す', async () => {
+    history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=adaptive-pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('先読み距離を、速さと前方のカーブに応じて'))
+    const text = document.querySelector('#info')?.textContent ?? ''
+    expect(text).toContain('機械学習は使いません')
+    expect(text).toContain('設定（広い道）: 先読みの上限 40 / 曲がりへの反応 1')
+    expect(text).toContain('設定（幅 24 より細い道）: 先読みの上限 40 / 曲がりへの反応 0.5')
+    expect(text).not.toContain('モデルファイル')
   })
 
   it('旧版（v2）には、印刷リンクが出ない', async () => {

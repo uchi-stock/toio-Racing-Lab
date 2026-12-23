@@ -21,7 +21,15 @@ from pathlib import Path
 from .. import benchmark
 from ..environment.racing_env import RacingEnv
 from ..simulator.generator import VALIDATION_SEEDS, CourseConditions
-from .evaluate import PolicyFactory, evaluate, model_factory, pure_pursuit_factory
+from .evaluate import (
+    ADAPTIVE_NARROW,
+    ADAPTIVE_WIDE,
+    PolicyFactory,
+    adaptive_pure_pursuit_factory,
+    evaluate,
+    model_factory,
+    pure_pursuit_factory,
+)
 
 RESULTS_DIR = benchmark.PATH.parent
 VALIDATION_EPISODES = 20  # 検証のコース数（学習に使っていない、別のシード）
@@ -97,7 +105,10 @@ def measure_fixed(policy_factory, version: str, action_mode: str, reaction: str)
     courses = benchmark.load(benchmark.path_for(version))
     result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
     laps = {
-        cid: {"completed": lap["completed"], "lap_time": lap["lap_time"], "respawns": lap["respawns"], "frames": lap["frames"]}
+        cid: {
+            "completed": lap["completed"], "lap_time": lap["lap_time"], "respawns": lap["respawns"], "frames": lap["frames"],
+            **({"trace": lap["trace"]} if "trace" in lap else {}),  # 先読みを動的に変える制御の、走行ログ（#171）
+        }
         for cid, lap in result["laps"].items()
     }
     return result, {"dt": RacingEnv(action_mode=action_mode).sub_dt, "laps": laps}
@@ -115,20 +126,33 @@ def main_run_ids(runs: list[dict]) -> set[str]:
 
     - PPO: いちばん走れている1つ（固定コースの完走数が多い順。同じなら、合計タイムが短い順）
     - 基準（Pure Pursuit）: そのPPOと同じ操作方式（連続値／選択式）の1つ。比べる相手が、同じ条件になるため
-    PPOが無い（完走した結果が無い）ときは、先頭の1つだけ。
+    - 先読みを動的に変えるPure Pursuit（``adaptive_pure_pursuit``。#171）: いちばん走れている1つと、その操作方式の基準。
+      3つ目の種別として、PPO・基準と並べて見られる
+    PPOが無い（完走した結果が無い）ときは、先頭の1つだけ（先読み調整があれば、それも加える）。
     """
-    ppo = sorted(
-        (r for r in runs if r["kind"] == "ppo" and r["summary"]["total_time"] is not None),
-        key=lambda r: (-r["summary"]["completed"], r["summary"]["total_time"]),
-    )
-    if not ppo:
+    def best(kind: str) -> list[dict]:
+        return sorted(
+            (r for r in runs if r["kind"] == kind and r["summary"]["total_time"] is not None),
+            key=lambda r: (-r["summary"]["completed"], r["summary"]["total_time"]),
+        )
+
+    def baseline_of(run: dict) -> str | None:
+        base = [r for r in runs if r["kind"] == "pure_pursuit"]
+        mode = run.get("action_mode", "continuous")
+        same = [r for r in base if r.get("action_mode", "continuous") == mode]
+        return (same or base)[0]["id"] if (same or base) else None
+
+    ppo, adaptive = best("ppo"), best("adaptive_pure_pursuit")
+    if not ppo and not adaptive:
         return {runs[0]["id"]} if runs else set()
-    keep = {ppo[0]["id"]}
-    mode = ppo[0].get("action_mode", "continuous")
-    base = [r for r in runs if r["kind"] == "pure_pursuit"]
-    same = [r for r in base if r.get("action_mode", "continuous") == mode]
-    if same or base:
-        keep.add((same or base)[0]["id"])
+    keep: set[str] = set()
+    for top in (ppo[:1] + adaptive[:1]):
+        keep.add(top["id"])
+        base_id = baseline_of(top)
+        if base_id:
+            keep.add(base_id)
+    if not ppo and runs:
+        keep.add(runs[0]["id"])
     return keep
 
 
@@ -163,6 +187,8 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -
         run_dir = results_dir / old["id"]
         if old["kind"] == "pure_pursuit":
             factory = pure_pursuit_factory
+        elif old["kind"] == "adaptive_pure_pursuit":
+            factory = adaptive_pure_pursuit_factory
         else:
             from stable_baselines3 import PPO
 
@@ -189,6 +215,7 @@ def _today() -> str:
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--baseline", action="store_true", help="Pure Pursuitを基準として登録する")
+    p.add_argument("--adaptive", action="store_true", help="先読みを動的に変えるPure Pursuitを登録する（連続値の操作だけ。#171）")
     p.add_argument("--model", help="登録する学習済みモデル(zip)。同じフォルダのmeta.jsonも取り込む")
     p.add_argument("--name", help="表示名")
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
@@ -201,7 +228,15 @@ def main(argv=None):
         for e in rebuild(args.rebuild, args.source):
             print(e["id"], json.dumps(e["summary"], ensure_ascii=False))
         return
-    if args.baseline:
+    if args.adaptive:
+        if args.action_mode != "continuous":
+            p.error("--adaptive は、連続値の操作（--action-mode continuous）だけに対応しています")
+        entry = save_run(
+            "adaptive-pure-pursuit", "Adaptive Pure Pursuit（先読み調整）", "adaptive_pure_pursuit",
+            adaptive_pure_pursuit_factory,
+            meta={"controller": {"wide": ADAPTIVE_WIDE, "narrow": ADAPTIVE_NARROW, "narrow_below_width": 24.0}},
+        )
+    elif args.baseline:
         if args.action_mode == "discrete":
             entry = save_run("pure-pursuit-discrete", "Pure Pursuit（選択式）", "pure_pursuit",
                              pure_pursuit_factory, action_mode="discrete")
@@ -221,7 +256,7 @@ def main(argv=None):
             action_mode=args.action_mode, reaction=args.reaction,
         )
     else:
-        p.error("--baseline か --model を指定してください")
+        p.error("--baseline、--adaptive、--model のどれかを指定してください")
     print(json.dumps(entry["summary"], ensure_ascii=False))
 
 

@@ -121,6 +121,24 @@ class Track:
         j = (i + 1) % self.n
         return self.points[i] * (1.0 - frac) + self.points[j] * frac
 
+    def bend_ahead(self, s: float, dist: float) -> float:
+        """弧長 ``s`` から ``dist`` 先までの、進む向きの変化の合計（ラジアン、絶対値の和）。
+
+        真っすぐなら0、半径 ``r`` の円弧なら ``dist / r``。先の曲がり具合を測るのに使う（#171）。
+        """
+        if dist <= 0:
+            return 0.0
+        h = self._seg_heading
+        dh = np.abs(wrap_angle(np.roll(h, -1) - h))  # 区間 i と i+1 の間の向きの変化
+        first = int(np.floor((s % self.length if self.closed else min(max(s, 0.0), self.length)) / self.spacing))
+        n = max(1, int(np.ceil(dist / self.spacing)))
+        idx = np.arange(first, first + n)
+        if self.closed:
+            idx = idx % self.num_segments
+        else:
+            idx = idx[idx < self.num_segments - 1]
+        return float(dh[idx].sum()) if idx.size else 0.0
+
     def heading_at(self, s: float) -> float:
         s = s % self.length if self.closed else min(max(s, 0.0), self.length)
         i = min(int(s // self.spacing), self.num_segments - 1)

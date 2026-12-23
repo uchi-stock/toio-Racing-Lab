@@ -2,37 +2,6 @@
  "benchmark_version": "v5",
  "runs": [
   {
-   "id": "pure-pursuit",
-   "name": "Pure Pursuit（基準）",
-   "kind": "pure_pursuit",
-   "created": "2026-12-21T23:25:45+00:00",
-   "model": null,
-   "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 10.5,
-    "lap_times": {
-     "oval": 3.6,
-     "fuji": 3.65,
-     "driving-school": 3.25
-    },
-    "respawns": {
-     "oval": 0,
-     "fuji": 0,
-     "driving-school": 0
-    }
-   },
-   "offtrack": "respawn",
-   "validation": {
-    "episodes": 20,
-    "wide": {
-     "completion_rate": 1.0,
-     "mean_lap_time": 6.04
-    }
-   },
-   "archived": true
-  },
-  {
    "id": "20261222-ppo-200k",
    "name": "ppo-200k",
    "kind": "ppo",
@@ -1298,6 +1267,83 @@
     }
    },
    "note": "累計40万のモデル（富士風コース）の続きから、速度の評価を3倍（speed 0.1→0.3）にして、さらに10万ステップ（これまでの半分）学習しました。タイムで評価するための変更です。固定3コースの合計は35.21秒（累計40万のモデルは38.5秒）で、PPOでは最速になりました。富士風の別コース20本の平均は20.06秒（同20.35秒）で、ほぼ変わりません。基準（18.26秒、富士風8.27秒）には、まだ約2倍遅れています。1回の結果で、再現は確認していません（#133の案1）。"
+  },
+  {
+   "id": "pure-pursuit",
+   "name": "Pure Pursuit（基準）",
+   "kind": "pure_pursuit",
+   "action_mode": "continuous",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T04:23:34+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 10.5,
+    "lap_times": {
+     "oval": 3.6,
+     "fuji": 3.65,
+     "driving-school": 3.25
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 6.04
+    }
+   }
+  },
+  {
+   "id": "adaptive-pure-pursuit",
+   "name": "Adaptive Pure Pursuit（先読み調整）",
+   "kind": "adaptive_pure_pursuit",
+   "action_mode": "continuous",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T04:25:27+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 10.5,
+    "lap_times": {
+     "oval": 3.55,
+     "fuji": 3.65,
+     "driving-school": 3.3
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "controller": {
+    "wide": {
+     "lookahead_max": 40.0,
+     "curve_gain": 1.0,
+     "bend_window": 60.0
+    },
+    "narrow": {
+     "lookahead_max": 40.0,
+     "curve_gain": 0.5,
+     "bend_window": 20.0
+    },
+    "narrow_below_width": 24.0
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 6.02
+    }
+   }
   }
  ]
 }

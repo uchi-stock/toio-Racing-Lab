@@ -93,8 +93,12 @@ def submit_job(
     budget: float = cost.DEFAULT_BUDGET,
     resources: cost.Resources = cost.Resources(),
     new_id: Callable[[], str] = lambda: uuid.uuid4().hex[:12],
+    now: Callable[[], str] | None = None,
 ) -> TrainingJob:
-    """依頼を受け付ける。予算を超える可能性があるときは、開始させず ``BUDGET_EXCEEDED`` で記録する。"""
+    """依頼を受け付ける。予算を超える可能性があるときは、開始させず ``BUDGET_EXCEEDED`` で記録する。
+
+    ``now`` は、作成時刻の時計。依頼API（``TrainingService``）は、1日の回数を数える時計と同じものを渡す（ずれると、数え間違える）。
+    """
     if not user_id:
         raise JobRequestError("user_id が必要です")
     tc, rc, ts = validate_request(training_config, reward_config, track_set)
@@ -103,6 +107,7 @@ def submit_job(
         training_id=new_id(), user_id=user_id, reward_config=rc, training_config=tc, track_set=ts,
         parent_model_id=parent_model_id, estimated_cost=round(est.cost, 6), budget=budget,
         max_seconds=round(min(cost.max_seconds_for_budget(budget, resources), est.seconds * 2.0), 1),
+        **({"created_at": now()} if now else {}),
     )
     ok, reason = cost.check_budget(est, budget)
     if not ok:

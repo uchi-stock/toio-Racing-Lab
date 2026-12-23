@@ -11,7 +11,7 @@ from typing import Callable
 
 import numpy as np
 
-from ..controller.pure_pursuit import DiscretePurePursuit, PurePursuit
+from ..controller.pure_pursuit import AdaptivePurePursuit, DiscretePurePursuit, PurePursuit
 from ..environment.racing_env import RacingEnv
 from ..simulator.generator import TEST_SEEDS, TRAIN_SEEDS, VALIDATION_SEEDS
 
@@ -45,6 +45,31 @@ def pure_pursuit_factory(env: RacingEnv):
         v = env.vehicle
         return pp.action(v.x, v.y, v.theta, v.speed)
 
+    return act
+
+
+# 先読みを動的に変えるPure Pursuitの設定（#171）。広い道・狭い道で、固定版と同じ土台（先読みの下限・速さ・曲がりでの減速）に、
+# 先読みの上限と、前方の曲がりへの反応を足す。値は、固定コースの合計タイムが最も短かった組み合わせ（docs/adaptive-pure-pursuit.md に、試した範囲と結果）
+ADAPTIVE_WIDE = {"lookahead_max": 40.0, "curve_gain": 1.0, "bend_window": 60.0}
+ADAPTIVE_NARROW = {"lookahead_max": 40.0, "curve_gain": 0.5, "bend_window": 20.0}
+
+
+def adaptive_kwargs(env: RacingEnv) -> dict:
+    base = _pp_kwargs(env)
+    return {**base, **(ADAPTIVE_NARROW if env.track.width < NARROW_ROAD else ADAPTIVE_WIDE)}
+
+
+def adaptive_pure_pursuit_factory(env: RacingEnv):
+    """先読み距離を動的に変えるPure Pursuit（連続値の操作だけ）。走行ごとの先読み距離と曲率は、``act.trace`` に残る。"""
+    if env.discrete:
+        raise ValueError("先読みを動的に変えるPure Pursuitは、連続値の操作だけに対応しています（選択式は、PurePursuitの丸めでは回れないため）")
+    pp = AdaptivePurePursuit(env.track, env.vehicle.params, **adaptive_kwargs(env))
+
+    def act(_obs):
+        v = env.vehicle
+        return pp.action(v.x, v.y, v.theta, v.speed)
+
+    act.trace = pp.trace  # type: ignore[attr-defined]
     return act
 
 
