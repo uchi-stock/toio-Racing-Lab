@@ -82,3 +82,12 @@ def test_playwright_is_loaded_only_after_the_arguments_are_checked():
     """CIの単体テストの環境には、Playwrightが無い。引数が足りないときは、読み込む前に、使い方を出して終わる。"""
     text = SCRIPT.read_text(encoding="utf-8")
     assert text.index("process.exit(2)") < text.index('require("playwright")')
+
+
+def test_it_waits_for_the_own_run_tag_and_explains_a_miss():
+    """自分の学習は、固定コースの表のあとに、APIから読み込まれる。数える前に、出るまで待つ。出ない場合は、どの版にあるかを示す。"""
+    text = SCRIPT.read_text(encoding="utf-8")
+    wait = text.index('waitForSelector("#table .mine-tag"')
+    count = text.index('const mine = await pg.locator("#table .mine-tag").count()')
+    assert wait < count
+    assert "出る版" in text
