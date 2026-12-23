@@ -1,3 +1,10 @@
+## [1.32.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.32.0...v1.32.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **app:** 走行結果の詳細を閉じたとき、足した履歴を戻すようにする ([#249](https://github.com/uchi-stock/toio-Racing-Lab/issues/249)) ([5bfce04](https://github.com/uchi-stock/toio-Racing-Lab/commit/5bfce0425b3985970ef5f2f1e2e2f7a79ae47376)), closes [#227](https://github.com/uchi-stock/toio-Racing-Lab/issues/227) [#248](https://github.com/uchi-stock/toio-Racing-Lab/issues/248) [#227](https://github.com/uchi-stock/toio-Racing-Lab/issues/227)
+
 # [1.32.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.31.0...v1.32.0) (2026-12-23)
 
 
