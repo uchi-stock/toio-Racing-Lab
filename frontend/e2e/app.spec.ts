@@ -1,6 +1,11 @@
 import { test as base, expect, type Page } from '@playwright/test'
 import { captureScreenshot } from './screenshot'
 
+// 手動運転の画面が、window に出している確認用のフック（src/Play.tsx）。E2Eは、これで状態を読む
+type PlayState = { phase: string; vl: number; respawns: number; [key: string]: unknown }
+type PlayHook = { course(): unknown; start(): void; setInput(left: number, right: number): void; state(): PlayState }
+type PlayWindow = Window & { __play?: PlayHook }
+
 // 画面のE2E（#192）。公開後の確認（scripts/e2e-hosting.js）と同じ内容を、PRの段階で、ビルド済みの画面に対して動かす。
 // 画面は、スマホ幅（390px）。主要な画面は、撮影して、PRのコメントへ画像で出す（スマホで見られるように）。
 // 学習・AWSには、つながない（#25）。ログインは、無効のビルドで確かめる（ログイン前の案内は、ログインが有効なときの動き）。
@@ -33,9 +38,9 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
   expect(await page.locator('#courses button').count(), '固定コースが3本ある').toBe(3)
   expect(await page.locator('#model option:not([disabled])').count(), 'メインの選択欄に、モデルが並ぶ').toBeGreaterThanOrEqual(2)
   await loaded(page)
+  const timeBefore = await page.textContent('#time')
   await page.click('#play')
-  await page.waitForTimeout(800)
-  expect(await page.textContent('#time'), '再生できる（時間が進む）').toMatch(/\d/)
+  await expect.poll(() => page.textContent('#time'), { message: '再生できる（時間が進む）', timeout: 5000 }).not.toBe(timeBefore)
   expect(await page.locator('#info').count(), 'コースとモデルの情報は、下に出さない').toBe(0)
   expect(await page.textContent('#version'), 'バージョンと更新日時（日本時間）が出る').toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
   await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
@@ -98,23 +103,23 @@ test('学習: ログイン前は、学習を始めるボタンが出ない', asy
 
 test('手動運転: 操作が反映され、コースアウトでスピンして、コース上に戻る', async ({ page }, testInfo) => {
   await page.goto('/play.html')
-  await page.waitForFunction(() => document.querySelector('#login-required') || (window as any).__play?.course())
+  await page.waitForFunction(() => document.querySelector('#login-required') || (window as unknown as PlayWindow).__play?.course())
   if (await page.locator('#login-required').count()) {
     // ログインが有効なビルド（公開URL）では、ログイン前は、案内が出る。ログイン済みの状態にして、ゲームを確かめる
     expect((await page.locator('#login-required').textContent()) ?? '').toContain('手動運転は、ログイン後に使えます')
     await page.evaluate(() => localStorage.setItem('toio-session', JSON.stringify({ token: 'e2e', expiresAt: Math.floor(Date.now() / 1000) + 3600, userId: 'google:e2e' })))
     await page.reload()
   }
-  await page.waitForFunction(() => (window as any).__play?.course())
-  await page.evaluate(() => (window as any).__play.start())
-  await page.waitForFunction(() => (window as any).__play.state().phase === 'run')
+  await page.waitForFunction(() => (window as unknown as PlayWindow).__play?.course())
+  await page.evaluate(() => (window as unknown as { __play: PlayHook }).__play.start())
+  await page.waitForFunction(() => (window as unknown as { __play: PlayHook }).__play.state().phase === 'run')
   await captureScreenshot(page, testInfo, 'play', '手動運転（スタート直後）')
-  await page.evaluate(() => (window as any).__play.setInput(1, 1))
-  await page.waitForFunction(() => (window as any).__play.state().vl > 0, null, { timeout: 5000, polling: 'raf' })
+  await page.evaluate(() => (window as unknown as { __play: PlayHook }).__play.setInput(1, 1))
+  await page.waitForFunction(() => (window as unknown as { __play: PlayHook }).__play.state().vl > 0, null, { timeout: 5000, polling: 'raf' })
   // 直進を続けると、コースアウトする。その場でスピンし、止めておけば、コース上に戻って再開する（#51）
-  await page.waitForFunction(() => (window as any).__play.state().phase === 'spin', null, { timeout: 15000, polling: 'raf' })
-  await page.evaluate(() => (window as any).__play.setInput(0, 0))
-  await page.waitForFunction(() => { const s = (window as any).__play.state(); return s.phase === 'run' && s.respawns >= 1 }, null, { timeout: 8000, polling: 'raf' })
+  await page.waitForFunction(() => (window as unknown as { __play: PlayHook }).__play.state().phase === 'spin', null, { timeout: 15000, polling: 'raf' })
+  await page.evaluate(() => (window as unknown as { __play: PlayHook }).__play.setInput(0, 0))
+  await page.waitForFunction(() => { const s = (window as unknown as { __play: PlayHook }).__play.state(); return s.phase === 'run' && s.respawns >= 1 }, null, { timeout: 8000, polling: 'raf' })
 })
 
 test('PWA: Service Workerとmanifestがあり、圏外でも、一度開いた画面と結果が開く', async ({ browser, baseURL, request }) => {

@@ -9,6 +9,11 @@ const RATES = [0.5, 1, 2, 4]
  * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
  * ``lap`` か ``course`` が変わったら、頭から再生し直す。
  */
+const playLabelOf = (playing: boolean, atEnd: boolean) => {
+  if (playing) return '⏸ 一時停止'
+  return atEnd ? '↻ もう一度' : '▶ 再生'
+}
+
 export default function ReplayPlayer({ course, lap, dt, body, real = true }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean }) {
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -74,21 +79,27 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
   const fi = Math.min(Math.floor(frame), max)
   const speed = fi ? Math.hypot(frames[fi][0] - frames[fi - 1][0], frames[fi][1] - frames[fi - 1][1]) / dt : 0
   const atEnd = frame >= max
-  const playLabel = playing ? '⏸ 一時停止' : atEnd ? '↻ もう一度' : '▶ 再生'
+  const playLabel = playLabelOf(playing, atEnd)
 
   return (
     <>
       <canvas id="cv" ref={canvasRef} />
       <input
         type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
-        onChange={(e) => { setPlaying(false); moveTo(Number(e.target.value)) }}
+        onChange={(e) => {
+          setPlaying(false)
+          moveTo(Number(e.target.value))
+        }}
       />
       <div className="stat">
         <span id="time">{`${(fi * dt).toFixed(1)} / ${(max * dt).toFixed(1)} 秒`}</span>
         <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>
       </div>
       <div className="ctl-row">
-        <button id="play" onClick={() => { if (!playing && atEnd) moveTo(0); setPlaying(!playing) }}>{playLabel}</button>
+        <button id="play" onClick={() => {
+          if (!playing && atEnd) moveTo(0)
+          setPlaying(!playing)
+        }}>{playLabel}</button>
         {RATES.map((r) => (
           <button key={r} data-rate={r} className={r === rate ? 'on' : ''} onClick={() => setRate(r)}>{r}x</button>
         ))}

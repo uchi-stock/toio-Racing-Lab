@@ -41,7 +41,7 @@ describe('RunPicker', () => {
 
   it('splitRuns: 印の無い結果は、メインに入る', () => {
     const { main, archive } = splitRuns([{ archived: true }, {}, { archived: false }])
-    expect(main.length).toBe(2)
-    expect(archive.length).toBe(1)
+    expect(main).toHaveLength(2)
+    expect(archive).toHaveLength(1)
   })
 })

@@ -13,9 +13,9 @@ const LAPS = { dt: 0.1, laps: { box: { completed: true, lap_time: 4.2, frames: [
 const mockFetch = (fail = false) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
-    const body = url.includes('index_v5') ? { runs: RUNS }
-      : url.includes('benchmark_v5') ? { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
-      : LAPS
+    let body: unknown = LAPS
+    if (url.includes('index_v5')) body = { runs: RUNS }
+    else if (url.includes('benchmark_v5')) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 
@@ -31,7 +31,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 const loaded = async () => {
   const r = render(<Play />)
-  await waitFor(() => expect(r.container.querySelectorAll('#courses button').length).toBe(2))
+  await waitFor(() => expect(r.container.querySelectorAll('#courses button')).toHaveLength(2))
   await waitFor(() => expect(hook().state()).not.toBeNull())
   return r
 }
@@ -40,7 +40,7 @@ describe('Play（手動運転）', () => {
   it('コースと、勝負するAIを出す。AIの既定は「人間並み」。コースの寸法と、タブの現在地も出す', async () => {
     const { container } = await loaded()
     expect((container.querySelector('#ghost') as HTMLSelectElement).value).toBe('human')
-    expect(container.querySelectorAll('#ghost option').length).toBe(3) // なし＋2つ
+    expect(container.querySelectorAll('#ghost option')).toHaveLength(3) // なし＋2つ
     expect(container.querySelector('#sub')?.textContent).toBe('箱（幅 20＝約28mm、全長 600＝約83cm）')
     expect(container.querySelector('#courses button.on')?.textContent).toBe('箱')
     expect(container.querySelector('.tabs a.on')?.textContent).toBe('手動運転')

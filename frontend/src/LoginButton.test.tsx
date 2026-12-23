@@ -40,7 +40,7 @@ describe('ログインの設定があるとき', () => {
     expect(container.querySelector('#login-required')?.textContent).toContain('手動運転は、ログイン後に使えます')
     expect(container.querySelector('#login-area')?.textContent).toContain('ログインすると、手動運転と学習ができます')
     await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1))
-    expect(container.querySelectorAll('#google-button').length).toBe(1)
+    expect(container.querySelectorAll('#google-button')).toHaveLength(1)
   })
 
   it('Googleのログインが終わると、APIでセッションに交換し、中身が使えるようになる（ログアウトで、戻る）', async () => {

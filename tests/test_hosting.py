@@ -190,3 +190,15 @@ def test_duplication_check_is_enabled_with_the_standard_threshold():
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     assert "enable_duplication_check: true" in ci
     assert "duplication_threshold: 5" in ci
+
+
+def test_lint_rules_that_reached_zero_are_errors():
+    """lint（#213）。0件にできたルールは、errorへ上げ、後戻りさせない。"""
+    config = (ROOT / "frontend" / "eslint.config.js").read_text(encoding="utf-8")
+    for rule in (
+        "sonarjs/prefer-specific-assertions",
+        "@typescript-eslint/no-explicit-any",
+        "sonarjs/no-nested-conditional",
+        "jsx-a11y/label-has-associated-control",
+    ):
+        assert f"'{rule}': 'error'" in config

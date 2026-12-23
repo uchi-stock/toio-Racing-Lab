@@ -55,7 +55,12 @@ function fakeCtx() {
   const methods = ['fillRect', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'stroke', 'fill', 'setLineDash', 'save', 'restore', 'translate', 'rotate', 'roundRect']
   for (const m of methods) target[m] = vi.fn(() => { calls[m] = (calls[m] ?? 0) + 1 })
   const ctx = new Proxy(target, {
-    set(t, k: string, v) { (writes[k] ??= []).push(v); t[k] = v; return true },
+    set(t, k: string, v) {
+      writes[k] ??= []
+      writes[k].push(v)
+      t[k] = v
+      return true
+    },
   })
   return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, writes }
 }

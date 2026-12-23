@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 describe('Results（走行結果: タイム表の部分）', () => {
   it('行と列を出す。いちばん速いタイムは強調し、未完走は赤、完走数の足りない合計に「n/m完走」を出す', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#table tr').length).toBe(3)) // 見出し＋2モデル
+    await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3)) // 見出し＋2モデル
     const rows = [...container.querySelectorAll('#table tr')]
     expect(rows[0].textContent).toContain('富士スピードウェイ')
     const pp = [...rows[1].querySelectorAll('td')]
@@ -39,14 +39,14 @@ describe('Results（走行結果: タイム表の部分）', () => {
 
   it('数字を押すと、そのコースとモデルのプレビューへ移る（版・コース・モデルを引き継ぐ）', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#table a.time').length).toBe(4))
+    await waitFor(() => expect(container.querySelectorAll('#table a.time')).toHaveLength(4))
     const link = container.querySelectorAll('#table a.time')[1] as HTMLAnchorElement // Pure Pursuit の富士
     expect(link.getAttribute('href')).toBe('./?v=v5&course=fuji&model=pp')
   })
 
   it('版を切り替えると、アドレスと説明が変わる', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#table tr').length).toBe(3))
+    await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
     fireEvent.click(container.querySelector('#ver button[data-ver="v2"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=v2'))
     expect(container.querySelector('#verinfo')?.textContent).toContain('公式プレイマットに収まる大きさ')
@@ -66,8 +66,8 @@ describe('Results（走行結果: タイム表の部分）', () => {
       const { container } = render(<Results />)
       await waitFor(() => expect(container.querySelectorAll('tbody tr, tr').length).toBeGreaterThan(3))
       expect(container.textContent).toContain('PPO 旧')
-      expect(container.querySelectorAll('#table .archived-tag').length).toBe(1)
-      expect(container.querySelectorAll('#runs .archived-tag').length).toBe(1) // 詳細カードにも、同じ印
+      expect(container.querySelectorAll('#table .archived-tag')).toHaveLength(1)
+      expect(container.querySelectorAll('#runs .archived-tag')).toHaveLength(1) // 詳細カードにも、同じ印
     } finally {
       RUNS.pop()
     }
@@ -104,7 +104,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('1つの画面に、タイム表と、結果ごとの詳細カードが出る。初めは、合計が速い順（未完走は後ろ）', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
     expect(cardIds(container)).toEqual(rowIds(container)) // 表と詳細は、同じ並び
     expect((container.querySelector('[data-run-row="a"] a.name-link') as HTMLAnchorElement).getAttribute('href')).toBe('#run-a') // 表から詳細へ
@@ -113,7 +113,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('基準（同じ操作方式のPure Pursuit）との差と改善率。未完走・基準そのものは、比べない', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     expect(cmp(container, 'b')).toBe('−2.00 秒（20.0%速い）') // 8 対 基準10
     expect(cmp(container, 'a')).toBe('+20.00 秒（200.0%遅い）')
     expect(cmp(container, 'ad')).toBe('+2.00 秒（20.0%遅い）')
@@ -126,7 +126,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('コースで絞ると、そのコースのタイムで比べる（未完走のコースは、比べない）', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     fireEvent.click(container.querySelector('#course-filter button[data-course-filter="oval"]') as HTMLElement)
     expect([...container.querySelectorAll('#table tr')][0].textContent).not.toContain('富士')
     expect(container.querySelector('#table th')?.textContent).toBe('モデル')
@@ -138,7 +138,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('種類で絞る。絞っても、基準との比較は消えない', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     fireEvent.click(container.querySelector('#kind-filter button[data-kind="ppo"]') as HTMLElement)
     expect(rowIds(container)).toEqual(['b', 'a', 'half'])
     expect(cmp(container, 'b')).toBe('−2.00 秒（20.0%速い）')
@@ -149,7 +149,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('並べ替え: 新しい順に切り替わる。表と詳細は、同じ並びのまま', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     fireEvent.click(container.querySelector('#sort button[data-sort="newest"]') as HTMLElement)
     expect(rowIds(container)).toEqual(['half', 'ad', 'b', 'a', 'pp'])
     expect(cardIds(container)).toEqual(rowIds(container))
@@ -157,7 +157,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('詳細: 合計・コース別のタイムとコースアウト・検証・学習のパラメータ・走行の再生への入口', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     const card = container.querySelector('#runs [data-run="a"]') as HTMLElement
     expect(card.textContent).toContain('30.00 秒')
     expect(card.textContent).toContain('基準の 3.0 倍')
@@ -174,7 +174,7 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
 
   it('絞り込みの結果が0件のときは、その旨を出す（版を切り替えたら、コースの絞り込みは全コースに戻る）', async () => {
     const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card').length).toBe(5))
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
     fireEvent.click(container.querySelector('#course-filter button[data-course-filter="fuji"]') as HTMLElement)
     fireEvent.click(container.querySelector('#ver button[data-ver="v4"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=v4'))

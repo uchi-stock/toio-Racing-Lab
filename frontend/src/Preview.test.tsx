@@ -26,7 +26,9 @@ const bench = { courses: [course('oval', 'オーバルなど（易しい）'), c
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const body = url.includes('index_') ? index : url.includes('benchmark_') ? bench : { dt: 0.05, laps: { oval: lap, fuji: lap } }
+    let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap } }
+    if (url.includes('index_')) body = index
+    else if (url.includes('benchmark_')) body = bench
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 }

@@ -101,7 +101,7 @@ describe('結果の文面', () => {
 
   it('自己ベストを更新したら、新しい値を返す。前より遅ければ、前のベストを出す', () => {
     const a = resultLines(done(12.3, 1), null, null)
-    expect(a.best).toBe(12.3)
+    expect(a.best).toBeCloseTo(12.3, 5)
     expect(a.lines[0]).toEqual(['あなた: ', { b: '12.30 秒' }, '（コースアウト 1回・スピン分を含む）'])
     expect(a.lines[1]).toEqual(['🎉 このコースの自己ベストです'])
     const b = resultLines(done(15), null, 12.3)

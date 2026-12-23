@@ -3,6 +3,8 @@ import { buildSwConfig } from './swConfigPlugin'
 
 function evalConfig(source: string): Record<string, unknown> {
   const self: { SW_CONFIG?: Record<string, unknown> } = {}
+  // 生成した sw-config.js の中身を、実際に評価して確かめるテスト。評価するのは、このリポジトリが生成した文字列だけ
+  // eslint-disable-next-line sonarjs/code-eval
   new Function('self', source)(self)
   return self.SW_CONFIG as Record<string, unknown>
 }
