@@ -1,0 +1,78 @@
+"""ログイン後の流れをブラウザで通す確認（#54 段階3）の、静的な検証。
+
+実際のブラウザ・AWSは、手動のworkflow（aws-verify-login）で動かす。ここでは、
+スクリプトと、workflowの組み立て（順序・鍵を捨てる・券を出さない）が崩れないことを守る。
+"""
+
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "e2e-login.js"
+WORKFLOW = ROOT / ".github" / "workflows" / "aws-verify-login.yml"
+
+
+def _steps():
+    data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return data["jobs"]["login"]["steps"]
+
+
+def _index(steps, needle):
+    for i, s in enumerate(steps):
+        if needle in (s.get("name") or "") or needle in (s.get("run") or ""):
+            return i
+    raise AssertionError(f"ステップが見つかりません: {needle}")
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="nodeが無い")
+def test_script_has_valid_syntax_and_refuses_missing_arguments():
+    assert subprocess.run(["node", "--check", str(SCRIPT)], check=False).returncode == 0
+    r = subprocess.run(["node", str(SCRIPT)], capture_output=True, text=True, check=False)
+    assert r.returncode == 2  # 引数が無ければ、ブラウザを起動せずに、使い方を出して終わる
+
+
+def test_script_never_prints_the_token():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "readFileSync(tokenFile" in text  # 券は、ファイルから読む（引数・環境変数では、受け取らない）
+    for line in text.splitlines():
+        if "console." in line or "ok(" in line:
+            assert "token" not in line.lower().replace("tokenfile", ""), line  # 券を、表示・記録の行に出さない
+
+
+def test_script_checks_the_whole_flow():
+    text = SCRIPT.read_text(encoding="utf-8")
+    for needle in ("#train-form", "#start", "COMPLETED", ".run-total", "/results.html", ".mine-tag", "verify:bot"):
+        assert needle in text, needle  # 学習の依頼→結果が出る→走行結果に出る、の各段階を見ている
+    assert "toio-session" in text  # 画面の保存領域（SESSION_KEY）へ、券を入れる
+
+
+def test_workflow_runs_browser_flow_before_discarding_the_key():
+    steps = _steps()
+    build = _index(steps, "画面をビルドする")
+    serve = _index(steps, "画面を配信する")
+    browser = _index(steps, "e2e-login.js")
+    discard = _index(steps, "鍵を捨てる")
+    assert build < serve < browser < discard  # 鍵が生きている間に、確認が終わる
+    assert steps[discard].get("if") == "always()"  # 失敗しても、鍵を捨てる
+    assert "verify_session.py remove" in steps[discard]["run"]
+
+
+def test_workflow_builds_against_the_verify_api_only():
+    steps = _steps()
+    build = steps[_index(steps, "画面をビルドする")]
+    env = build["env"]
+    assert env["VITE_API_URL"] == "${{ env.URL }}"  # 確認用のAPI（本番ではない）
+    assert env["VITE_GOOGLE_CLIENT_ID"].startswith("verify-dummy")  # 本番のクライアントIDを使わない
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "GOOGLE_OAUTH_CLIENT_ID" not in text and "toio-lab-api" not in text.replace("toio-lab-verify-api", "")
+    assert re.search(r"--port 4173", text)  # 確認用のAPIが許す送信元（localhost:4173）と同じ
+
+
+def test_workflow_has_a_time_limit():
+    data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    assert data["jobs"]["login"]["timeout-minutes"] <= 40  # 学習の待ち（14分）より長く、暴走しない長さ
