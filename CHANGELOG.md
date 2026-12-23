@@ -1,3 +1,10 @@
+# [1.51.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.2...v1.51.0) (2026-12-23)
+
+
+### Features
+
+* **infra:** 新しいバージョンが出るたびに、公開のあとで、ログイン後の確認を動かす ([#323](https://github.com/uchi-stock/toio-Racing-Lab/issues/323)) ([da8d341](https://github.com/uchi-stock/toio-Racing-Lab/commit/da8d3414adb711c387fcd93ef3d6c7e67a97d4ac)), closes [#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54)
+
 ## [1.50.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.1...v1.50.2) (2026-12-23)
 
 
