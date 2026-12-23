@@ -10,6 +10,10 @@
 6. 並走する道（弧の長さで離れた2か所）が、道幅の ``GAP_TARGET`` 倍より近い所を、少しずつ押し広げる。道が重ならないようにするため。実際のコースは、道幅に対して、並走する道が近い
 7. 仕上げに、細かいギザギザを除き、なめらかにする（低周波だけを残す）
 
+立体交差のあるコース（鈴鹿サーキットの本コース。8の字）は、平面のマットでは、交差点になる（``crossings`` = 1）。
+6の押し広げでは、交差点の近く（2本の道が、斜めに交わる所）を、除く。並走する（向きが近い）道だけを、押し広げる。
+交差点でも、シミュレーターは、前回の位置の近くだけを探すため（``Track.project`` の ``hint``）、道を取り違えない。
+
 実際のコースの全長・幅員は、公式ページの値（``length_m``・``width_m``）。toio用の形は、それをA3に縮めた別物で、道幅の比は、実際より広い。
 """
 
@@ -31,6 +35,7 @@ PATH = Path(__file__).resolve().parents[2] / "app" / "results" / f"benchmark_{VE
 MAX_STRETCH = 1.3  # 縦を、横に対して、最大何倍まで引き延ばすか
 GAP_TARGET = 1.2  # 並走する道の中心線の間隔を、道幅の何倍以上にするか（押し広げの目標）。富士は、約1.13倍
 HARMONICS = 28  # 仕上げのなめらかさ。残す周波数の数（小さいほど、なめらか）
+CROSS_COS = 0.8  # 2本の道の向きの角のcosが、これより小さい（約37度より大きく交わる）所は、並走ではなく、交差として扱う
 
 
 @dataclass(frozen=True)
@@ -46,6 +51,8 @@ class KartCourse:
     width: float  # toio用の道幅 [ユニット]
     ratio: float  # 曲がりの半径の下限 ÷ 道幅（これより急な所を丸める）
     note: str
+    stretch: float = MAX_STRETCH  # 縦を、横に対して、最大何倍まで引き延ばすか
+    crossings: int = 0  # 平面での交差点の数（立体交差の8の字は、1）
 
 
 # 鈴鹿サーキット南コース。公式の案内図（https://www.suzukacircuit.jp/course_s/ の「南コース」の図）の線を、トレースした。
@@ -73,6 +80,30 @@ SUZUKA_SOUTH = (
     (712, 221), (736, 227), (760, 233), (784, 239), (808, 246), (831, 252), (855, 257),
 )
 
+# 鈴鹿サーキットの本コース（国際レーシングコース）。公式のコースガイドのPDF（https://www.suzukacircuit.jp/course_s/ の
+# 「コースガイドPDFダウンロード」）の1ページ目、「Sector 位置」の図の、コースの太い線を、トレースした。
+# 座標は、その図を300dpiで書き出した画像の画素（x は右向き、y は下向き。図の左上が、原点）。1周は、運転する順に並べた。
+# 走る向きは、グランドスタンドの直線（右下向き）→ 1・2コーナー → S字・逆バンク → デグナー → 立体交差（くぐる）→ ヘアピン
+# → スプーン → 西ストレート → 立体交差（越える）→ 130R → シケイン → 最終コーナー。立体交差は、平面では、1か所の交差点になる。
+SUZUKA_CIRCUIT = (
+    (870, 62), (930, 102), (1000, 146), (1070, 190), (1130, 228), (1170, 252),
+    (1190, 262), (1198, 280), (1199, 305), (1196, 330), (1182, 348), (1157, 359),
+    (1135, 350), (1108, 326), (1080, 303), (1060, 290), (1035, 284), (1010, 289),
+    (995, 287), (975, 272), (960, 245), (950, 227), (935, 217), (910, 217),
+    (885, 222), (860, 227), (840, 220), (830, 200), (829, 180), (830, 150),
+    (825, 125), (810, 107), (785, 92), (750, 85), (710, 92), (680, 107),
+    (660, 125), (645, 165), (625, 220), (610, 262), (590, 272), (560, 287),
+    (545, 293), (535, 285), (520, 262), (505, 245), (488, 218), (470, 182),
+    (455, 150), (449, 125), (452, 95), (448, 65), (440, 57), (432, 62),
+    (425, 85), (415, 120), (402, 155), (390, 178), (375, 195), (360, 205),
+    (330, 215), (300, 218), (250, 215), (210, 205), (180, 180), (150, 150),
+    (130, 128), (100, 102), (70, 92), (40, 105), (25, 130), (23, 155),
+    (32, 172), (55, 182), (100, 195), (150, 210), (200, 222), (250, 230),
+    (300, 234), (350, 236), (400, 238), (450, 240), (500, 240), (560, 239),
+    (585, 220), (600, 190), (625, 148), (650, 102), (672, 68), (690, 50),
+    (712, 40), (750, 30), (785, 22), (820, 30), (845, 45),
+)
+
 KART_COURSES: tuple[KartCourse, ...] = (
     KartCourse(
         id="suzuka-south",
@@ -88,21 +119,51 @@ KART_COURSES: tuple[KartCourse, ...] = (
         note="公式の案内図の線をトレースして、A3に収まる大きさにした形です。実際の全長は1,264m、幅員は10mです。"
         "道幅は、toioが通れる幅にしたため、実際より広くなっています。折り返しの急な所は、少し丸めています。",
     ),
+    KartCourse(
+        id="suzuka-circuit",
+        label="鈴鹿サーキット（レーシングコース）風",
+        location="三重県鈴鹿市",
+        length_m=5807,
+        width_m=10,
+        source_title="鈴鹿サーキット コースガイド（レーシングコース）",
+        source_url="https://www.suzukacircuit.jp/course_s/",
+        points=tuple(SUZUKA_CIRCUIT),
+        width=26.0,
+        ratio=0.35,
+        stretch=2.4,
+        crossings=1,
+        note="公式のコースガイドの図の線をトレースして、A3に収まる大きさにした形です。実際の全長は5,807m（4輪）、幅員は10〜16mです。"
+        "実際は立体交差ですが、この形では、1か所が平らな交差点になっています。道幅は、toioが通れる幅にしたため、実際より広く、"
+        "並走する道の間隔と、縦の長さを、引き延ばしています。",
+    ),
 )
 
 
-def parallel_gap(points: np.ndarray, width: float) -> float:
+def _tangents(p: np.ndarray) -> np.ndarray:
+    t = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+    return t / np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
+
+
+def _crossing_pairs(p: np.ndarray) -> np.ndarray:
+    """向きが大きく違う（交差している）点の組。並走する道の検査から除く。"""
+    t = _tangents(p)
+    return np.abs(t @ t.T) < CROSS_COS
+
+
+def parallel_gap(points: np.ndarray, width: float, crossings: int = 0) -> float:
     """並走する道の中心線の、最小の間隔。弧の長さで、道幅の4倍より離れた2点の組だけを見る。道幅より小さいと、道が重なる。"""
     p = np.asarray(points, dtype=float)
     seg = np.linalg.norm(np.diff(np.vstack([p, p[0]]), axis=0), axis=1)
     s, total = np.r_[0.0, np.cumsum(seg)][:-1], float(seg.sum())
     d = np.linalg.norm(p[:, None, :] - p[None, :, :], axis=2)
     ds = np.abs(s[:, None] - s[None, :])
-    d = np.where(np.minimum(ds, total - ds) > 4.0 * width, d, np.inf)
-    return float(d.min())
+    ok = np.minimum(ds, total - ds) > 4.0 * width
+    if crossings:
+        ok &= ~_crossing_pairs(p)
+    return float(np.where(ok, d, np.inf).min())
 
 
-def _spread(p: np.ndarray, width: float, box: tuple[float, float, float, float], iters: int = 400) -> np.ndarray:
+def _spread(p: np.ndarray, width: float, box: tuple[float, float, float, float], iters: int = 400, crossings: int = 0) -> np.ndarray:
     """並走する道が近すぎる所を、少しずつ押し広げる。元の形に戻る力と、なめらかにする力、用紙の範囲に収める力を、合わせる。"""
     target = GAP_TARGET * width
     lo, hi = np.array(box[:2]), np.array(box[2:])
@@ -114,6 +175,8 @@ def _spread(p: np.ndarray, width: float, box: tuple[float, float, float, float],
         d = np.linalg.norm(diff, axis=2)
         ds = np.abs(s[:, None] - s[None, :])
         near = (np.minimum(ds, total - ds) > 4.0 * width) & (d < target)
+        if crossings:
+            near &= ~_crossing_pairs(p)  # 交差する所は、押し広げない
         if not near.any():
             break
         gap = np.where(near, (target - d) / np.maximum(d, 1e-9), 0.0)
@@ -146,12 +209,12 @@ def build_points(course: KartCourse, page: str = "a3") -> np.ndarray:
     box_w, box_h = aw - 2 * margin - course.width, ah - 2 * margin - course.width
     bb = raw.max(axis=0) - raw.min(axis=0)
     sx = box_w / bb[0]
-    sy = min(box_h / bb[1], MAX_STRETCH * sx)  # 縦は、余裕のある分だけ引き延ばす
+    sy = min(box_h / bb[1], course.stretch * sx)  # 縦は、余裕のある分だけ引き延ばす
     q = raw * np.array([sx, sy])
     p = svg_layouts.relax(svg_layouts.resample(q, 2.0), course.ratio * course.width)
     center = (p.max(axis=0) + p.min(axis=0)) / 2.0
     half = np.array([box_w, box_h]) / 2.0
-    p = _spread(p, course.width, (center[0] - half[0], center[1] - half[1], center[0] + half[0], center[1] + half[1]))
+    p = _spread(p, course.width, (center[0] - half[0], center[1] - half[1], center[0] + half[0], center[1] + half[1]), crossings=course.crossings)
     p = _smooth(p)
     return p - (p.max(axis=0) + p.min(axis=0)) / 2.0 + np.array(mat.MAT_CENTER)
 
