@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: toio AI Racing Lab - ログイン後の自動確認のための、確認専用の系統（#54）
+
+# 注意: このファイルは公開リポジトリに置く。アカウントIDなどは書かず、疑似パラメータで参照する。
+#
+# 目的: 公開のたびに、ログイン後の流れ（学習の依頼→実行→結果の表示）を、自動で確かめる。
+# 本番とは、データ・署名の鍵・入口を分ける。確認用の鍵は、実行のたびに作って、捨てる（本番の鍵には触れない）。
+# 分けるもの: ジョブのテーブル・結果のバケット・学習のタスクのロール・タスク定義・ログ
+# 共用するもの: ECSのクラスター・学習のイメージ（読むだけ）・タスクの実行ロール（イメージを引く・ログを書くだけ）
+# 使わない間は、費用がほぼ発生しない（従量課金のテーブル・使った分だけのタスク）。
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: toio-lab-verify
+    Description: 各リソース名の先頭（本番の toio-lab と、名前が重ならないようにする）
+  ClusterName:
+    Type: String
+    Description: 学習を動かすECSクラスター名（本番の土台の ClusterName。共用する）
+  ExecutionRoleArn:
+    Type: String
+    Description: タスクの実行ロール（本番の土台の ExecutionRoleArn。イメージを引く・ログを書くだけ）
+  TrainRepositoryName:
+    Type: String
+    Description: 学習のイメージのECRリポジトリ名（本番の土台の TrainRepositoryName。読むだけ）
+  LogRetentionDays:
+    Type: Number
+    Default: 7
+  ResultRetentionDays:
+    Type: Number
+    Default: 3
+    Description: 結果・配布物を、残す日数（確認用なので、短い）
+
+Resources:
+  # 確認用の、結果と配布物の置き場。本番のバケットには、書かない。数日で消える
+  VerifyBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-all
+            Status: Enabled
+            ExpirationInDays: !Ref ResultRetentionDays
+          - Id: abort-multipart
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+  # 確認用の、ジョブのテーブル（本番と同じ構造。本番のデータには、触れない）
+  VerifyJobTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${Prefix}-jobs"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: training_id
+          AttributeType: S
+        - AttributeName: user_id
+          AttributeType: S
+        - AttributeName: created_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: training_id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: by-user
+          KeySchema:
+            - AttributeName: user_id
+              KeyType: HASH
+            - AttributeName: created_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${Prefix}/train"
+      RetentionInDays: !Ref LogRetentionDays
+
+  # 学習のタスクが使うロール。確認用のバケットとテーブルだけに、触れる
+  TaskRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Prefix}-task"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: job-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject]
+                Resource: !Sub "${VerifyBucket.Arn}/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt VerifyBucket.Arn
+              - Effect: Allow
+                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+                Resource: !GetAtt VerifyJobTable.Arn
+
+  TrainTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${Prefix}-train"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "2048"
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      TaskRoleArn: !GetAtt TaskRole.Arn
+      ContainerDefinitions:
+        - Name: train
+          Image: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${TrainRepositoryName}:latest"
+          Essential: true
+          Environment:
+            - Name: MODEL_BUCKET
+              Value: !Ref VerifyBucket
+            - Name: JOB_TABLE
+              Value: !Ref VerifyJobTable
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: train
+
+Outputs:
+  BucketName:
+    Value: !Ref VerifyBucket
+  JobTableName:
+    Value: !Ref VerifyJobTable
+  TaskDefinitionFamily:
+    Value: !Sub "${Prefix}-train"
+  TaskRoleArn:
+    Value: !GetAtt TaskRole.Arn
