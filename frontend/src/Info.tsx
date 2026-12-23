@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { CONTROLLER_LABELS } from './lib/runs'
@@ -15,7 +15,7 @@ const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, late
 
 /** 「コースとモデルの情報」の画面。プレビューで選んでいたコース・モデルを、アドレスで引き継ぐ。 */
 export default function InfoScreen() {
-  const params = useRef(new URLSearchParams(location.search)).current
+  const [params] = useState(() => new URLSearchParams(location.search))
   const version = parseVersion(params.get('v'))
   const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [error, setError] = useState(false)
