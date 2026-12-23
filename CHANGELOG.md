@@ -1,3 +1,10 @@
+## [1.26.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.26.0...v1.26.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **app:** コース名「オーバルなど」を「オーバル」に変える ([#230](https://github.com/uchi-stock/toio-Racing-Lab/issues/230)) ([d96b8b1](https://github.com/uchi-stock/toio-Racing-Lab/commit/d96b8b193e628210852d6d8d5fed7b0e6812a465)), closes [#229](https://github.com/uchi-stock/toio-Racing-Lab/issues/229)
+
 # [1.26.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.25.0...v1.26.0) (2026-12-23)
 
 
