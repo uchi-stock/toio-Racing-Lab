@@ -254,3 +254,27 @@ def test_worker_failure_shows_users_only_the_friendly_message_and_logs_the_detai
     job = run_worker(store, FakeStorage(), "t1", tmp_path / "work", train=fake_train(), measure=measure)
     assert job.status == JobStatus.FAILED and job.error == FAILURE_MESSAGE and "/app/" not in job.error
     assert "FileNotFoundError" in capsys.readouterr().out  # 詳細は、ログ（標準出力）へ
+
+
+def test_a_resume_with_a_different_action_mode_is_refused_with_a_reason(monkeypatch, tmp_path):
+    """続きのモデルと、操作のしかたが違うと、SB3が「Action spaces do not match」で落ちる（#178）。理由つきで断る（学習は実行しない）。"""
+    from toio_racer.jobs.runner import submit_job, train_with_pipeline
+    from toio_racer.learning import train as train_module
+
+    def boom(**kwargs):
+        raise ValueError("Action spaces do not match: Discrete(13) != Box(-1.0, 1.0, (2,), float32)")
+
+    monkeypatch.setattr(train_module, "train", boom)
+    store = LocalJobStore(tmp_path / "jobs")
+    job = submit_job(store, user_id="google:1", training_config={"timesteps": 1000}, parent_model_id="parent1")
+    model = tmp_path / "parent.zip"
+    model.write_bytes(b"x")
+    with pytest.raises(JobRequestError, match="操作のしかた"):
+        train_with_pipeline(job, out_dir=str(tmp_path / "out"), resolve_model=lambda _id: str(model))
+
+    def other(**kwargs):  # 別のエラーは、そのまま（理由を変えない）
+        raise ValueError("something else")
+
+    monkeypatch.setattr(train_module, "train", other)
+    with pytest.raises(ValueError, match="something else"):
+        train_with_pipeline(job, out_dir=str(tmp_path / "out"), resolve_model=lambda _id: str(model))

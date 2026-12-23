@@ -215,11 +215,16 @@ def train_with_pipeline(job: TrainingJob, *, on_progress=None, on_checkpoint=Non
         if resume is None:
             raise JobRequestError(f"元のモデルが見つかりません: {job.parent_model_id}")
     hp = {k: tc[k] for k in HYPERPARAMETERS if k in tc}
-    meta = train(
-        timesteps=tc["timesteps"], name=job.training_id, out_dir=out_dir, seed=tc["seed"],
-        reward_config=RewardConfig(**job.reward_config), action_mode=tc["action_mode"], reaction=tc["reaction"],
-        conditions=conditions_from_track_set(job.track_set), resume_from=resume, max_seconds=job.max_seconds,
-        checkpoint_every=max(tc["timesteps"] // 10, 1000), on_progress=on_progress, on_checkpoint=on_checkpoint, **hp,
-    )
+    try:
+        meta = train(
+            timesteps=tc["timesteps"], name=job.training_id, out_dir=out_dir, seed=tc["seed"],
+            reward_config=RewardConfig(**job.reward_config), action_mode=tc["action_mode"], reaction=tc["reaction"],
+            conditions=conditions_from_track_set(job.track_set), resume_from=resume, max_seconds=job.max_seconds,
+            checkpoint_every=max(tc["timesteps"] // 10, 1000), on_progress=on_progress, on_checkpoint=on_checkpoint, **hp,
+        )
+    except ValueError as e:
+        if "spaces do not match" in str(e):  # 続きのモデルと、操作の種類が違う（#178）。依頼の側で防ぐが、古い依頼のために、理由つきで断る
+            raise JobRequestError("続きから学習するモデルとは、操作のしかた（実機と同じ・なめらか）を同じにしてください") from None
+        raise
     meta["model_uri"] = str(Path(out_dir) / job.training_id / "model.zip")
     return meta
