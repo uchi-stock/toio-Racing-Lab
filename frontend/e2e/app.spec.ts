@@ -34,9 +34,12 @@ const loaded = (page: Page) =>
 
 test('プレビュー: コースとモデルを選んで再生できる', async ({ page }, testInfo) => {
   await page.goto('/?v=v5&course=fuji')
-  await page.waitForFunction(() => document.querySelector('#courses button') && (document.querySelector('#model') as HTMLSelectElement).options.length > 1)
+  await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 1)
   expect(await page.locator('#courses button').count(), '固定コースが3本ある').toBe(3)
-  expect(await page.locator('#model option:not([disabled])').count(), 'メインの選択欄に、モデルが並ぶ').toBeGreaterThanOrEqual(2)
+  expect(await page.locator('#model button').count(), 'メインのモデルが、ボタンで並ぶ').toBeGreaterThanOrEqual(2)
+  const names = await page.locator('#model button').allTextContents()
+  expect(names.every((n) => !/[（(]/.test(n)), 'ボタンの文字に、カッコ付きの補足が無い（#228）').toBe(true)
+  expect(new Set(names).size, '同じ名前のボタンが、並ばない（基準は1種類）').toBe(names.length)
   await loaded(page)
   // 走りが決まると、自動で再生が始まる。一時停止→再開のボタンも、時間の進みで確かめる（押すと切り替わるので、押す前の状態に頼らない）
   const timeBefore = await page.textContent('#time')

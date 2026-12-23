@@ -125,9 +125,9 @@ def main_run_ids(runs: list[dict]) -> set[str]:
     """プレビューの選択欄に出す「メイン」のモデルのID（#126）。残りは、アーカイブにする。
 
     - PPO: いちばん走れている1つ（固定コースの完走数が多い順。同じなら、合計タイムが短い順）
-    - 基準（Pure Pursuit）: そのPPOと同じ操作方式（連続値／選択式）の1つ。比べる相手が、同じ条件になるため
-    - 先読みを動的に変えるPure Pursuit（``adaptive_pure_pursuit``。#171）: いちばん走れている1つと、その操作方式の基準。
-      3つ目の種別として、PPO・基準と並べて見られる
+    - 基準（Pure Pursuit）: そのPPOと同じ操作方式（連続値／選択式）の**1つだけ**。比べる相手が、同じ条件になるため
+    - 先読みを動的に変えるPure Pursuit（``adaptive_pure_pursuit``。#171）: いちばん走れている1つ。
+      3つ目の種別として、PPO・基準と並べて見られる（基準は、PPOのものを、共通で使う）
     PPOが無い（完走した結果が無い）ときは、先頭の1つだけ（先読み調整があれば、それも加える）。
     """
     def best(kind: str) -> list[dict]:
@@ -146,11 +146,14 @@ def main_run_ids(runs: list[dict]) -> set[str]:
     if not ppo and not adaptive:
         return {runs[0]["id"]} if runs else set()
     keep: set[str] = set()
-    for top in (ppo[:1] + adaptive[:1]):
+    # 基準（Pure Pursuit）は、1種類だけ出す（#228。違いが利用者に分からないため）。PPOがあれば、そのPPOと同じ操作方式の基準。
+    # PPOが無いときだけ、先読み調整の基準
+    tops = ppo[:1] + adaptive[:1]
+    for top in tops:
         keep.add(top["id"])
-        base_id = baseline_of(top)
-        if base_id:
-            keep.add(base_id)
+    base_id = baseline_of((ppo or adaptive)[0])
+    if base_id:
+        keep.add(base_id)
     if not ppo and runs:
         keep.add(runs[0]["id"])
     return keep
