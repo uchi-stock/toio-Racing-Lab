@@ -126,7 +126,7 @@ jobs:
             --parameter-overrides "Prefix=toio-lab-verify" "GoogleClientId=$GOOGLE_CLIENT_ID" "AllowedOrigin=http://localhost:4173" \
               "CodeBucket=$BUCKET" "CodeKey=$KEY" "JobTable=$(vout JobTableName)" "ClusterName=$(fout ClusterName)" \
               "TaskFamily=$(vout TaskDefinitionFamily)" "ExecutionRoleArn=$EXEC_ROLE" "TaskRoleArn=$TASK_ROLE" \
-              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=on" "DailyLimitPerUser=20" "DailyLimitAll=40"
+              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=on" "DailyLimitPerUser=20" "DailyLimitAll=40" "ConfigRefreshSeconds=5"
       - name: 動作確認（ログイン前の呼び出しが、401で断られること）
         run: |
           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \

@@ -1,0 +1,73 @@
+name: AWS verify login
+
+# 確認専用の系統で、使い捨ての鍵と、確認用の利用者の券が、実際に通ることを確かめる（#54 段階2）。手動で動かす。
+# 鍵は、実行のたびに作って、終われば捨てる。ログには、鍵も券も出さない（::add-mask:: で隠す）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-verify-login
+  cancel-in-progress: false
+
+jobs:
+  login:
+    name: 使い捨ての鍵で、ログイン後のAPIを呼ぶ
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-verify-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: 使い捨ての鍵を、確認用のテーブルへ書き、券を作る
+        run: |
+          SECRET=$(python scripts/verify_session.py secret)
+          echo "::add-mask::$SECRET"
+          TABLE=$(aws cloudformation describe-stack-resource --stack-name "$STACK" --logical-resource-id SecretTable \
+            --query StackResourceDetail.PhysicalResourceId --output text)
+          echo "::add-mask::$TABLE"
+          aws dynamodb put-item --table-name "$TABLE" --item "{\"pk\":{\"S\":\"session-secret\"},\"value\":{\"S\":\"$SECRET\"}}"
+          TOKEN=$(VERIFY_SESSION_SECRET="$SECRET" python scripts/verify_session.py token)
+          echo "::add-mask::$TOKEN"
+          URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          URL="${URL%/}"
+          echo "::add-mask::$URL"
+          { echo "TABLE=$TABLE"; echo "TOKEN=$TOKEN"; echo "URL=$URL"; } >> "$GITHUB_ENV"
+          echo "鍵の書き込みと券の作成: OK"
+      - name: 鍵が読み直されるのを待つ（読み直しは5秒ごと）
+        run: sleep 8
+      - name: 券でログイン後のAPIを呼ぶ（200と、確認用の利用者であること）
+        run: |
+          CODE=$(curl -s -o /tmp/me.json -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/me")
+          echo "GET /me（確認用の券）: $CODE（200が正しい）"
+          test "$CODE" = "200"
+          python - <<'PY'
+          import json
+          me = json.load(open("/tmp/me.json"))
+          assert me.get("user_id") == "verify:bot", "確認用の利用者ではありません"
+          print("利用者: verify:bot（正しい）")
+          PY
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" "$URL/trainings/options")
+          echo "GET /trainings/options（確認用の券）: $CODE（200が正しい）"
+          test "$CODE" = "200"
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN}x" "$URL/me")
+          echo "GET /me（壊した券）: $CODE（401が正しい）"
+          test "$CODE" = "401"
+      - name: 鍵を捨てる（成否にかかわらず）
+        if: always()
+        run: |
+          if [ -n "${TABLE:-}" ]; then
+            aws dynamodb delete-item --table-name "$TABLE" --key '{"pk":{"S":"session-secret"}}' && echo "鍵を捨てた"
+          fi

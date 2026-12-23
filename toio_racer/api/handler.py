@@ -16,6 +16,7 @@ import base64
 import json
 import os
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -136,10 +137,23 @@ def handle(event: dict, config: Config) -> dict:
 
 
 _CONFIG: Config | None = None
+_CONFIG_LOADED_AT = 0.0
+
+
+def refresh_seconds(env: dict | None = None) -> float:
+    """設定（署名の鍵など）を読み直す間隔［秒］。0（既定）なら、起動ごとに1回だけ読む（本番）。
+    確認専用の系統は、確認のたびに鍵を差し替える（#54）ため、短い間隔を指定する。"""
+    env = os.environ if env is None else env
+    try:
+        return max(0.0, float(env.get("CONFIG_REFRESH_SECONDS", "0")))
+    except ValueError:
+        return 0.0
 
 
 def lambda_handler(event, context):  # noqa: ARG001
-    global _CONFIG  # noqa: PLW0603  起動ごとに、1回だけ読む（DynamoDBへの問い合わせを減らす）
-    if _CONFIG is None:
+    global _CONFIG, _CONFIG_LOADED_AT  # noqa: PLW0603  起動ごとに、1回だけ読む（DynamoDBへの問い合わせを減らす）
+    ttl = refresh_seconds()
+    if _CONFIG is None or (ttl > 0 and time.time() - _CONFIG_LOADED_AT >= ttl):
         _CONFIG = config_from_env()
+        _CONFIG_LOADED_AT = time.time()
     return handle(event, _CONFIG)

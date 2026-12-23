@@ -59,6 +59,10 @@ Parameters:
     Type: Number
     Default: 100
     Description: 全体の、1日の学習の回数の上限（誰でもログインできるため、費用の上限として）
+  ConfigRefreshSeconds:
+    Type: Number
+    Default: 0
+    Description: 設定（署名の鍵）を読み直す間隔［秒］。0＝起動ごとに1回だけ（本番）。確認専用の系統だけ、短くする（#54）
   TrainingStart:
     Type: String
     Default: "off"
@@ -169,6 +173,7 @@ Resources:
           DAILY_LIMIT_PER_USER: !Ref DailyLimitPerUser
           DAILY_LIMIT_ALL: !Ref DailyLimitAll
           TRAINING_START: !Ref TrainingStart
+          CONFIG_REFRESH_SECONDS: !Ref ConfigRefreshSeconds
 
   # 公開のURL。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）。CORSは、画面のURLとローカル開発だけ
   ApiUrl:

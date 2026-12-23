@@ -27,8 +27,8 @@
 
 ## 段階
 
-1. **確認用の系統の定義**（今回）: `infra/verify.yml`・`.github/workflows/aws-verify-deploy.yml`
-2. 使い捨ての鍵の発行と、確認用の利用者の券の作成（スクリプトとテスト）
+1. **確認用の系統の定義**（済み）: `infra/verify.yml`・`.github/workflows/aws-verify-deploy.yml`
+2. **使い捨ての鍵の発行と、確認用の利用者の券の作成**（今回）: `scripts/verify_session.py`・`.github/workflows/aws-verify-login.yml`
 3. Playwrightの、ログイン後の確認（券を差し込んで、学習の依頼→結果の表示まで）
 4. 公開の手順（CD）への組み込みと、実行ログまでの確認
 
@@ -45,3 +45,14 @@
 
 - このリポジトリとActionsのログは公開。アカウントIDはマスクし、鍵の値は、ログに出さない
 - 確認用の鍵を、固定で置かない。段階2で、確認のたびに作って、確認が終われば、捨てる
+
+## 使い捨ての鍵と券（段階2）
+
+- `scripts/verify_session.py secret`: 新しい鍵（ランダムな16進64文字）を作る
+- `scripts/verify_session.py token`: その鍵で、確認用の利用者（`verify:bot`）の券を作る。有効期限は15分
+- 確認用の利用者の識別子は、本番の利用者（`google:...`）と重ならない。個人情報は、持たない
+- 鍵は、確認用のスタックの鍵の入れ物（DynamoDB）へ、書く。確認が終われば、消す。本番の入れ物には、触れない
+- 鍵と券は、ログに出さない。書く前に `::add-mask::` で隠す
+- Lambdaは、鍵を起動時に読む。確認用のスタックだけ、`ConfigRefreshSeconds=5` で、5秒ごとに読み直す。差し替えた鍵が、すぐ効く。本番は、`0`（今までどおり、起動ごとに1回だけ）
+- `aws-verify-login` workflow（手動）: 鍵を書く→券を作る→ログイン後のAPI（`/me`・`/trainings/options`）を呼ぶ→壊した券が401になる→鍵を捨てる
+
