@@ -15,7 +15,10 @@ from ..simulator.vehicle import VehicleParams
 
 # PPOが先読み距離を決める操作モード（``lookahead``。#171 Phase 2）の設定。
 LOOKAHEAD_RANGE = (8.0, 60.0)  # PPOが選べる先読み距離の上下限。異常な値でも、この範囲に収める
-LOOKAHEAD_SPEED = {"speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}  # 目標速度は、ルール（Phase 3a）のまま。学習するのは、先読みだけ
+# PPOが、先読み距離に加えて、目標速度も決める操作モード（``lookahead_speed``。#171 Phase 3b）の設定。
+TARGET_SPEED_RANGE = (0.2, 1.0)  # PPOが選べる目標速度（対最大速度）。0.2未満は、止まりかけて、学習を妨げる
+# 目標速度は、ルール（Phase 3a）のまま。学習するのは、先読みだけ（lookahead）。旋回の限界のある車（v7。#184）で、細い道（富士・教習所）を、コースアウトせず走れる設定（evaluate.ADAPTIVE_NARROW と同じ）
+LOOKAHEAD_SPEED = {"speed_ratio": 1.0, "curve_slowdown": 15.0, "brake_window": 0.0}
 
 
 class PurePursuit:
@@ -118,6 +121,7 @@ class AdaptivePurePursuit(PurePursuit):
         self.bend_window = bend_window
         self.steering_gain = steering_gain
         self.lookahead_override: float | None = None  # 指定すると、規則ではなく、この先読み距離を使う（PPOが決める。#171 Phase 2）
+        self.speed_override: float | None = None  # 指定すると、規則ではなく、この目標速度（対最大速度）を使う（PPOが決める。#171 Phase 3b）
         self.trace: list[tuple[float, float, float]] = []  # (先読み距離, 前方の曲率, 速さ) を、plan() ごとに
 
     def reset(self) -> None:
@@ -152,7 +156,11 @@ class AdaptivePurePursuit(PurePursuit):
         slow = abs(kappa)
         if self.brake_window > 0:  # 先のカーブの手前から、減速する（平均の曲率 = 向きの変化 ÷ 距離）
             slow = max(slow, self.track.bend_ahead(s, self.brake_window) / self.brake_window)
-        v = self.params.max_speed * self.speed_ratio / (1.0 + self.curve_slowdown * slow)
+        if self.speed_override is None:
+            v = self.params.max_speed * self.speed_ratio / (1.0 + self.curve_slowdown * slow)
+        else:  # PPOが決めた目標速度。範囲に収める
+            lo, hi = TARGET_SPEED_RANGE
+            v = self.params.max_speed * float(np.clip(self.speed_override, lo, hi))
         if abs(alpha) > np.pi / 2:
             v *= 0.2
         self.trace.append((round(ld, 1), round(bend / self.bend_window, 4), round(abs(speed), 1)))
