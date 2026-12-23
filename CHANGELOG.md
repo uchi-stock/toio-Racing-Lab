@@ -1,3 +1,10 @@
+# [1.43.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.42.1...v1.43.0) (2026-12-23)
+
+
+### Features
+
+* 先読み方式（lookahead・lookahead_speed）を、学習画面と結果画面で扱えるようにする（[#287](https://github.com/uchi-stock/toio-Racing-Lab/issues/287)） ([#288](https://github.com/uchi-stock/toio-Racing-Lab/issues/288)) ([c2985ea](https://github.com/uchi-stock/toio-Racing-Lab/commit/c2985ea936c6edffcb15ffb769d03980d3f19207)), closes [#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)
+
 ## [1.42.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.42.0...v1.42.1) (2026-12-23)
 
 
