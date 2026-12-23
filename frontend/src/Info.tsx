@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { CONTROLLER_LABELS } from './lib/runs'
-import { MM_PER_UNIT, buildQuery, isRealScale, parseVersion, printDir, type Version } from './lib/query'
+import { MM_PER_UNIT, buildQuery, isA3Only, isRealScale, parseVersion, printDir, type Version } from './lib/query'
 import type { Course, Run, Validation } from './lib/types'
 import Shell from './Shell'
 
@@ -109,7 +109,15 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
     <>
       <div>{`コース: ${c.label}（幅 ${c.width}${mm(c.width)}、全長 ${c.length}${mm(c.length)}、難しさの指標 ${c.min_radius_ratio}）`}</div>
       {c.note && <div>{c.note}</div>}
-      {isRealScale(version) && (
+      {isA3Only(version) && (
+        <>
+          <div>
+            印刷サービスへの入稿用（A3横1枚・実寸・公式プレイマットの座標どおり）: <a href={`${dir}${c.id}-a3.pdf`}>A3用PDF</a>
+          </div>
+          <div>位置情報のパターンは入っていません（印刷サービスが付けます）。</div>
+        </>
+      )}
+      {isRealScale(version) && !isA3Only(version) && (
         <>
           <div>
             自宅のプリンター（A4横1枚・実寸。100%で印刷）: <a href={`${dir}${c.id}-a4.pdf`}>紙用</a> / <a href={`${dir}${c.id}-a4-film.pdf`}>透明フィルム用</a>

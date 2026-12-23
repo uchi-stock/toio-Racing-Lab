@@ -5,7 +5,7 @@ import {
   DEFAULT_VEHICLE, DT, createGame, ghostFrame, pickDefaultGhost, prepareTrack, resultLines, startGame, stepGame, timeText,
   type Game, type Ghost, type Line,
 } from './lib/play'
-import { MM_PER_UNIT } from './lib/query'
+import { DEFAULT_VERSION, MM_PER_UNIT } from './lib/query'
 import type { Laps } from './lib/types'
 import RunPicker from './RunPicker'
 import { RequireLogin } from './LoginButton'
@@ -58,7 +58,7 @@ function Pad({ id, label, value, onChange }: { id: string; label: string; value:
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
 
-/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの版 v5 を使う。ログインが要る（#55）。 */
+/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）を使う。ログインが要る（#55）。 */
 export default function Play() {
   return (
     <Shell active="play">
@@ -73,12 +73,12 @@ type Vehicle = NonNullable<Catalog['vehicle']>
 type BenchCourse = Catalog['bench'][number]
 type Track = ReturnType<typeof prepareTrack>
 
-/** データ（固定コースの版 v5）を読む */
+/** データ（固定コースの現在の版）を読む */
 function useCatalogV5() {
   const [state, setState] = useState<{ catalog: Catalog | null; error: boolean }>({ catalog: null, error: false })
   useEffect(() => {
     let alive = true
-    loadCatalog('v5')
+    loadCatalog(DEFAULT_VERSION)
       .then((c) => { if (alive) setState({ catalog: c, error: false }) })
       .catch((e) => {
         console.error(e)
@@ -101,7 +101,7 @@ function useGhost(catalog: Catalog | null, courseId: string, ghostId: string) {
       if (!run) return null
       let laps = lapsCache.current[run.id]
       if (!laps) {
-        laps = await getJson<Laps>(`results/${run.id}/laps_v5.json`)
+        laps = await getJson<Laps>(`results/${run.id}/laps_${DEFAULT_VERSION}.json`)
         lapsCache.current[run.id] = laps
       }
       const lap = laps.laps[courseId]

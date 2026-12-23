@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ..mat import MAT_CENTER
+from ..mat import MAT_CENTER, page_scale
 from . import svg_layouts
 from .track import Track
 
@@ -169,19 +169,23 @@ def layout_names() -> list[str]:
     return list(LAYOUTS) + list(svg_layouts.SVG_LAYOUTS)
 
 
-def layout_width(name: str) -> float:
-    """形ごとの道幅。SVGから作った形は、それぞれ決めた値。"""
+def layout_width(name: str, page: str = "a4") -> float:
+    """形ごとの道幅。SVGから作った形は、それぞれ決めた値。用紙が a3 なら、A4の約1.44倍（#256）。"""
+    base = svg_layouts.SVG_LAYOUTS[name][1] if name in svg_layouts.SVG_LAYOUTS else ROAD_WIDTH
+    return base * page_scale(page)
+
+
+def layout_points(name: str, page: str = "a4") -> np.ndarray:
+    """形の中心線を、マットの中心に置いて返す。用紙が a3 なら、形も、A4の約1.44倍（SVG由来の形は、A3に収まる最大の大きさ）。"""
     if name in svg_layouts.SVG_LAYOUTS:
-        return svg_layouts.SVG_LAYOUTS[name][1]
-    return ROAD_WIDTH
-
-
-def layout_points(name: str) -> np.ndarray:
-    """形の中心線を、マットの中心に置いて返す。"""
-    pts = svg_layouts.build(name)[0] if name in svg_layouts.SVG_LAYOUTS else LAYOUTS[name]()
+        pts = svg_layouts.build(name, page=page)[0]
+    elif page == "a4":
+        pts = LAYOUTS[name]()  # v4・v5の形は、これまでどおり（変えない）
+    else:  # A3: 形を、用紙に収まる最大の大きさにする（SVG由来の形と同じ）
+        pts = svg_layouts.scale_to_page(LAYOUTS[name](), layout_width(name, page), page)[0]
     return pts - (pts.max(axis=0) + pts.min(axis=0)) / 2.0 + np.array(MAT_CENTER)
 
 
-def layout_track(name: str, width: float | None = None, spacing: float = 5.0) -> Track:
-    width = layout_width(name) if width is None else width
-    return Track(layout_points(name), width, closed=True, spacing=spacing, track_id=name, name=name)
+def layout_track(name: str, width: float | None = None, spacing: float = 5.0, page: str = "a4") -> Track:
+    width = layout_width(name, page) if width is None else width
+    return Track(layout_points(name, page), width, closed=True, spacing=spacing, track_id=name, name=name)

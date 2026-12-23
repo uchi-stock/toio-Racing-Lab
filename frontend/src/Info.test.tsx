@@ -47,6 +47,15 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info')?.textContent).toContain('学習なしの従来制御')
   })
 
+  it('v6（A3）は、A3横1枚の入稿用PDFだけが出る（A4用は無い）（#256）', async () => {
+    history.replaceState(null, '', '/info.html?v=v6&course=fuji&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelector('#info a[href="print/v6/fuji-a3.pdf"]')).not.toBeNull())
+    expect(document.querySelector('#info a[href$="-a4.pdf"]')).toBeNull()
+    expect(document.querySelector('#info a[href$="-a4-film.pdf"]')).toBeNull()
+    expect(document.querySelector('#info')?.textContent).toContain('A3横1枚')
+  })
+
   it('先読み調整（第三の種別）は、機械学習を使わないことと、設定を出す', async () => {
     history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=adaptive-pure-pursuit')
     render(<InfoScreen />)

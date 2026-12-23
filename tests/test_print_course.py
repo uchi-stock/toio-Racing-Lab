@@ -36,7 +36,7 @@ def test_scale_is_real_size():
 # ---- A4横 1枚・実寸 ----
 @pytest.mark.parametrize("style", ["paper", "film"])
 def test_a4_pdf_is_one_landscape_page(tmp_path, style):
-    track = benchmark.load()[0]["track"]
+    track = benchmark.load(benchmark.path_for("v5"))[0]["track"]  # A4に収まるのは、v5まで（v6はA3）
     out = tmp_path / "c.pdf"
     info = pc.render_a4_pdf(track, out, title="t", style=style)
     data, pages, boxes = media_boxes(out)
@@ -60,9 +60,19 @@ def test_course_that_does_not_fit_a4_is_rejected(tmp_path):
 
 def test_fixed_courses_fit_a4_at_real_size():
     area = np.array(pc.PAGE_MM) - 2 * pc.MARGIN_MM
-    for course in benchmark.load():
+    for course in benchmark.load(benchmark.path_for("v5")):  # v5まで
         _, w, h = pc.course_extent(course["track"])
         assert w <= area[0] and h <= area[1], course["id"]
+
+
+def test_v6_courses_fit_a3_at_real_size_but_not_a4():
+    """v6は、A3横に実寸で収まる（#256）。A4には載らない。"""
+    area = np.array(mat.A3_MM) - 2 * mat.A3_MARGIN_MM
+    for course in benchmark.load(benchmark.path_for("v6")):
+        _, w, h = pc.course_extent(course["track"])
+        assert w <= area[0] + 1e-6 and h <= area[1] + 1e-6, course["id"]
+        with pytest.raises(ValueError, match="A4"):
+            pc.render_a4_pdf(course["track"], "/dev/null", title="t")
 
 
 def test_fixed_courses_are_centered_on_the_mat_center():
@@ -82,8 +92,8 @@ def test_fixed_course_roads_are_a_little_wider_than_toio():
 
 
 def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
-    rows = pc.build_all(tmp_path)
-    assert len(rows) == 3 * len(benchmark.COURSES)  # A4紙・A4フィルム・A3マット
+    rows = pc.build_all(tmp_path, version="v5")
+    assert len(rows) == 3 * len(benchmark.COURSES_BY_VERSION["v5"])  # A4紙・A4フィルム・A3マット
     for r in rows:
         path = tmp_path / r["file"]
         assert path.stat().st_size > 1000
@@ -91,6 +101,19 @@ def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
         assert pages == 1, r["file"]
     assert {r["style"] for r in rows} == {"a4-paper", "a4-film", "a3-mat"}
     assert not list(tmp_path.glob("*1page*")) and not list(tmp_path.glob("*a4-paper*"))  # 旧い複数枚版は出さない
+
+
+def test_build_all_for_v6_makes_one_a3_pdf_per_course(tmp_path):
+    """v6（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256）。"""
+    rows = pc.build_all(tmp_path)  # 現在の版
+    assert benchmark.VERSION == "v6" and len(rows) == len(benchmark.COURSES)
+    assert {r["style"] for r in rows} == {"a3"}
+    for r in rows:
+        _, pages, boxes = media_boxes(tmp_path / r["file"])
+        assert pages == 1 and r["file"].endswith("-a3.pdf")
+        (w, h), = boxes
+        assert (w, h) == pytest.approx([420 / 25.4 * 72, 297 / 25.4 * 72], abs=0.1)  # A3横
+    assert not list(tmp_path.glob("*a4*"))
 
 
 def test_road_note_only_when_narrower_than_toio():

@@ -40,10 +40,37 @@ A4_PAD_MM = 5.0  # コースの周りの余白（A4に印刷するとき）
 A4_FIT_MARGIN_UNITS = 2.0  # 余裕（ユニット）
 
 
+# A3（横）。公式プレイマットと同じ用紙（#256）。コースの大きさの基準は、v6から、こちらにする
+A3_MM = MAT_PAGE_MM
+A3_MARGIN_MM = A4_MARGIN_MM
+A3_PRINT_MM = (A3_MM[0] - 2 * A3_MARGIN_MM, A3_MM[1] - 2 * A3_MARGIN_MM)
+A3_SCALE = A3_PRINT_MM[0] / A4_PRINT_MM[0]  # A4の印刷範囲に対する、A3の印刷範囲の長さの比（約1.44）。道幅・形を、この倍率で大きくする
+
+
 def a4_fit_area() -> tuple[float, float, float]:
     """A4（横）1枚に、実寸で印刷できる、路面の範囲 ``(幅, 高さ, 縁からの余白)``（ユニット）。"""
     margin = A4_PAD_MM / MM_PER_UNIT + A4_FIT_MARGIN_UNITS
     return A4_PRINT_MM[0] / MM_PER_UNIT, A4_PRINT_MM[1] / MM_PER_UNIT, margin
+
+
+def a3_fit_area() -> tuple[float, float, float]:
+    """A3（横）1枚（公式プレイマットと同じ用紙）に、実寸で収まる、路面の範囲 ``(幅, 高さ, 縁からの余白)``（ユニット）。"""
+    margin = A4_PAD_MM / MM_PER_UNIT + A4_FIT_MARGIN_UNITS
+    return A3_PRINT_MM[0] / MM_PER_UNIT, A3_PRINT_MM[1] / MM_PER_UNIT, margin
+
+
+def page_fit_area(page: str) -> tuple[float, float, float]:
+    """用紙（``a4`` か ``a3``）に収まる、路面の範囲 ``(幅, 高さ, 縁からの余白)``（ユニット）。"""
+    if page == "a4":
+        return a4_fit_area()
+    if page == "a3":
+        return a3_fit_area()
+    raise ValueError("pageは a4 か a3 を指定してください")
+
+
+def page_scale(page: str) -> float:
+    """A4を基準にした、用紙ごとのコースの倍率（道幅・形に、かける）。a4=1、a3=約1.44。"""
+    return 1.0 if page == "a4" else A3_SCALE if page == "a3" else page_fit_area(page)[0]
 
 
 def mm_to_units(mm: float) -> float:

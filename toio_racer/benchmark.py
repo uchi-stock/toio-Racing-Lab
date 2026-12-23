@@ -12,7 +12,10 @@
 - v4: 手で設計した3本（#62）。オーバル・富士スピードウェイ（カートコース風）・教習所。A4横1枚に実寸で収まる。車両はv3と同じ。
   形は ``simulator/layouts.py``。v3のランダム生成の5本とは、別の結果として扱う
 - v5: 富士スピードウェイと教習所を、利用者が提供したSVGの形から作り直した（#65）。オーバルは、v4と同じ。
-  現在の版。道幅は、富士が16・教習所が14ユニット（約22・19mm）と、v4（26）より狭い。選択式の前進は、1回20ユニットまで（#66）
+  道幅は、富士が16・教習所が14ユニット（約22・19mm）と、v4（26）より狭い。選択式の前進は、1回20ユニットまで（#66）
+- v6: v5と同じ3本の形を、A3横（公式プレイマットと同じ用紙）に収まる最大の大きさにした（#256）。現在の版。
+  道幅も、A4版の約1.44倍（オーバル約52mm・富士約32mm・教習所約28mm）。車両は、v5と同じ実寸（相対的に、コースが広くなる）。
+  印刷は、A3横1枚（``print/v6/<コース>-a3.pdf``。公式プレイマットの座標どおり。印刷サービスに入稿する）
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
 学習には一度も使われない。
@@ -36,8 +39,8 @@ from .simulator.layouts import layout_track
 from .simulator.track import Track
 from .simulator.vehicle import LEGACY_PARAMS, VehicleParams
 
-VERSIONS = ("v1", "v2", "v3", "v4", "v5")
-VERSION = "v5"  # 現在の版
+VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6")
+VERSION = "v6"  # 現在の版
 # アプリに載る結果（計測・再生）の条件（#82）。学習（訓練）は、これと別で、今までどおり（ゲームオーバー・制限時間は既定）
 OFFTRACK_MODE = "respawn"  # コースアウトしたら、その場で1回転して再開する
 TIME_LIMIT_RATIO = 0.1 / 2.25  # 最高速度の約4.4%の平均速度で走れば間に合う長さ（#112で10%の1.5倍、#129でさらに1.5倍＝10%の2.25倍の長さ。環境の既定の25%の、約5.6倍）
@@ -80,6 +83,12 @@ COURSES_BY_VERSION = {
         ("driving-school", "教習所", "hard", None, "driving_school_svg"),
     ],
     # (id, 表示名, 難易度, 元のシード（手で設計したので無し）, 形の名前)
+    # v5と同じ3本の形を、A3に収まる最大の大きさにした（#256）
+    "v6": [
+        ("oval", "オーバル", "easy", None, "oval"),
+        ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
+        ("driving-school", "教習所", "hard", None, "driving_school_svg"),
+    ],
     "v4": [
         ("oval", "オーバル", "easy", None, "oval"),
         ("fuji", "富士スピードウェイ", "standard", None, "fuji"),
@@ -99,6 +108,11 @@ V5_NOTES = {
     "fuji": "利用者が提供した、富士スピードウェイを線で描いた図（SVG）の形を、A4に収まるよう、等倍で縮小しました。道幅も、その分狭くしています（約22mm。toio本体より狭いですが、位置情報は車の中心で見るので、走れます）。曲がりがきつすぎる所だけ、少し丸めています。",
     "driving-school": "利用者が提供した、教習所の図（SVG）をもとに、1周にまとめた形です。外周の上辺・環状交差点・下辺・S字・左の縦道をたどります。交差点で交わる道や、縦列駐車・スラロームの区画は、入れていません。A4に収まるよう縮小し、道幅は約19mmです。",
 }
+V6_NOTES = {
+    "oval": "v5と同じ楕円の形を、A3に収まる最大の大きさにしました（道幅は約52mm）。",
+    "fuji": "v5と同じ、富士スピードウェイの図（SVG）の形を、A3に収まる最大の大きさにしました。道幅も、A4版の約1.44倍（約32mm）です。曲がりがきつすぎる所だけ、少し丸めています。",
+    "driving-school": "v5と同じ、教習所の図（SVG）をもとにした形を、A3に収まる最大の大きさにしました。道幅も、A4版の約1.44倍（約28mm）です。交差点で交わる道や、縦列駐車・スラロームの区画は、入れていません。",
+}
 V4_NOTES = {
     "oval": "楕円を基本にした、やさしい形です。",
     "fuji": "富士スピードウェイのカートコースの案内図を参考に、特徴（長いホームストレート・右端の折り返し・中央のS字・左の回り込み）を残して、A4に収まる形に簡略化しました。実物はうねるS字が連続しますが、toioが通れる道幅だとA4に収まらないため、S字は1つにしています。実際のコースとは、形も大きさも違います。",
@@ -117,8 +131,8 @@ def build(version: str = VERSION) -> dict:
         cid, label, level, seed = entry[:4]
         if version == "v1":
             t = generate_track(seed)
-        elif version in ("v4", "v5"):
-            t = layout_track(entry[4])
+        elif version in ("v4", "v5", "v6"):
+            t = layout_track(entry[4], page="a3" if version == "v6" else "a4")
         else:
             base = V3_CONDITIONS if version == "v3" else V2_CONDITIONS
             t = generate_track(seed, conditions=replace(base, shape=entry[4]))
@@ -135,11 +149,13 @@ def build(version: str = VERSION) -> dict:
         }
         if version != "v1":
             course["shape"] = entry[4]
-        if version in ("v4", "v5"):
-            course["note"] = (V5_NOTES if version == "v5" else V4_NOTES)[cid]
+        if version in ("v4", "v5", "v6"):
+            course["note"] = {"v4": V4_NOTES, "v5": V5_NOTES, "v6": V6_NOTES}[version][cid]
+        if version == "v6":
+            course["page"] = "a3"  # 用紙（A3横）。印刷の案内に使う
         courses.append(course)
     out = {"version": version, "courses": courses}
-    if version in ("v3", "v4", "v5"):  # アプリが、車の大きさ・速さを知るため
+    if version in ("v3", "v4", "v5", "v6"):  # アプリが、車の大きさ・速さを知るため
         p = vehicle_params_for(version)
         out["vehicle"] = {
             "wheel_base": round(p.wheel_base, 3),

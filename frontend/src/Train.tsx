@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
+import { DEFAULT_VERSION } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
   ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
@@ -62,7 +63,7 @@ function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: un
         setForm((f) => f ?? defaultForm(o))
       })
       .catch((e) => alive && handleError(e))
-    loadCatalog('v5').then((c) => alive && setCatalog(c)).catch(console.error)
+    loadCatalog(DEFAULT_VERSION).then((c) => alive && setCatalog(c)).catch(console.error)
     return () => {
       alive = false
     }

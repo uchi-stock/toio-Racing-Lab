@@ -133,22 +133,26 @@ def shape_gap(a: np.ndarray, b: np.ndarray, n: int = 240) -> float:
     return best
 
 
-def _scale_to_a4(p: np.ndarray, width: float) -> tuple[np.ndarray, float]:
-    aw, ah, margin = mat.a4_fit_area()
+def _scale_to_page(p: np.ndarray, width: float, page: str = "a4") -> tuple[np.ndarray, float]:
+    aw, ah, margin = mat.page_fit_area(page)
     bb = p.max(0) - p.min(0)
     s = min((aw - 2 * margin - width) / bb[0], (ah - 2 * margin - width) / bb[1])
     return p * s, float(s)
 
 
-def build(name: str, step: float = 2.0) -> tuple[np.ndarray, float]:
-    """形の名前から、中心線の点（A4に収まる大きさ）と、道幅を返す。"""
+scale_to_page = _scale_to_page  # 他の形（楕円など）も、用紙に収まる最大の大きさにするために使う
+
+
+def build(name: str, step: float = 2.0, page: str = "a4") -> tuple[np.ndarray, float]:
+    """形の名前から、中心線の点（用紙 ``page`` に収まる大きさ）と、道幅を返す。a3 は、道幅も、A4の約1.44倍（#256）。"""
     d, width, ratio = SVG_LAYOUTS[name]
+    width = width * mat.page_scale(page)
     raw = parse_path(d)
     raw[:, 1] *= -1.0  # SVGは下向きが正。シミュレーターは上向きが正
     best = None
     for swap in (False, True):  # 縦長の形は、横にしたほうが、大きくできる
         q = raw[:, ::-1] if swap else raw
-        sc, s = _scale_to_a4(q, width)
+        sc, s = _scale_to_page(q, width, page)
         if best is None or s > best[1]:
             best = (sc, s)
     pts = resample(best[0], step)
