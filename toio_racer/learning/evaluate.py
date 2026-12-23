@@ -30,7 +30,9 @@ def _pp_kwargs(env: RacingEnv) -> dict:
 
 
 def pure_pursuit_factory(env: RacingEnv):
-    """環境の操作モードに合わせたPure Pursuit。"""
+    """環境の操作モードに合わせたPure Pursuit。lookahead モードでは、規則で先読みを決める版（B）を、その行動の形で返す。"""
+    if env.lookahead:
+        return rule_lookahead_factory(env)
     if env.discrete:
         pp = DiscretePurePursuit(env.track, env.vehicle.params, env.action_set)
 
@@ -71,6 +73,17 @@ def adaptive_pure_pursuit_factory(env: RacingEnv):
         return pp.action(v.x, v.y, v.theta, v.speed)
 
     act.trace = pp.trace  # type: ignore[attr-defined]
+    return act
+
+
+def rule_lookahead_factory(env: RacingEnv):
+    """lookahead モードで、PPOの代わりに、規則（速さと前方の曲がり）で先読みを決める方策（B。#171 Phase 2の比較対象）。"""
+    pp = AdaptivePurePursuit(env.track, env.vehicle.params, **adaptive_kwargs(env))
+
+    def act(_obs):
+        v = env.vehicle
+        return np.array([env.action_for_lookahead(pp.rule_lookahead(v.x, v.y, v.speed))], dtype=np.float32)
+
     return act
 
 
@@ -138,7 +151,7 @@ def main(argv=None):
     p.add_argument("--split", choices=SPLITS, default="test")
     p.add_argument("--n", type=int, default=50, help="評価するコース数")
     p.add_argument("--model", help="学習済みモデル(zip)。省略時はPure Pursuitのみ")
-    p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
+    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead"], default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     args = p.parse_args(argv)
     seeds = list(SPLITS[args.split])[: args.n]

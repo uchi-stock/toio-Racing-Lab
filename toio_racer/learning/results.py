@@ -222,7 +222,7 @@ def main(argv=None):
     p.add_argument("--model", help="登録する学習済みモデル(zip)。同じフォルダのmeta.jsonも取り込む")
     p.add_argument("--name", help="表示名")
     p.add_argument("--id", help="結果ID（省略時は 日付-名前）")
-    p.add_argument("--action-mode", choices=["continuous", "discrete"], default="continuous")
+    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead"], default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
     p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")

@@ -35,7 +35,7 @@ def run_lap(policy_factory: PolicyFactory, track: Track, action_mode: str = "con
         "dt": env.sub_dt,
         "frames": env._poses,
     }
-    trace = getattr(act, "trace", None)  # 先読みを動的に変える制御は、先読み距離・曲率・速さを、1ステップごとに残す（#171）
+    trace = getattr(act, "trace", None) or env.lookahead_trace  # 先読みを動的に変える制御は、先読み距離・曲率・速さを、1ステップごとに残す（#171）
     if trace:
         lap["trace"] = {"dt": env.dt, "lookahead": [t[0] for t in trace], "curvature": [t[1] for t in trace], "speed": [t[2] for t in trace]}
     return lap
