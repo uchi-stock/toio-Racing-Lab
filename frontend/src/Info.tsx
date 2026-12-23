@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { CONTROLLER_LABELS } from './lib/runs'
@@ -38,6 +38,10 @@ export default function InfoScreen() {
   const run = catalog?.runs.find((r) => r.id === sel?.runId)
   const back = sel ? `./?${buildQuery(version, sel.courseId, sel.runId)}` : './'
 
+  let body: ReactNode = '読み込み中…'
+  if (error) body = '読み込めませんでした。'
+  else if (course && run) body = <Details course={course} run={run} version={version} />
+
   return (
     <Shell>
       <div className="sub">
@@ -45,7 +49,7 @@ export default function InfoScreen() {
       </div>
       <h2 style={{ marginTop: 6 }}>コースとモデルの情報</h2>
       <div className="info" id="info">
-        {error ? '読み込めませんでした。' : course && run ? <Details course={course} run={run} version={version} /> : '読み込み中…'}
+        {body}
       </div>
     </Shell>
   )
@@ -55,6 +59,45 @@ export default function InfoScreen() {
 export function validationText(v: Validation): string {
   const time = v.mean_lap_time == null ? '' : `・平均 ${v.mean_lap_time.toFixed(2)}秒`
   return `完走 ${Math.round(v.completion_rate * 100)}%${time}`
+}
+
+/** アダプティブPure Pursuitの設定の1行。広い道・細い道ごと */
+function controllerLine(r: Run, k: 'wide' | 'narrow') {
+  const where = k === 'wide' ? '広い道' : `幅 ${r.controller?.narrow_below_width} より細い道`
+  const params = Object.entries(r.controller?.[k] ?? {}).map(([n, v]) => `${CONTROLLER_LABELS[n] ?? n} ${v}`).join(' / ')
+  return `設定（${where}）: ${params}`
+}
+
+/** 種別ごとの、結果の詳しい説明 */
+function KindDetails({ r, rw }: { r: Run; rw: Record<string, number> }) {
+  if (r.kind === 'ppo') {
+    return (
+        <>
+          <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
+          <div>報酬の重み: {Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</div>
+          {r.model && <div><a href={r.model}>モデルファイル（zip）</a></div>}
+        </>
+    )
+  }
+  if (r.kind === 'adaptive_pure_pursuit') {
+    return (
+        <>
+          <div>学習なしの従来制御（機械学習は使いません）。Pure Pursuitの先読み距離を、速さと前方のカーブに応じて、自動で変えます。連続値の操作だけです。</div>
+          {r.controller && (
+            <>
+              {(['wide', 'narrow'] as const).map((k) => (
+                <div key={k}>
+                  {controllerLine(r, k)}
+                </div>
+              ))}
+            </>
+          )}
+        </>
+    )
+  }
+  return (
+        <div>学習なしの従来制御。AIの比較基準です。</div>
+  )
 }
 
 export function Details({ course: c, run: r, version }: { course: Course; run: Run; version: Version }) {
@@ -87,28 +130,7 @@ export function Details({ course: c, run: r, version }: { course: Course; run: R
           {r.validation.same && <div>{`検証（学習と同じ条件の、別のコース ${r.validation.episodes}本）: ${validationText(r.validation.same)}`}</div>}
         </>
       )}
-      {r.kind === 'ppo' ? (
-        <>
-          <div>学習: {(r.timesteps ?? 0).toLocaleString()} ステップ、{r.train_seconds} 秒、シード {r.seed}</div>
-          <div>報酬の重み: {Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</div>
-          {r.model && <div><a href={r.model}>モデルファイル（zip）</a></div>}
-        </>
-      ) : r.kind === 'adaptive_pure_pursuit' ? (
-        <>
-          <div>学習なしの従来制御（機械学習は使いません）。Pure Pursuitの先読み距離を、速さと前方のカーブに応じて、自動で変えます。連続値の操作だけです。</div>
-          {r.controller && (
-            <>
-              {(['wide', 'narrow'] as const).map((k) => (
-                <div key={k}>
-                  {`設定（${k === 'wide' ? '広い道' : `幅 ${r.controller?.narrow_below_width} より細い道`}）: ${Object.entries(r.controller?.[k] ?? {}).map(([n, v]) => `${CONTROLLER_LABELS[n] ?? n} ${v}`).join(' / ')}`}
-                </div>
-              ))}
-            </>
-          )}
-        </>
-      ) : (
-        <div>学習なしの従来制御。AIの比較基準です。</div>
-      )}
+      <KindDetails r={r} rw={rw} />
     </>
   )
 }

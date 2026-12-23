@@ -72,16 +72,17 @@ export default function Preview() {
 
   if (error) return <div id="msg">データを読み込めませんでした。</div>
 
+  const lapText = lapData?.lap.completed ? `${(lapData.lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（コースアウト等）'
   return (
     <>
       <div className="sub" id="sub">
         {run && course && lapData
-          ? `${run.name} ／ ${course.label}: ` + (lapData.lap.completed ? `${(lapData.lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（コースアウト等）')
+          ? `${run.name} ／ ${course.label}: ${lapText}`
           : '読み込み中…'}
       </div>
       {course && lapData && data ? <ReplayPlayer course={course} lap={lapData.lap} dt={lapData.dt} body={data.body} real={real} /> : <canvas id="cv" />}
-      <label className="pick">コース</label>
-      <div className="ctl-row chips" id="courses" style={{ marginTop: 0 }}>
+      <div className="pick" id="courses-label">コース</div>
+      <div className="ctl-row chips" id="courses" role="group" aria-labelledby="courses-label" style={{ marginTop: 0 }}>
         {data?.bench.map((c) => (
           <button key={c.id} data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => setCourseId(c.id)}>{shortLabel(c)}</button>
         ))}

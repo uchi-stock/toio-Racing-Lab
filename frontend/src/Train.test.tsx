@@ -238,7 +238,7 @@ describe('学習画面の設定（#170）', () => {
     render(<Train />)
     await screen.findByRole('button', { name: /学習を始める/ })
     const cards = document.querySelectorAll('#course-cards [role="radio"]')
-    expect(cards.length).toBe(4)
+    expect(cards).toHaveLength(4)
     cards.forEach((c) => expect(c.querySelector('svg.course-shape path.road')).toBeTruthy()) // 上から見た道の形
     expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('true')
     await user.click(q('[data-course-choice="hard"]'))
@@ -271,12 +271,12 @@ describe('学習画面の設定（#170）', () => {
     await screen.findByRole('button', { name: /学習を始める/ })
     await user.click(screen.getByText('走りの性格を調整する'))
     const sliders = document.querySelectorAll<HTMLInputElement>('input[type="range"][data-weight]')
-    expect(sliders.length).toBe(REWARD_FIELDS.length)
+    expect(sliders).toHaveLength(REWARD_FIELDS.length)
     sliders.forEach((el) => {
       const f = REWARD_FIELDS.find((x) => x.key === el.dataset.weight)!
       expect([el.min, el.max, el.step]).toEqual([String(f.min), String(f.max), String(f.step)])
     })
-    expect(document.querySelectorAll('.weight .default-mark').length).toBe(REWARD_FIELDS.length) // 初期値の目印
+    expect(document.querySelectorAll('.weight .default-mark')).toHaveLength(REWARD_FIELDS.length) // 初期値の目印
     fireEvent.change(q('[data-weight="speed"]'), { target: { value: '0.9' } })
     expect(q('#weights-state').textContent).toBe('1項目を変更')
     await user.click(q('#weights-reset'))

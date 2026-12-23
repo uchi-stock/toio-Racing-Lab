@@ -40,8 +40,9 @@
 |---|---|
 | 道具 | ESLint 9（flat config）。`frontend/eslint.config.js` |
 | ルール | 規約の必須ルール（`complexity`・`max-lines`・`no-unused-vars`・`sonarjs/*`）、`jsx-a11y`、`react-hooks` |
-| 重要度 | 今は、すべて warn。件数は、`npm run lint` の `--max-warnings` で、増えないように守る |
-| 現状（2026-12-23） | 警告81件・エラー0件。アクセシビリティの指摘は、ラベルの関連付けの4件 |
+| 重要度 | 0件にできたルールは error。残りは warn で、件数を `npm run lint` の `--max-warnings` で、増えないように守る |
+| 現状（2026-12-23） | 警告30件・エラー0件（81件から減らした）。アクセシビリティの指摘は0件 |
+| 残りの警告 | `react-hooks/refs` 11・長い関数 6・`fetch` の直接呼び出し 6・`set-state-in-effect` 3・複雑度 3 |
 | TypeScript | 6.0系に保留する。7系では、typescript-eslint が起動しない |
 
 減らしながら、error へ上げる。最後に、`--max-warnings 0` にする。

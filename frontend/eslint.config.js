@@ -45,6 +45,23 @@ export default tseslint.config(
       'no-restricted-globals': [LEVEL, { name: 'fetch', message: 'APIは、api層の関数経由で呼び出してください' }],
     },
   },
+  // 0件にできたルールは、error に上げる（#213）。新しく違反を足すと、すぐ落ちる
+  {
+    rules: {
+      'sonarjs/prefer-specific-assertions': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+      'sonarjs/no-nested-conditional': 'error',
+      'sonarjs/no-nested-template-literals': 'error',
+      'jsx-a11y/label-has-associated-control': 'error',
+      'sonarjs/no-fixed-wait-in-tests': 'error',
+      'sonarjs/no-unenclosed-multiline-block': 'error',
+      'sonarjs/super-linear-regex': 'error',
+      'sonarjs/no-nested-assignment': 'error',
+      'sonarjs/no-floating-point-equality': 'error',
+      'sonarjs/publicly-writable-directories': 'error',
+      'sonarjs/code-eval': 'error',
+    },
+  },
   // テスト・設定・E2Eは、Node・テストの書き方を許す
   { files: ['**/*.test.{ts,tsx,js,jsx}', 'e2e/**', '*.config.{ts,js}', 'swConfigPlugin.ts'], languageOptions: { globals: { ...globals.node } } },
 )

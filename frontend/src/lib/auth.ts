@@ -17,9 +17,16 @@ export interface AuthConfig {
 }
 
 /** ビルド時の設定。両方そろっているときだけ、ログインを使う。末尾の「/」は、取り除く。 */
+/** 末尾のスラッシュを、全て外す（正規表現にしない。長い入力で、遅くならないように） */
+const trimTrailingSlashes = (url: string) => {
+  let end = url.length
+  while (end > 0 && url[end - 1] === '/') end -= 1
+  return url.slice(0, end)
+}
+
 export function authConfig(): AuthConfig | null {
   const clientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim()
-  const apiUrl = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+  const apiUrl = trimTrailingSlashes((import.meta.env.VITE_API_URL ?? '').trim())
   return clientId && apiUrl ? { clientId, apiUrl } : null
 }
 

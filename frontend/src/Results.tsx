@@ -22,6 +22,12 @@ const VERSION_LABELS: Record<Version, string> = {
  * 上: 固定コースのタイム表（種類・コースで絞り、並べ替え、基準との差を出す）。下: 結果ごとの詳細カード（成績・検証・学習のパラメータ）。
  * 版を切り替えると、アドレスも変わる。数字を押すと、そのコース・モデルのプレビューを開く。
  */
+/** 基準との差の色分け。基準より速い（差が0以下）なら faster、遅いなら slower。基準が無ければ、付けない */
+const cmpClass = (cmp: { diff: number } | null | undefined) => {
+  if (!cmp) return ''
+  return cmp.diff <= 0 ? ' faster' : ' slower'
+}
+
 export default function Results() {
   const [version, setVersion] = useState<Version>(() => parseVersion(new URLSearchParams(location.search).get('v')))
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -119,7 +125,7 @@ export default function Results() {
                         {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
                         {r.archived && <span className="archived-tag">アーカイブ</span>}
                         {r.kind !== 'pure_pursuit' && ( // 基準そのものには、「基準」のタグが付くので、差は出さない
-                          <div className={`cmp${cmp ? (cmp.diff <= 0 ? ' faster' : ' slower') : ''}`}>基準との差 {formatComparison(cmp)}</div>
+                          <div className={`cmp${cmpClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
                         )}
                       </td>
                       {courses.map((c) => {

@@ -246,9 +246,10 @@ function PlayGame() {
 
   if (error) return <div id="msg">データを読み込めませんでした。</div>
 
+  const bestText = best != null ? ` ／ 自己ベスト ${best.toFixed(2)} 秒` : ''
   const sub = course
     ? `${course.label}（幅 ${course.width}＝約${Math.round(course.width * MM_PER_UNIT)}mm、全長 ${course.length}＝約${Math.round((course.length * MM_PER_UNIT) / 10)}cm）` +
-      (best != null ? ` ／ 自己ベスト ${best.toFixed(2)} 秒` : '')
+      bestText
     : '読み込み中…'
 
   return (

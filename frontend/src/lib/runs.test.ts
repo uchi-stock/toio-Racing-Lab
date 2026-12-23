@@ -61,8 +61,8 @@ describe('表示の文', () => {
   })
   it('続きの元は、保存先の名前から、結果の名前を探す', () => {
     const src = mk('20261222-ppo-x-200k', { name: '元のモデル' })
-    expect(resumeLabel(mk('m', { resume_from: '/tmp/work/models5/ppo-x-200k/model.zip' }), [src])).toBe('元のモデル')
-    expect(resumeLabel(mk('m', { resume_from: '/tmp/work/models5/unknown/model.zip' }), [src])).toBe('unknown')
+    expect(resumeLabel(mk('m', { resume_from: '/work/models5/ppo-x-200k/model.zip' }), [src])).toBe('元のモデル')
+    expect(resumeLabel(mk('m', { resume_from: '/work/models5/unknown/model.zip' }), [src])).toBe('unknown')
     expect(resumeLabel(mk('m'), [src])).toBe('新規（ゼロから）')
   })
   it('学習にかかった時間', () => {

@@ -16,6 +16,12 @@ import { COURSE_SHAPES } from './lib/course-shapes'
 const POLL_MS = 5000
 
 /** 学習画面。設定して学習を始め、しばらく待つと、固定コースのタイムが出る。「シミュレーター」で、走りを再生できる。 */
+/** 結果カードの「シミュレーター」ボタンの文字。開いていれば閉じる、読み込み中ならその旨 */
+const simLabel = (open: boolean, loading: boolean) => {
+  if (open) return 'シミュレーターを閉じる'
+  return loading ? '読み込み中…' : 'シミュレーター'
+}
+
 export default function Train() {
   return (
     <Shell active="train">
@@ -122,8 +128,8 @@ function TrainBody() {
     <>
       <div className="info">設定を決めて「学習を始める」を押します。結果が出るまで、数分かかります。</div>
       <section className="train-form" id="train-form">
-        <label className="pick">学習の量</label>
-        <div className="ctl-row chips" id="modes" style={{ marginTop: 0 }}>
+        <div className="pick" id="modes-label">学習の量</div>
+        <div className="ctl-row chips" id="modes" role="group" aria-labelledby="modes-label" style={{ marginTop: 0 }}>
           {Object.entries(options.modes).map(([m, steps]) => (
             <button key={m} type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
               {MODE_LABEL[m] ?? m}
@@ -131,15 +137,15 @@ function TrainBody() {
             </button>
           ))}
         </div>
-        <label className="pick">操作のしかた</label>
-        <div className="ctl-row chips" id="action-modes" style={{ marginTop: 0 }}>
+        <div className="pick" id="action-modes-label">操作のしかた</div>
+        <div className="ctl-row chips" id="action-modes" role="group" aria-labelledby="action-modes-label" style={{ marginTop: 0 }}>
           {options.action_modes.map((a) => (
             <button key={a} type="button" data-action={a} className={a === form.actionMode ? 'on' : ''} onClick={() => set({ actionMode: a })}>
               {ACTION_LABEL[a] ?? a}
             </button>
           ))}
         </div>
-        <label className="pick" id="course-label">学習に使うコース</label>
+        <div className="pick" id="course-label">学習に使うコース</div>
         <div className="course-cards" id="course-cards" role="radiogroup" aria-labelledby="course-label">
           {COURSE_CHOICES.map((c) => (
             <button
@@ -302,7 +308,7 @@ function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api
           )}
           {canSim && (
             <button type="button" className="sim-button" data-sim={job.training_id} disabled={loading} onClick={openSim}>
-              {sim ? 'シミュレーターを閉じる' : loading ? '読み込み中…' : 'シミュレーター'}
+              {simLabel(sim !== null, loading)}
             </button>
           )}
           {simError && <div className="login-error">{simError}</div>}
