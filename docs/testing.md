@@ -46,6 +46,15 @@
 
 減らしながら、error へ上げる。最後に、`--max-warnings 0` にする。
 
+## コードの重複（jscpd、#218）
+
+| 項目 | 内容 |
+|---|---|
+| 対象 | JavaScript・TypeScript（`frontend/`・`scripts/`）。テスト・E2E・生成物・dev-standardsは除く |
+| しきい値 | 5%（標準の目標値）。超えるとCIが失敗する |
+| 現状（2026-12-23） | 重複0件（0.00%）。30ファイル・2,919行 |
+| 対象外 | Python（`toio_racer/`）。共通CIのjscpdは、JavaScript・TypeScriptだけを見る |
+
 ## ドキュメントの文章（textlint、#214）
 
 | 項目 | 内容 |

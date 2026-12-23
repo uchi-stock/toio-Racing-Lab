@@ -31,6 +31,9 @@ jobs:
       # 依存更新のPR（Renovate）に、更新のリスク（major/minor/patch・直接/間接）をコメントで出す（#191）
       enable_dependency_risk_summary: true
       # Markdownの文章（表記・文体・1文の長さ・ファイルの長さ）を検査する（#214）。共有設定は、dev-standardsのsymlink
+      # コードの重複（jscpd。JavaScript・TypeScript。テスト・E2Eを除く）。標準の目標値は5%以下。今の実測は0%
+      enable_duplication_check: true
+      duplication_threshold: 5
       enable_text_lint: true
       text_lint_paths: "docs/*.md\nREADME.md\nCLAUDE.md"
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
