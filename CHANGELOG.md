@@ -1,3 +1,10 @@
+## [1.51.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.51.0...v1.51.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **frontend:** モーダルのEscを、画面に出た時点から受け付ける（まれなE2E失敗の対策） ([#326](https://github.com/uchi-stock/toio-Racing-Lab/issues/326)) ([12b8d67](https://github.com/uchi-stock/toio-Racing-Lab/commit/12b8d6729935073bf4a8bd21065e4cbfd697e9cb)), closes [#270](https://github.com/uchi-stock/toio-Racing-Lab/issues/270)
+
 # [1.51.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.50.2...v1.51.0) (2026-12-23)
 
 
