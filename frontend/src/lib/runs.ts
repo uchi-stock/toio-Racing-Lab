@@ -14,6 +14,8 @@ export const DEFAULT_REWARD: Record<string, number> = {
   respawn_time_loss: 10.0,
   time_cost: 0.1,
   idle_turn: 0.3,
+  edge_proximity: 0.3,
+  inner_proximity: 0.5,
 }
 
 export const REWARD_LABELS: Record<string, string> = {
@@ -27,10 +29,12 @@ export const REWARD_LABELS: Record<string, string> = {
   respawn_time_loss: '再開の時間のロス（1秒あたり）',
   time_cost: '時間の減点',
   idle_turn: '前に進まない旋回の減点',
+  edge_proximity: '境界に近づく減点',
+  inner_proximity: 'カーブの内側に寄りすぎる減点',
 }
 
 // この項目が無い古い結果は、0として読む（reward.py の説明どおり）
-const MISSING_AS_ZERO = new Set(['time_cost', 'idle_turn'])
+const MISSING_AS_ZERO = new Set(['time_cost', 'idle_turn', 'edge_proximity', 'inner_proximity'])
 
 export interface RewardRow {
   key: string

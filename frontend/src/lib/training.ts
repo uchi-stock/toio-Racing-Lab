@@ -138,6 +138,8 @@ export const REWARD_FIELDS: { key: string; label: string; hint: string }[] = [
   { key: 'smoothness', label: 'なめらかさ', hint: '大きいほど、急な操作を減らす' },
   { key: 'time_cost', label: '時間の損', hint: '大きいほど、のんびりすることを嫌う' },
   { key: 'idle_turn', label: 'その場の旋回の損', hint: '大きいほど、進まずに回り続けることを嫌う' },
+  { key: 'edge_proximity', label: '道の端に近づく損', hint: '大きいほど、道の端に近づくことを嫌う（コースアウトとは別）' },
+  { key: 'inner_proximity', label: 'カーブの内側に寄りすぎる損', hint: '大きいほど、カーブで内側に巻き込むことを嫌う' },
 ]
 
 /** コースの選び方（学習に使うコースの条件）。 */

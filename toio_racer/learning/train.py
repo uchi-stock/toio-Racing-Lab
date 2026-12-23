@@ -92,6 +92,7 @@ def train(
     action_mode: str = "continuous",
     reaction: str = "none",
     offtrack_mode: str = "respawn",
+    train_offtrack_mode: str = "gameover",
     conditions: CourseConditions | None = None,
     max_seconds: float | None = None,
     checkpoint_every: int | None = None,
@@ -110,11 +111,11 @@ def train(
 
     env = make_vec_env(
         RacingEnv, n_envs=n_envs, seed=seed, env_kwargs={"seeds": TRAIN_SEEDS, "reward_config": reward_config, "action_mode": action_mode, "reaction": reaction, "conditions": conditions,
-                    "offtrack_mode": offtrack_mode, "max_respawns": TRAIN_MAX_RESPAWNS, "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO}
-    )
+                    "offtrack_mode": train_offtrack_mode, "max_respawns": TRAIN_MAX_RESPAWNS, "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO}
+    )  # 学習中は、コースアウトで終了する（#179。再開すると、コースアウトが、ノイズと、時間の損だけになる）
     eval_env = Monitor(
         RacingEnv(seeds=list(VALIDATION_SEEDS)[:10], reward_config=reward_config, action_mode=action_mode, reaction=reaction,
-                  offtrack_mode=offtrack_mode, max_respawns=TRAIN_MAX_RESPAWNS, time_limit_ratio=TRAIN_TIME_LIMIT_RATIO)
+                  offtrack_mode=train_offtrack_mode, max_respawns=TRAIN_MAX_RESPAWNS, time_limit_ratio=TRAIN_TIME_LIMIT_RATIO)
     )
     callback = EvalCallback(
         eval_env,
@@ -159,7 +160,8 @@ def train(
         "seed": seed,
         "action_mode": action_mode,
         "reaction": reaction,
-        "offtrack_mode": offtrack_mode,
+        "offtrack_mode": offtrack_mode,  # 計測（検証・固定コース）の扱い。アプリの結果と同じ
+        "train_offtrack_mode": train_offtrack_mode,  # 学習中の扱い（#179）
         "time_limit_ratio": TRAIN_TIME_LIMIT_RATIO,
         "course_conditions": conditions.to_dict() if conditions else "default",
         "n_envs": n_envs,
@@ -186,7 +188,8 @@ def train(
     if publish:
         from .results import _today, save_run
 
-        keep = ("timesteps", "train_seconds", "seed", "n_envs", "hyperparameters", "reward_config", "resume_from", "course_conditions")
+        keep = ("timesteps", "train_seconds", "seed", "n_envs", "hyperparameters", "reward_config", "resume_from", "course_conditions",
+                "train_offtrack_mode")
         save_run(
             f"{_today()}-{name}",
             name,
@@ -220,6 +223,8 @@ def main(argv=None):
                    help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
     p.add_argument("--offtrack", dest="offtrack_mode", choices=["respawn", "gameover"], default="respawn",
                    help="コースアウトの扱い。respawn=スピンして中央へ戻り再開（時間のロスで損をする）/ gameover=その場で終了")
+    p.add_argument("--train-offtrack", dest="train_offtrack_mode", choices=["respawn", "gameover"], default="gameover",
+                   help="学習中のコースアウトの扱い。gameover=その場で終了（既定。#179）/ respawn=スピンして再開。計測は --offtrack のまま")
     p.add_argument("--difficulty", choices=["easy", "standard", "hard"],
                    help="学習に使うコースの難易度（省略時は、全ての範囲からランダム）")
     p.add_argument("--course", action="append", default=[], metavar="KEY=MIN-MAX",

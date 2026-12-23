@@ -126,10 +126,22 @@ class Track:
 
         真っすぐなら0、半径 ``r`` の円弧なら ``dist / r``。先の曲がり具合を測るのに使う（#171）。
         """
+        return self._bend(s, dist, signed=False)
+
+    def signed_bend_ahead(self, s: float, dist: float) -> float:
+        """``bend_ahead`` の、向きの符号つき版。左へ曲がるなら正、右なら負（コースの左側が、横方向のずれ ``lateral`` の正）。
+
+        曲がりの内側が、どちら側かを知るのに使う（#179）。S字では、打ち消し合うので、見る距離を短くする。
+        """
+        return self._bend(s, dist, signed=True)
+
+    def _bend(self, s: float, dist: float, *, signed: bool) -> float:
         if dist <= 0:
             return 0.0
         h = self._seg_heading
-        dh = np.abs(wrap_angle(np.roll(h, -1) - h))  # 区間 i と i+1 の間の向きの変化
+        dh = wrap_angle(np.roll(h, -1) - h)  # 区間 i と i+1 の間の向きの変化（左が正）
+        if not signed:
+            dh = np.abs(dh)
         first = int(np.floor((s % self.length if self.closed else min(max(s, 0.0), self.length)) / self.spacing))
         n = max(1, int(np.ceil(dist / self.spacing)))
         idx = np.arange(first, first + n)
