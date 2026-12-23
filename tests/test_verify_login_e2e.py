@@ -91,3 +91,16 @@ def test_it_waits_for_the_own_run_tag_and_explains_a_miss():
     count = text.index('const mine = await pg.locator("#table .mine-tag").count()')
     assert wait < count
     assert "出る版" in text
+
+
+def test_cd_runs_the_login_check_after_publishing_only_for_a_new_release():
+    """#54 段階4。新しいバージョンが出たときだけ、公開（画面）のあとで、ログイン後の確認を呼ぶ。公開は、止めない。"""
+    cd = (ROOT / ".github" / "workflows" / "cd.yml").read_text(encoding="utf-8")
+    block = cd[cd.index("  verify-login:"):]
+    assert "needs: [release, deploy]" in block  # 公開のあとに動く（確認が失敗しても、公開は、終わっている）
+    assert "needs.release.outputs.new_release_published == 'true'" in block
+    assert "uses: ./.github/workflows/aws-verify-login.yml" in block
+    assert "secrets: inherit" in block
+    assert "verify-login" not in cd[: cd.index("  verify-login:")]  # 公開（deploy）は、確認を待たない
+    login = (ROOT / ".github" / "workflows" / "aws-verify-login.yml").read_text(encoding="utf-8")
+    assert "workflow_call:" in login and "workflow_dispatch:" in login  # 手動でも、動かせる

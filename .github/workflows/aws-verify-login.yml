@@ -4,6 +4,7 @@ name: AWS verify login
 # 鍵は、実行のたびに作って、終われば捨てる。ログには、鍵も券も出さない（::add-mask:: で隠す）。
 on:
   workflow_dispatch:
+  workflow_call:  # 公開（CD）の最後から、リリースのたびに呼ぶ（#54 段階4）。手動でも、動かせる
 
 permissions:
   contents: read

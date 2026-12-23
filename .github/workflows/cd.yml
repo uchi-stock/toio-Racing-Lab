@@ -38,3 +38,12 @@ jobs:
     with:
       ref: ${{ needs.release.outputs.release_commit_sha || github.sha }}
     secrets: inherit
+
+  verify-login:
+    name: "ログイン後の確認"
+    # 公開（画面・API）が終わったあと、新しいバージョンが出たときだけ、ログイン後の流れを、実際のAWSで通す（#54）。
+    # 使い捨ての鍵で、最小の学習を1本だけ回す。公開は、すでに終わっているため、この確認が失敗しても、公開は止まらない（CDが赤くなり、気づける）
+    needs: [release, deploy]
+    if: needs.release.outputs.new_release_published == 'true'
+    uses: ./.github/workflows/aws-verify-login.yml
+    secrets: inherit
