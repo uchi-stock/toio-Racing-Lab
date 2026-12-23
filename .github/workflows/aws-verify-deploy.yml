@@ -1,0 +1,143 @@
+name: AWS verify deploy
+
+# ログイン後の自動確認のための、確認専用の系統を、作成・更新する（#54）。本番とは、データ・署名の鍵・入口を分ける。
+# このリポジトリは公開で、Actionsのログも公開される。アカウントIDはマスクし、結果は成否だけを表示する。
+# 確認用の署名の鍵は、ここでは作らない。確認のたびに、使い捨ての鍵を作る（段階2）。
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/verify.yml"
+      - "infra/api.yml"
+      - "toio_racer/api/**"
+      - "toio_racer/jobs/**"
+      - "scripts/build_lambda.sh"
+      - ".github/workflows/aws-verify-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aws-verify-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify-foundation:
+    name: 確認用の土台のデプロイ（バケット・テーブル・タスク）
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-verify
+    steps:
+      - uses: actions/checkout@v4
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: テンプレートを検証する
+        run: |
+          aws cloudformation validate-template --template-body file://infra/verify.yml > /dev/null
+          echo "テンプレート: OK"
+      - name: 作成に失敗して空のまま残ったスタックを片付ける（ROLLBACK_COMPLETEのときだけ。中身は、何も無い）
+        run: |
+          STATUS=$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
+          echo "スタックの状態: $STATUS"
+          if [ "$STATUS" = "ROLLBACK_COMPLETE" ]; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+            echo "空のスタックを削除した"
+          fi
+      - name: スタックを作成・更新する（本番の土台の出力を、読むだけ）
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name toio-lab-foundation --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          EXEC_ROLE=$(out ExecutionRoleArn)
+          for v in "$EXEC_ROLE"; do echo "::add-mask::$v"; done
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/verify.yml \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "ClusterName=$(out ClusterName)" "ExecutionRoleArn=$EXEC_ROLE" "TrainRepositoryName=$(out TrainRepositoryName)"
+      - name: 結果（失敗した項目だけ表示する）
+        if: always()
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
+
+  verify-api:
+    name: 確認用のAPIのデプロイ（Lambda + 関数URL）
+    needs: verify-foundation
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+      STACK: toio-lab-verify-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: アカウントIDをマスクする
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          echo "::add-mask::$ACCOUNT"
+      - name: Lambdaの配布物を作り、確認用のバケットへ置く（版ごとのキー）
+        run: |
+          ./scripts/build_lambda.sh
+          BUCKET=$(aws cloudformation describe-stacks --stack-name toio-lab-verify \
+            --query "Stacks[0].Outputs[?OutputKey=='BucketName'].OutputValue" --output text)
+          echo "::add-mask::$BUCKET"
+          KEY="lambda/api-${GITHUB_SHA}.zip"
+          aws s3 cp build/api.zip "s3://$BUCKET/$KEY" --only-show-errors
+          echo "BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          echo "KEY=$KEY" >> "$GITHUB_ENV"
+      - name: 作成に失敗して空のまま残ったスタックを片付ける（ROLLBACK_COMPLETEのときだけ。中身は、何も無い）
+        run: |
+          STATUS=$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
+          echo "スタックの状態: $STATUS"
+          if [ "$STATUS" = "ROLLBACK_COMPLETE" ]; then
+            aws cloudformation delete-stack --stack-name "$STACK"
+            aws cloudformation wait stack-delete-complete --stack-name "$STACK"
+            echo "空のスタックを削除した"
+          fi
+      - name: スタックを作成・更新する（確認用のテーブル・ロール・タスクを渡す。上限は小さくする）
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+        run: |
+          test -n "$GOOGLE_CLIENT_ID" || { echo "GOOGLE_OAUTH_CLIENT_ID が、Secretsにありません"; exit 1; }
+          vout() { aws cloudformation describe-stacks --stack-name toio-lab-verify --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          fout() { aws cloudformation describe-stacks --stack-name toio-lab-foundation --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          VPC=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
+          test "$VPC" != "None" || { echo "::error::既定のVPCがありません"; exit 1; }
+          SUBNETS=$(aws ec2 describe-subnets --filters "Name=vpc-id,Values=$VPC" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')
+          test -n "$SUBNETS" || { echo "::error::既定のサブネットがありません"; exit 1; }
+          TASK_ROLE=$(vout TaskRoleArn); EXEC_ROLE=$(fout ExecutionRoleArn)
+          for v in "$VPC" "$SUBNETS" "$TASK_ROLE" "$EXEC_ROLE"; do echo "::add-mask::$v"; done
+          aws cloudformation deploy \
+            --stack-name "$STACK" \
+            --template-file infra/api.yml \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            --parameter-overrides "Prefix=toio-lab-verify" "GoogleClientId=$GOOGLE_CLIENT_ID" "AllowedOrigin=http://localhost:4173" \
+              "CodeBucket=$BUCKET" "CodeKey=$KEY" "JobTable=$(vout JobTableName)" "ClusterName=$(fout ClusterName)" \
+              "TaskFamily=$(vout TaskDefinitionFamily)" "ExecutionRoleArn=$EXEC_ROLE" "TaskRoleArn=$TASK_ROLE" \
+              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=on" "DailyLimitPerUser=20" "DailyLimitAll=40"
+      - name: 動作確認（ログイン前の呼び出しが、401で断られること）
+        run: |
+          URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          URL="${URL%/}"
+          echo "GET /me（ログインなし）: $(curl -s -o /dev/null -w '%{http_code}' "$URL/me")（401が正しい）"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$URL/me")" = "401"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Authorization: Bearer invalid' "$URL/auth/session")" = "401"
+      - name: 結果（失敗した項目だけ表示する）
+        if: always()
+        run: |
+          aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
