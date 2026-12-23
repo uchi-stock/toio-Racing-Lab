@@ -103,6 +103,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   await expect(help).toContainText('この版（v5）のコース')
   await expect(help.locator('.verinfo-text'), 'この版のコースの説明が読める').toContainText('オーバル')
   await captureScreenshot(page, testInfo, 'results-help', '走行結果（❓の説明のモーダル）', { fullPage: false })
+  await expect(help, '開くと、モーダルへフォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
   await expect(help, 'Escで閉じる').toBeHidden()
   await expect(page.locator('#help'), '閉じたら、❓へフォーカスが戻る').toBeFocused()
@@ -126,6 +127,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   expect(page.url(), '開いている詳細が、アドレスに入る').toMatch(/run=/)
   await captureScreenshot(page, testInfo, 'results-detail', '走行結果（詳細のモーダル）', { fullPage: false })
   expect(text, '基準との差が、モーダルの中に出る').toMatch(/基準との差|基準の \d/)
+  await expect(dialog, '開くと、モーダルへフォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog, 'Escで閉じる').toBeHidden()
   await expect(page, '閉じると、run= が消える').not.toHaveURL(/run=/)
@@ -142,6 +144,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   expect(page.url(), '結果のidが、学習画面へ渡る').toContain(`from=${encodeURIComponent(ppo)}`)
   await page.goBack() // 「戻る」で、走行結果へ戻れる。開いていた詳細も、また開く
   await expect(dialog, '戻ると、開いていた詳細が、また開く').toBeVisible()
+  await expect(dialog, '開き直したモーダルへ、フォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await captureScreenshot(page, testInfo, 'results', '走行結果（表。画面の上部）', { fullPage: false })

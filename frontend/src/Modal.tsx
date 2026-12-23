@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 
 interface Props {
   title: string
@@ -25,7 +25,9 @@ export default function Modal({ title, onClose, returnFocus, children }: Props) 
     returnRef.current = returnFocus
   })
 
-  useEffect(() => {
+  // Escキーの受付とフォーカスの移動は、useLayoutEffect で行う。useEffect だと、モーダルが画面に出てから、
+  // 受付が登録されるまでに、すき間ができる。その間に押されたEscは、取りこぼされる（#270。負荷の高い環境で、まれに起きた）
+  useLayoutEffect(() => {
     const opener = document.activeElement as HTMLElement | null
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
