@@ -1,3 +1,10 @@
+# [1.48.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.47.0...v1.48.0) (2026-12-23)
+
+
+### Features
+
+* **infra:** 確認用の使い捨ての署名の鍵と、確認用の利用者の券を作る（[#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54) 段階2） ([#301](https://github.com/uchi-stock/toio-Racing-Lab/issues/301)) ([75d618b](https://github.com/uchi-stock/toio-Racing-Lab/commit/75d618b79f43e164a4b784fb0ee34e2e5fca0e30))
+
 # [1.47.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.46.0...v1.47.0) (2026-12-23)
 
 
