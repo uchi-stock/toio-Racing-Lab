@@ -74,7 +74,21 @@ function expiresAtOf(token) {
   // 4) 走行結果: 「自分の学習」として、結果の一覧に出る
   await pg.goto(`${base}/results.html`);
   await pg.waitForSelector("#table", { timeout: 30000 }).catch(() => {});
-  ok((await pg.locator("#table .mine-tag").count()) >= 1, "走行結果: 自分の学習が、結果の一覧に出る");
+  // 自分の学習は、固定コースの表ができたあとに、APIから読み込まれる。出るまで待つ（最大30秒）
+  await pg.waitForSelector("#table .mine-tag", { timeout: 30000 }).catch(() => {});
+  const mine = await pg.locator("#table .mine-tag").count();
+  let hint = "";
+  if (mine < 1) {
+    // 出なかったときは、どの版になら出るかを調べて、理由が分かるようにする（版が違うと、既定の版には出ない）
+    const found = [];
+    for (const v of ["v6", "v5", "v4", "v3", "v2", "v1"]) {
+      await pg.goto(`${base}/results.html?v=${v}`);
+      await pg.waitForSelector("#table .mine-tag", { timeout: 6000 }).catch(() => {});
+      if ((await pg.locator("#table .mine-tag").count()) >= 1) found.push(v);
+    }
+    hint = found.length ? `（既定の版には出ない。出る版: ${found.join(", ")}）` : "（どの版にも出ない）";
+  }
+  ok(mine >= 1, "走行結果: 自分の学習が、結果の一覧に出る" + hint);
   ok((await pg.locator("#cloud-error").count()) === 0, "走行結果: 自分の学習の読み込みで、エラーが出ない");
 
   ok(errs.length === 0, "ブラウザのエラー・取得の失敗が無い" + (errs.length ? ": " + [...new Set(errs)].slice(0, 4).join(" | ") : ""));
