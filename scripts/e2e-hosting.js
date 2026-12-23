@@ -62,9 +62,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => /v=v2/.test(location.search), null, { timeout: 10000 }).catch(() => {});
   ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
 
-  // 2b) 学習結果の一覧（#140）: モデルごとのカード・成績・パラメータ・並べ替え
-  await pg.goto(`${base}/runs.html`);
+  // 2b) 走行結果（#175）: 旧「学習結果」の、モデルごとのカード・成績・パラメータ・並べ替えが、同じ画面にある
+  await pg.goto(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#runs .run-card").length > 2, null, { timeout: 20000 });
+  ok(await pg.locator("#table .cmp").count() >= 3, "走行結果: 表に「基準との差」の列がある");
+  ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter button").count() === 4, "走行結果: 種類・コースの絞り込みがある");
+  await pg.locator("#sort button[data-sort=total]").click(); // 並べ替えの比較を、合計順から始める
   const cards = await pg.locator("#runs .run-card").count();
   ok(cards >= 3, "学習結果: モデルごとのカードがある（" + cards + "件）");
   const first = await pg.locator("#runs .run-card").first().textContent();
@@ -74,6 +77,10 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.locator("#sort button[data-sort=newest]").click();
   const order2 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
   ok(order1 !== order2, "学習結果: 並べ替えができる");
+  // 旧URL（runs.html）は、走行結果へ案内する
+  await pg.goto(`${base}/runs.html`);
+  await pg.waitForFunction(() => /results\.html/.test(location.pathname), null, { timeout: 10000 }).catch(() => {});
+  ok(/results\.html/.test(pg.url()), "旧「学習結果」のアドレスは、走行結果へ移る（" + pg.url().split("/").pop() + "）");
 
   // 2c) 学習画面（#143）: ログイン前は、案内だけで、学習の操作（開始ボタン）は出ない。実際の学習・APIの呼び出しは、しない（#25）
   await pg.goto(`${base}/train.html`);

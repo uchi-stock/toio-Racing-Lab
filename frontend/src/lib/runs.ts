@@ -85,6 +85,45 @@ export function slowdown(run: Run, base?: Run): number | null {
   return (run.summary.total_time as number) / (base.summary.total_time as number)
 }
 
+export interface Comparison {
+  diff: number // 基準との差［秒］。負なら、基準より速い
+  improvement: number // 基準に対する改善率。正なら、基準より速い（(基準 − この結果) ÷ 基準）
+}
+
+/**
+ * 基準（Pure Pursuit）との比較（#175）。基準そのもの・未完走・基準が無い・基準が未完走のときは、比べない（null）。
+ * ``courseId`` があれば、そのコースのタイム、無ければ、全コース完走のときの合計で比べる。
+ * 基準は、同じ版・同じ操作方式のものだけ（``baselineFor``）。評価条件が違うものは、比べない。
+ */
+export function compareWithBaseline(run: Run, base: Run | undefined, courseId?: string): Comparison | null {
+  if (!base || run.id === base.id || run.kind === 'pure_pursuit') return null
+  let t: number | null | undefined
+  let b: number | null | undefined
+  if (courseId) {
+    t = run.summary.lap_times?.[courseId]
+    b = base.summary.lap_times?.[courseId]
+  } else {
+    t = isAllDone(run) ? run.summary.total_time : null
+    b = isAllDone(base) ? base.summary.total_time : null
+  }
+  if (t == null || b == null || b <= 0) return null
+  return { diff: t - b, improvement: (b - t) / b }
+}
+
+/** 比較の表示。例: 「−3.00 秒（28.6%速い）」「+4.00 秒（40.0%遅い）」。 */
+export function formatComparison(c: Comparison | null): string {
+  if (!c) return '—'
+  const sign = c.diff <= 0 ? '−' : '+'
+  const pct = `${Math.abs(c.improvement * 100).toFixed(1)}%${c.improvement >= 0 ? '速い' : '遅い'}`
+  return `${sign}${Math.abs(c.diff).toFixed(2)} 秒（${pct}）`
+}
+
+export type KindFilter = 'all' | 'ppo' | 'pure_pursuit' | 'adaptive_pure_pursuit'
+export const KIND_FILTER_LABELS: Record<KindFilter, string> = { all: '全て', ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
+
+/** 種類で絞る（比べる基準は、絞る前の全体から選ぶ。絞っても、比較は消えない）。 */
+export const filterByKind = (runs: Run[], kind: KindFilter): Run[] => (kind === 'all' ? runs : runs.filter((r) => r.kind === kind))
+
 /** 結果の種別。ppo=学習したAI、pure_pursuit=基準、adaptive_pure_pursuit=先読みを動的に変える制御（第三の種別。#171）。 */
 export const KIND_LABELS: Record<string, string> = { ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
 export const kindLabel = (run: Run): string => KIND_LABELS[run.kind] ?? run.kind

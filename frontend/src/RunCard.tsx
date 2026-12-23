@@ -1,15 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
-import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
+import type { Catalog } from './lib/data'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  HYPER_LABELS, SORT_LABELS, actionLabel, baselineFor, courseConditionText, durationText, kindLabel, reactionLabel,
-  resumeLabel, rewardRows, slowdown, sortRuns, type SortKey,
+  HYPER_LABELS, actionLabel, baselineFor, courseConditionText, durationText, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
 } from './lib/runs'
-import { buildQuery } from './lib/query'
+import { buildQuery, type Version } from './lib/query'
 import type { Run, Validation } from './lib/types'
-import Shell from './Shell'
 
+/** 走行結果の詳細カード（成績・検証・学習のパラメータ・走行の再生への入口）。走行結果の画面（Results）が使う。 */
 const pct = (v?: Validation) => (v ? `${Math.round(v.completion_rate * 100)}%` : '—')
 
 function ValidationLine({ label, v }: { label: string; v?: Validation }) {
@@ -17,13 +15,13 @@ function ValidationLine({ label, v }: { label: string; v?: Validation }) {
   return <div>{label}: 完走 {pct(v)}（平均 {formatTime(v.mean_lap_time)} 秒）</div>
 }
 
-function RunCard({ run, runs, catalog }: { run: Run; runs: Run[]; catalog: Catalog }) {
+export function RunCard({ run, runs, catalog, version }: { run: Run; runs: Run[]; catalog: Catalog; version: Version }) {
   const base = baselineFor(run, runs)
   const ratio = slowdown(run, base)
   const rows = rewardRows(run.reward_config)
   const changed = run.kind === 'ppo' ? rows.filter((r) => r.changed) : [] // 基準（Pure Pursuit）には、報酬が無い
   return (
-    <article className="run-card" data-run={run.id}>
+    <article className="run-card" id={`run-${run.id}`} data-run={run.id}>
       <h3>
         {run.name}
         {run.kind !== 'ppo' && <span className="tag">{kindLabel(run)}</span>}
@@ -42,7 +40,7 @@ function RunCard({ run, runs, catalog }: { run: Run; runs: Run[]; catalog: Catal
               <tr key={c.id}>
                 <td>{shortCourseLabel(c.label)}</td>
                 <td className={t == null ? 'fail' : ''}>
-                  <a href={`./?${buildQuery('v5', c.id, run.id)}`}>{formatTime(t)}</a>
+                  <a href={`./?${buildQuery(version, c.id, run.id)}`}>{formatTime(t)}</a>
                 </td>
                 <td>{n == null ? '' : `コースアウト ${n}回`}</td>
               </tr>
@@ -84,46 +82,5 @@ function FragmentRow({ label, value, initial, changed }: { label: string; value:
       <dt>{label}</dt>
       <dd className={changed ? 'changed' : ''}>{value}{changed && initial != null && `（初期値 ${initial}）`}</dd>
     </>
-  )
-}
-
-/** 学習結果の一覧。成績（固定コースのタイム・検証）と、学習のパラメータを、モデルごとのカードで見比べる。 */
-export default function Runs() {
-  const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [error, setError] = useState(false)
-  const [sort, setSort] = useState<SortKey>('total')
-
-  useEffect(() => {
-    let alive = true
-    loadCatalog('v5')
-      .then((c) => alive && setCatalog(c))
-      .catch((e) => {
-        console.error(e)
-        if (alive) setError(true)
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  const sorted = useMemo(() => (catalog ? sortRuns(catalog.runs, sort) : []), [catalog, sort])
-
-  return (
-    <Shell active="runs">
-      <h2>学習結果（固定コースv5）</h2>
-      <div className="info">
-        モデルごとの成績と、学習のパラメータです。タイムを押すと、そのコースとモデルのプレビューを開きます。
-      </div>
-      <div className="ctl-row" id="sort">
-        {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-          <button key={k} type="button" data-sort={k} className={k === sort ? 'on' : ''} onClick={() => setSort(k)}>
-            {SORT_LABELS[k]}
-          </button>
-        ))}
-      </div>
-      {error && <div className="info">結果を読み込めませんでした。</div>}
-      {!catalog && !error && <div className="info">読み込み中…</div>}
-      <div id="runs">{catalog && sorted.map((r) => <RunCard key={r.id} run={r} runs={catalog.runs} catalog={catalog} />)}</div>
-    </Shell>
   )
 }
