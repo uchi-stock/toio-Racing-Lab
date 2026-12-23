@@ -15,18 +15,26 @@ function ValidationLine({ label, v }: { label: string; v?: Validation }) {
   return <div>{label}: 完走 {pct(v)}（平均 {formatTime(v.mean_lap_time)} 秒）</div>
 }
 
-export function RunCard({ run, runs, catalog, version }: { run: Run; runs: Run[]; catalog: Catalog; version: Version }) {
+/** 見出し。モーダルの中では、名前はモーダルのタイトルに出るので、種類と印だけを出す */
+function RunHeading({ run, inModal }: { run: Run; inModal: boolean }) {
+  const tags = (
+    <>
+      {run.kind !== 'ppo' && <span className="tag">{kindLabel(run)}</span>}
+      {run.archived && <span className="archived-tag">アーカイブ</span>}
+    </>
+  )
+  if (!inModal) return <h3>{run.name}{tags}</h3>
+  return run.kind !== 'ppo' || run.archived ? <div className="run-tags">{tags}</div> : null
+}
+
+export function RunCard({ run, runs, catalog, version, inModal = false }: { run: Run; runs: Run[]; catalog: Catalog; version: Version; inModal?: boolean }) {
   const base = baselineFor(run, runs)
   const ratio = slowdown(run, base)
   const rows = rewardRows(run.reward_config)
   const changed = run.kind === 'ppo' ? rows.filter((r) => r.changed) : [] // 基準（Pure Pursuit）には、報酬が無い
   return (
     <article className="run-card" id={`run-${run.id}`} data-run={run.id}>
-      <h3>
-        {run.name}
-        {run.kind !== 'ppo' && <span className="tag">{kindLabel(run)}</span>}
-        {run.archived && <span className="archived-tag">アーカイブ</span>}
-      </h3>
+      <RunHeading run={run} inModal={inModal} />
       <div className="run-total">
         固定コースの合計 <b>{run.summary.total_time == null ? '未完走あり' : `${run.summary.total_time.toFixed(2)} 秒`}</b>
         {ratio != null && <span className="ratio">（基準の {ratio.toFixed(1)} 倍）</span>}

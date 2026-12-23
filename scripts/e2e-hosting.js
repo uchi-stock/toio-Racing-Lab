@@ -66,17 +66,22 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
 
   // 2b) 走行結果（#175）: 旧「学習結果」の、モデルごとのカード・成績・パラメータ・並べ替えが、同じ画面にある
   await pg.goto(`${base}/results.html?v=v5`);
-  await pg.waitForFunction(() => document.querySelectorAll("#runs .run-card").length > 2, null, { timeout: 20000 });
+  await pg.waitForFunction(() => document.querySelectorAll("#table tr[data-run-row]").length > 2, null, { timeout: 20000 });
   ok(await pg.locator("#table .cmp").count() >= 3, "走行結果: 表に「基準との差」の列がある");
   ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter").count() === 0 && await pg.locator("#table th button[data-sort-col]").count() === 5, "走行結果: 種類の絞り込みがあり、コースの選択ボタンは無く、見出しが並べ替えのボタン");
-  const cards = await pg.locator("#runs .run-card").count();
-  ok(cards >= 3, "学習結果: モデルごとのカードがある（" + cards + "件）");
-  const first = await pg.locator("#runs .run-card").first().textContent();
+  ok((await pg.locator("#runs").count()) === 0, "走行結果: 表の下の詳細の一覧は無い");
+  await pg.locator("#table a.name-link").first().click();
+  await pg.locator(".sheet[role=dialog]").waitFor({ timeout: 10000 });
+  ok(/run=/.test(pg.url()), "走行結果: 名前をタップすると、詳細がモーダルで開き、アドレスに入る");
+  const first = await pg.locator(".sheet").textContent();
   ok(/固定コースの合計/.test(first) && /コースアウト \d+回/.test(first), "学習結果: 合計・コース別のコースアウト回数が出る");
-  ok((await pg.locator("#runs .run-card details").first().textContent()).includes("学習の回数"), "学習結果: 学習のパラメータが見られる");
-  const order1 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
+  ok((await pg.locator(".sheet details").first().textContent()).includes("学習の回数"), "学習結果: 学習のパラメータが見られる");
+  await pg.keyboard.press("Escape"); // 詳細を閉じる（開いたままだと、後ろの見出しを押せない）
+  await pg.locator(".sheet").waitFor({ state: "detached", timeout: 10000 });
+  ok(!/run=/.test(pg.url()), "走行結果: Escで詳細が閉じ、アドレスから run= が消える");
+  const order1 = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row")).join(","));
   await pg.locator("#table th button[data-sort-col=name]").click();
-  const order2 = await pg.locator("#runs .run-card").evaluateAll((els) => els.map((e) => e.getAttribute("data-run")).join(","));
+  const order2 = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row")).join(","));
   ok(order1 !== order2, "学習結果: 並べ替えができる");
   // 旧URL（runs.html）は、走行結果へ案内する
   await pg.goto(`${base}/runs.html`);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import Modal from './Modal'
 import { RunCard } from './RunCard'
 import { loadCatalog, type Catalog } from './lib/data'
 import { VERSIONS, buildQuery, parseVersion, type Version } from './lib/query'
@@ -28,6 +29,43 @@ const cmpClass = (cmp: { diff: number } | null | undefined) => {
   return cmp.diff <= 0 ? ' faster' : ' slower'
 }
 
+/** 走行結果のアドレス（版・並べ替え・開いている詳細） */
+function resultsQuery(version: Version, sort: TableSort, run: string | null): string {
+  const runPart = run ? '&run=' + encodeURIComponent(run) : ''
+  return `?v=${version}${sortQuery(sort)}${runPart}`
+}
+
+/**
+ * 開いている詳細（?run=）。アドレスに入るので、共有できる。開くと履歴を1つ足し、ブラウザの「戻る」で閉じる（#227）。
+ * 共有されたアドレスで開いたとき（履歴を足していない）は、閉じるときに、アドレスだけを直す。
+ */
+function useOpenRun(version: Version, sort: TableSort) {
+  const [openId, setOpenId] = useState<string | null>(() => new URLSearchParams(location.search).get('run'))
+  useEffect(() => {
+    const onPop = () => setOpenId(new URLSearchParams(location.search).get('run')) // 「戻る」「進む」で、詳細の開閉が変わる
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+  const runHref = (id: string) => resultsQuery(version, sort, id)
+  const openRun = (id: string) => {
+    history.pushState({ modal: true }, '', runHref(id)) // 「戻る」で閉じられるように、履歴を1つ足す
+    setOpenId(id)
+  }
+  const closeRun = () => {
+    if (history.state?.sheet) {
+      history.back() // 足した履歴を戻す（popstate で閉じる）
+    } else {
+      history.replaceState(history.state, '', resultsQuery(version, sort, null))
+      setOpenId(null)
+    }
+  }
+  const stepRun = (id: string) => {
+    history.replaceState(history.state, '', runHref(id)) // 前へ・次へは、履歴を足さない
+    setOpenId(id)
+  }
+  return { openId, runHref, openRun, closeRun, stepRun }
+}
+
 export default function Results() {
   const [version, setVersion] = useState<Version>(() => parseVersion(new URLSearchParams(location.search).get('v')))
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -43,8 +81,8 @@ export default function Results() {
       .then((c) => {
         if (!alive) return
         setCatalog(c)
-        const kept = parseSort(new URLSearchParams(location.search)) // 並べ替え（?sort=&dir=）は、版を切り替えても残す
-        history.replaceState(null, '', `?v=${version}${sortQuery(kept)}`) // 読み込めたあとに、アドレスを変える（以前の画面と同じ）
+        const params = new URLSearchParams(location.search) // 並べ替え（?sort=&dir=）と開いている詳細（?run=）は、残す
+        history.replaceState(history.state, '', resultsQuery(version, parseSort(params), params.get('run'))) // 読み込めたあとに、アドレスを変える（以前の画面と同じ）
       })
       .catch((e) => {
         console.error(e)
@@ -60,11 +98,14 @@ export default function Results() {
   const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
   const shown = useMemo(() => (catalog ? sortTable(filterByKind(catalog.runs, kind), activeSort) : []), [catalog, kind, activeSort])
   const courses = catalog ? catalog.bench : []
+  const { openId, runHref, openRun, closeRun, stepRun } = useOpenRun(version, activeSort)
   const onSort = (col: string) => {
     const next = nextSort(activeSort, col)
     setSort(next)
-    history.replaceState(null, '', `?v=${version}${sortQuery(next)}`)
+    history.replaceState(history.state, '', resultsQuery(version, next, openId))
   }
+  const opened = catalog?.runs.find((r) => r.id === openId) ?? null
+  const at = shown.findIndex((r) => r.id === openId)
   const kinds = useMemo(() => new Set(catalog?.runs.map((r) => r.kind)), [catalog])
 
   return (
@@ -84,7 +125,7 @@ export default function Results() {
           易=易しい 標=標準 難=難しい。数字をタップすると、そのコースとモデルのプレビューを開きます。タイムは、同じ版のコースの中だけで比べます。
           名前の下の「基準との差」は、同じ操作方式の基準（Pure Pursuit）と比べた差です。未完走のときや、条件が違うときは、比べません（—）。
           見出し（モデル・各コース・合計）をタップすると、その列で並べ替えます。もう一度タップすると、向きが逆になります。
-          名前をタップすると、下の詳細（成績・検証・学習のパラメータ）へ移ります。
+          名前をタップすると、詳細（成績・検証・学習のパラメータ）が開きます。
         </div>
       </details>
 
@@ -94,17 +135,18 @@ export default function Results() {
         />
       )}
 
-      {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} />}
+      {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} runHref={runHref} onOpen={openRun} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
 
-      {catalog && shown.length > 0 && (
-        <>
-          <h2>詳細（成績・検証・学習のパラメータ）</h2>
-          <div id="runs">
-            {shown.map((r) => <RunCard key={r.id} run={r} runs={catalog.runs} catalog={catalog} version={version} />)}
+      {catalog && opened && (
+        <Modal title={opened.name} onClose={closeRun}>
+          <RunCard run={opened} runs={catalog.runs} catalog={catalog} version={version} inModal />
+          <div className="sheet-nav">
+            <button type="button" id="run-prev" disabled={at <= 0} onClick={() => stepRun(shown[at - 1].id)}>← 前へ</button>
+            <button type="button" id="run-next" disabled={at < 0 || at >= shown.length - 1} onClick={() => stepRun(shown[at + 1].id)}>次へ →</button>
           </div>
-        </>
+        </Modal>
       )}
     </Shell>
   )
@@ -137,6 +179,8 @@ interface TableProps {
   version: Version
   sort: TableSort
   onSort: (col: string) => void
+  runHref: (id: string) => string
+  onOpen: (id: string) => void
 }
 
 /** 並べ替えできる見出し。今の列に、向きの矢印が付く（aria-sort も付ける） */
@@ -156,7 +200,7 @@ function SortTh({ col, label, sort, onSort }: { col: string; label: string; sort
 }
 
 /** モデルごとの、固定コースのタイム表 */
-function ResultsTable({ catalog, courses, shown, best, version, sort, onSort }: TableProps) {
+function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, runHref, onOpen }: TableProps) {
   return (
     <div className="tablewrap">
       <table id="table">
@@ -175,7 +219,14 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort }: 
                 return (
                   <tr key={r.id} data-run-row={r.id}>
                     <td>
-                      <a className="name-link" href={`#run-${r.id}`}>{r.name}</a>
+                      <a
+                        className="name-link" href={runHref(r.id)} data-open-run={r.id}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return // 別のタブで開く操作は、そのまま
+                          e.preventDefault()
+                          onOpen(r.id)
+                        }}
+                      >{r.name}</a>
                       {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
                       {r.archived && <span className="archived-tag">アーカイブ</span>}
                       {r.kind !== 'pure_pursuit' && ( // 基準そのものには、「基準」のタグが付くので、差は出さない

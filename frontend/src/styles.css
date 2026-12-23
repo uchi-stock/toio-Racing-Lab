@@ -143,3 +143,15 @@ a.name-link { color: inherit; text-decoration: none; }
 #table th .sort-btn { background: none; border: 0; border-radius: 0; padding: 6px 2px; min-height: 40px; width: 100%; color: inherit; font: inherit; font-weight: 500; }
 #table th[aria-sort="ascending"] .sort-btn, #table th[aria-sort="descending"] .sort-btn { color: #ffbe3c; font-weight: 700; }
 #table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: #1e2128; }
+
+/* 共通のモーダル（下から出るシート。#227・#225・#234）。後ろの画面は、スクロールしない。
+   クラス名は、土台の Bootstrap の .modal（初期状態は非表示）とぶつからないよう、sheet とする */
+.sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .6); }
+.sheet { box-sizing: border-box; width: 100%; max-width: 640px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; padding: 0 14px 18px; background: #262a33; border-radius: 14px 14px 0 0; outline: none; }
+.sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 8px; background: #262a33; }
+.sheet-head h2 { margin: 0; font-size: 1rem; line-height: 1.4; }
+.sheet-close { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.1rem; }
+.sheet-nav { display: flex; gap: 8px; margin-top: 12px; }
+.sheet-nav button { flex: 1 1 0; }
+.sheet .run-card { background: none; border: 0; padding: 0; margin: 0; }
+.sheet .run-tags { margin-bottom: 6px; }
