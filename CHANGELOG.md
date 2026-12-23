@@ -1,3 +1,10 @@
+# [1.26.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.25.0...v1.26.0) (2026-12-23)
+
+
+### Features
+
+* **frontend:** タイム表と学習結果を、「走行結果」の1画面にまとめる ([#189](https://github.com/uchi-stock/toio-Racing-Lab/issues/189)) ([76289d3](https://github.com/uchi-stock/toio-Racing-Lab/commit/76289d31fb9a18c4d3bd6a96f4e2274556a2f0be)), closes [#175](https://github.com/uchi-stock/toio-Racing-Lab/issues/175) [#175](https://github.com/uchi-stock/toio-Racing-Lab/issues/175)
+
 # [1.25.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.24.0...v1.25.0) (2026-12-23)
 
 
