@@ -333,14 +333,36 @@ def build_all(out_dir: Path | None = None, version: str | None = None) -> list[d
     return rows
 
 
+def build_collection(out_dir: Path | None = None) -> list[dict]:
+    """コース集（国内のカートコース。#63）を、A3横1枚の印刷用PDF（``<コース>-a3.pdf``）にして、``out_dir``（既定は ``app/print/collection/``）に出力する。
+
+    固定コースのv6・v7と同じ作り方（公式プレイマットの座標どおり。塗り足し3mm）。
+    """
+    from .simulator import kart_courses
+
+    out_dir = Path(out_dir) if out_dir is not None else PRINT_DIR / "collection"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for course in kart_courses.KART_COURSES:
+        name = f"{course.id}-a3.pdf"
+        info = render_mat_pdf(kart_courses.build_track(course), out_dir / name, title=course.id, bleed_mm=mat.A3_BLEED_MM)
+        rows.append({"course": course.id, "style": "a3", "file": name, "road_mm": info["road_mm"]})
+    return rows
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--all", action="store_true", help="固定コースを app/print/ に出力する（A4とA3マット）")
+    p.add_argument("--collection", action="store_true", help="コース集を app/print/collection/ に出力する（A3横1枚）")
     p.add_argument("--seed", type=int, help="このシードで、A4に収まるコースを生成して出力する")
     p.add_argument("--style", choices=["paper", "film"], default="paper")
     p.add_argument("--mat", action="store_true", help="A3横・公式プレイマットの座標どおりに配置する（--seed と使う）")
     p.add_argument("--out", default="course.pdf")
     args = p.parse_args(argv)
+    if args.collection:
+        for r in build_collection():
+            print(f"{r['file']}  道幅 {r['road_mm']:.1f}mm")
+        return
     if args.all:
         for r in build_all():
             print(r["file"])
