@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | プレビュー（`/`） | `frontend/src/Preview.tsx` | 移した |
 | コースとモデルの情報（`info.html`） | `frontend/src/Info.tsx` | 移した（プレビューの下から、別画面に分けた。#74） |
-| タイム表（`results.html`） | `frontend/src/Results.tsx` | 移した（版の切り替え・強調・未完走の表示・プレビューへのリンクは、以前と同じ。#51） |
+| 走行結果（`results.html`。旧タイム表＋旧学習結果。#175） | `frontend/src/Results.tsx`・`RunCard.tsx` | 移した（版の切り替え・強調・未完走の表示・プレビューへのリンクは、以前と同じ。#51） |
 | 手動運転（`play.html`） | `frontend/src/Play.tsx` | 移した（ゲームの計算は `lib/play.ts` に切り出した。パッド・キーボード・自己ベスト・ゴーストは、以前と同じ。#51） |
 | 学習（`train.html`） | `frontend/src/Train.tsx` | 追加（#143）。設定・学習開始・結果のタイム・シミュレーター。API呼び出しは `lib/training.ts`。ログインが要る（[docs/training-api.md](training-api.md)） |
 
@@ -21,14 +21,14 @@
 frontend/
 ├── index.html            プレビュー（React）の入口
 ├── info.html             コースとモデルの情報（React）の入口
-├── results.html          タイム表（React）の入口
+├── results.html          走行結果（React）の入口。runs.html は、そこへ移る案内だけ
 ├── play.html             手動運転（React）の入口
 ├── train.html            学習（React）の入口
 ├── vite.config.ts        公開ディレクトリは ../app（結果のデータ・印刷PDF・アイコン）
 └── src/
     ├── Preview.tsx       プレビュー画面（コース・モデルの選択、再生）。バージョンと更新日時（日本時間）を出す
     ├── Info.tsx          コースとモデルの情報。プレビューで選んだコース・モデルを、アドレスで引き継ぐ
-    ├── Results.tsx       タイム表。lib/results.ts に、説明文・表示・最速の判定
+    ├── Results.tsx       走行結果（表・絞り込み・基準との差・詳細カード）。lib/results.ts に、説明文・表示・最速の判定。lib/runs.ts に、並べ替え・比較
     ├── Play.tsx          手動運転。lib/play.ts に、走行・コースアウト・ゴール・結果の文面の計算（画面に依存しない）
     ├── Train.tsx         学習画面。lib/training.ts に、APIの呼び出し・設定から依頼への変換・表示の整形
     ├── ReplayPlayer.tsx  走行の再生（キャンバス・再生位置・速さ・再生ボタン）。プレビューと学習画面で共用する
