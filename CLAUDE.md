@@ -6,7 +6,7 @@ toio AI Racing Lab。概要・設計・ロードマップは[`README.md`](README
 
 - Pythonパッケージ `toio_racer/`（シミュレーター・強化学習）。テストは`pytest`で実行する
 - 仕様・使い方は[`docs/simulator.md`](docs/simulator.md)、学習の計算時間と費用の見積もりは[`docs/benchmark-phase1.md`](docs/benchmark-phase1.md)を参照する
-- 今は「アイデア検証」の段階である。ログイン・AWS・lintの厳格化・カバレッジ閾値は設定しない。方向性が固まった段階（フェーズ3）で見直す
+- 方向性が固まり、ログイン・AWSは導入した。今は「モダナイズ」の段階である。観点ごとに、段階的に進める（索引: #194）。フロントエンドのカバレッジ閾値は、設定済み（#195）。lintの厳格化・バックエンドのカバレッジ・E2Eなどは、観点ごとのIssueで、順に入れる
 
 # 学習の実行コスト
 
