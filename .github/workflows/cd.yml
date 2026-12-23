@@ -20,7 +20,7 @@ jobs:
     name: "リリース"
     # dev-standardsの共通CD。semantic-releaseで、バージョン・タグ・CHANGELOG.md・GitHub Releaseを作る。
     # mainは「変更はPR経由」のルールで保護されている。共通CDが、リリースのコミットを、PR経由で反映する
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.220.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-cd.yml@v2.222.0
     permissions:
       contents: write
       pull-requests: write
