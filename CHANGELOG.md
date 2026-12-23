@@ -1,3 +1,10 @@
+# [1.53.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.52.0...v1.53.0) (2026-12-23)
+
+
+### Features
+
+* **urban:** 公道モードの第1弾として、信号機が1つの一本道を走る画面を足す ([#331](https://github.com/uchi-stock/toio-Racing-Lab/issues/331)) ([295f99f](https://github.com/uchi-stock/toio-Racing-Lab/commit/295f99fe2b8d166174f104ca004a2162e29124fe)), closes [#172](https://github.com/uchi-stock/toio-Racing-Lab/issues/172)
+
 # [1.52.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.51.1...v1.52.0) (2026-12-23)
 
 
