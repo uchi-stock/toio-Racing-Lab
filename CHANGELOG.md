@@ -1,3 +1,10 @@
+# [1.47.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.46.0...v1.47.0) (2026-12-23)
+
+
+### Features
+
+* **infra:** ログイン後の自動確認のための、確認専用の系統を定義する（段階1） ([#299](https://github.com/uchi-stock/toio-Racing-Lab/issues/299)) ([1f99316](https://github.com/uchi-stock/toio-Racing-Lab/commit/1f99316a585cbe61f237fa41017ce1f8aa0ac72b)), closes [#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54)
+
 # [1.46.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.45.0...v1.46.0) (2026-12-23)
 
 
