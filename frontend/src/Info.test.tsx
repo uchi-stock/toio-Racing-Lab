@@ -24,19 +24,19 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('InfoScreen', () => {
-  it('選んでいたコース・モデルの情報を出す。登録日時は日本時間。戻るリンクは、選択を引き継ぐ', async () => {
+  it('選んでいたコース・モデルの情報を出す。登録日時は日本時間。プレビューへ戻るリンクは無い（上のタブがある）', async () => {
     history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=ppo-a')
     render(<InfoScreen />)
     await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('富士スピードウェイ'))
     const text = document.querySelector('#info')?.textContent ?? ''
-    expect(text).toContain('登録日時: 2026-12-22 10:35:50 (JST)')
+    expect(text).toContain('登録日時2026-12-22 10:35:50 (JST)')
     expect(text).toContain('人間並み（判断0.25秒・遅れ0.3秒）')
     expect(text).toContain('選択式（実機相当の13種類）')
-    expect(text).toContain('コースアウト: その時点で終了') // offtrack の無い古い結果
-    expect(text).toContain('学習: 200,000 ステップ、30 秒、シード 7')
+    expect(text).toContain('コースアウトその時点で終了') // offtrack の無い古い結果
+    expect(text).toContain('学習200,000 ステップ、30 秒、シード 7')
     expect(text).toContain('speed 0.3') // 指定した重み
     expect(text).toContain('progress 1') // 指定が無い重みは、既定値
-    expect(document.querySelector('#back')?.getAttribute('href')).toBe('./?v=v5&course=fuji&model=ppo-a')
+    expect(document.querySelector('#back'), '上のタブがあるため、戻るリンクは要らない').toBeNull()
   })
 
   it('実寸の版には印刷リンクが出る（v5は版ごとのフォルダ）', async () => {
@@ -66,9 +66,34 @@ describe('InfoScreen', () => {
     await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('先読み距離を、速さと前方のカーブに応じて'))
     const text = document.querySelector('#info')?.textContent ?? ''
     expect(text).toContain('機械学習は使いません')
-    expect(text).toContain('設定（広い道）: 先読みの上限 40 / 曲がりへの反応 1')
-    expect(text).toContain('設定（幅 24 より細い道）: 先読みの上限 40 / 曲がりへの反応 0.5')
+    expect(text).toContain('設定（広い道）先読みの上限 40 / 曲がりへの反応 1')
+    expect(text).toContain('設定（幅 24 より細い道）先読みの上限 40 / 曲がりへの反応 0.5')
     expect(text).not.toContain('モデルファイル')
+  })
+
+  it('印刷用PDFは、全てのコースの分が、ボタンで並ぶ。選んだコースが先頭（#275）', async () => {
+    history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(2))
+    const cards = [...document.querySelectorAll('.print-card')]
+    expect(cards.map((c) => c.getAttribute('data-course')), '選んだコースが先頭').toEqual(['fuji', 'oval'])
+    expect(cards[0].classList.contains('selected')).toBe(true)
+    for (const id of ['fuji', 'oval']) {
+      for (const f of ['a4', 'a4-film', 'a3-mat']) {
+        const a = document.querySelector(`.print-card[data-course="${id}"] a.btn-link[href="print/v5/${id}-${f}.pdf"]`)
+        expect(a, `${id} ${f}`).not.toBeNull()
+      }
+    }
+  })
+
+  it('v7は、A3用PDFのボタンだけ（v6のPDFを使う）。プレビューへ戻るリンクも無い', async () => {
+    history.replaceState(null, '', '/info.html?v=v7&course=oval&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(2))
+    expect(document.querySelectorAll('.print-card a.btn-link')).toHaveLength(2)
+    expect(document.querySelector('.print-card[data-course="fuji"] a.btn-link')?.getAttribute('href')).toBe('print/v6/fuji-a3.pdf')
+    expect(document.querySelector('#info a[href$="-a4.pdf"]')).toBeNull()
+    expect(document.querySelector('#back')).toBeNull()
   })
 
   it('旧版（v2）には、印刷リンクが出ない', async () => {
@@ -99,7 +124,7 @@ describe('InfoScreen', () => {
     }))
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
     render(<InfoScreen />)
-    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウト: その場でスピンし、道路中央へ移動して再開'))
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('コースアウトその場でスピンし、道路中央へ移動して再開'))
   })
 
   it('検証の成績が、広い道と、学習と同じ条件の2つ出る（#123）', async () => {
@@ -110,8 +135,8 @@ describe('InfoScreen', () => {
     }))
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
     render(<InfoScreen />)
-    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('広いランダムな道 20本）: 完走 100%・平均 9.58秒'))
-    expect(document.querySelector('#info')?.textContent).toContain('学習と同じ条件の、別のコース 20本）: 完走 95%・平均 7.03秒')
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('広いランダムな道（20本）完走 100%・平均 9.58秒'))
+    expect(document.querySelector('#info')?.textContent).toContain('学習と同じ条件の別のコース（20本）完走 95%・平均 7.03秒')
   })
 
   it('完走できなかった検証は、タイムを出さない。同じ条件が無ければ、1つだけ出る', () => {
