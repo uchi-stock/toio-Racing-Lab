@@ -110,7 +110,7 @@ class TrainingService:
         try:
             job = submit_job(self.store, user_id=user_id, training_config=body.get("training_config") or {},
                              reward_config=body.get("reward_config"), track_set=body.get("track_set"),
-                             parent_model_id=str(parent) if parent else None, budget=self.budget)
+                             parent_model_id=str(parent) if parent else None, budget=self.budget, now=self.now)
         except JobRequestError as e:
             return 400, {"error": str(e)}
         if job.status == JobStatus.BUDGET_EXCEEDED:
