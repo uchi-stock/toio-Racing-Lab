@@ -111,6 +111,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok(/results\.html/.test(pg.url()), "旧「学習結果」のアドレスは、走行結果へ移る（" + pg.url().split("/").pop() + "）");
 
   // 2c) 学習画面（#143）: ログイン前は、案内だけで、学習の操作（開始ボタン）は出ない。実際の学習・APIの呼び出しは、しない（#25）
+  await pg.goto(`${base}/toio.html`);
+  await pg.waitForSelector("#toio-status", { timeout: 20000 });
+  ok((await pg.locator("#toio-connect").count()) === 1 && (await pg.locator("#toio-link").count()) === 1, "toioとの接続（確認用）: 画面が出る（#174）");
   await pg.goto(`${base}/train.html`);
   await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });
   ok((await pg.locator("#start").count()) === 0, "学習: ログイン前は、学習を始めるボタンが出ない");

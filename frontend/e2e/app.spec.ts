@@ -136,6 +136,19 @@ test('走行結果: 旧「学習結果」のアドレスは、走行結果へ移
   expect(page.url()).toMatch(/results\.html/)
 })
 
+test('toioとの接続（確認用）: Web Bluetoothが無いブラウザ（iOS Safari相当）では、案内を出し、接続は押せない', async ({ page }, testInfo) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'bluetooth', { value: undefined, configurable: true })) // iOS Safari と同じく、Web Bluetooth が無い
+  await page.goto('/toio.html')
+  await page.waitForSelector('#toio-status')
+  expect(((await page.locator('#toio-unsupported').textContent()) ?? '')).toContain('Bluefy')
+  expect(await page.locator('#toio-connect').isDisabled(), '非対応では、接続は押せない').toBe(true)
+  expect(((await page.locator('#toio-link').textContent()) ?? '')).toContain('使えません')
+  await page.goto('/info.html')
+  await page.locator('#toio-link-info').click() // 情報の画面から、確認用の画面へ行ける
+  await page.waitForURL(/toio\.html/)
+  await captureScreenshot(page, testInfo, 'toio', 'toioとの接続（非対応のブラウザ）')
+})
+
 test('学習: ログイン前は、学習を始めるボタンが出ない', async ({ page }, testInfo) => {
   await page.goto('/train.html')
   await page.waitForFunction(() => document.querySelector('#login-required') || document.querySelector('#train-unavailable') || document.querySelector('#start'))

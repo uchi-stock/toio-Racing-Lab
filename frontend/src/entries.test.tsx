@@ -8,6 +8,7 @@ const ENTRIES = [
   { entry: './main-play', screen: './Play', text: '手動運転の画面' },
   { entry: './main-results', screen: './Results', text: '走行結果の画面' },
   { entry: './main-train', screen: './Train', text: '学習の画面' },
+  { entry: './main-toio', screen: './Toio', text: 'toioの確認の画面' },
 ]
 
 describe('画面の入口', () => {
