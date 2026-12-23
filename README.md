@@ -70,6 +70,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [強化学習の設計](docs/reinforcement-learning-design.md) | アルゴリズム・観測・行動・報酬 |
 |  | [先読みを動的に変えるPure Pursuit](docs/adaptive-pure-pursuit.md) | Adaptive Pure Pursuitの段階と結果 |
 |  | [固定コース v4〜v7](docs/simulator-fixed-courses.md) | 比較用の固定コースの定義 |
+|  | [先読み減速が効くコースの形](docs/brake-window-exploration.md) | 先読み減速（`brake_window`）が、どんな形・車で効くかの調査 |
 |  | [国内のカートコース集](docs/kart-courses.md) | 実在のカートコースの形と作り方 |
 |  | [コースの印刷](docs/simulator-print.md) | A3での印刷と確認 |
 |  | [Phase 1 ベンチマーク](docs/benchmark-phase1.md) | 計算時間と費用の見積もり |
