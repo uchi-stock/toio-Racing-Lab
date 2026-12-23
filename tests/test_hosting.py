@@ -98,7 +98,12 @@ def test_hosting_workflow_builds_the_frontend_and_ships_its_output():
     assert '"dir":"frontend"' in ci  # frontend のテストも、CIで実行する
     assert '"coverage_threshold":80' in ci  # frontend のカバレッジ閾値（#195）。実測より少し下で、段階的に上げる
     assert 'coverage_unmeasured_mode: "fail"' in ci
-    assert "enable_e2e_test: true" in ci  # PRで、画面のE2Eを動かす（#192）  # テストの無いソースが集計から消えたら、CIを失敗させる
+    assert "enable_e2e_test: true" in ci  # PRで、画面のE2Eを動かす（#192）
+    assert "enable_dependency_risk_summary: true" in ci  # 依存更新のPRに、リスクをコメントで出す（#191）
+    import json
+
+    renovate = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
+    assert "github>bamiyanapp/dev-standards" in renovate["extends"]  # 共通設定を継承する（#191）  # テストの無いソースが集計から消えたら、CIを失敗させる
 
 
 def test_the_root_page_belongs_to_the_react_app():
