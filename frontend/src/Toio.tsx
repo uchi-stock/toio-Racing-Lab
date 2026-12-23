@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import PrintCheck from './PrintCheck'
 import Shell from './Shell'
 import {
   ToioLink, createWebBluetoothTransport, toioToPageMm, toioToSim, type BleTransport, type IdState, type LinkState, type Pose,
@@ -90,6 +91,7 @@ export default function Toio({ transport }: { transport?: BleTransport | null })
         <dd id="toio-age">{age == null ? '—' : `${(age / 1000).toFixed(1)} 秒前`}</dd>
       </dl>
       {stale && <div className="info" id="toio-stale" role="status">位置の通知が止まっています。toioが、マットの上にいるか、確かめてください。</div>}
+      <PrintCheck pose={snap.pose} />
       <div className="run-note">座標の単位は、ミリメートルではありません（toio独自。縮尺は、1ユニット≒1.38mmの導出値で、実機で確かめる途中です）。</div>
     </Shell>
   )

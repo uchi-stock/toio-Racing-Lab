@@ -24,6 +24,50 @@ const click = async (c: HTMLElement, sel: string) => { await act(async () => { f
 beforeEach(() => { history.replaceState(null, '', '/toio.html') })
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
+const posBytes = (x: number, y: number, angle: number) =>
+  bytes(0x01, x & 255, x >> 8, y & 255, y >> 8, angle & 255, angle >> 8, x & 255, x >> 8, y & 255, y >> 8, angle & 255, angle >> 8)
+
+describe('印刷物で確かめる（#173）', () => {
+  beforeEach(() => {
+    const course = (id: string, label: string, y: number) => ({ id, label, width: 30, length: 100, min_radius_ratio: 1, centerline: [[250, y], [260, y], [270, y]] })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('benchmark_v6') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
+      return { ok: true, json: async () => body }
+    }))
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('スタート位置の期待座標を出す。コースを選ぶと、変わる（yは反転、向きは0°）', async () => {
+    const { container } = render(<Toio transport={null} />)
+    await waitFor(() => expect(text(container, '#toio-expect')).toBe('x 250・y 250・向き 0°'))
+    expect(text(container, '#toio-expect-mm')).toContain('横 210mm') // (250−98)×1.38
+    expect(text(container, '#toio-check-hint')).toContain('接続して')
+    await click(container, '#toio-check-courses button[data-id="b"]')
+    expect(text(container, '#toio-expect')).toBe('x 250・y 200・向き 0°') // 500−300
+  })
+
+  it('期待する座標の近くで読むと「合っています」。離れると「ずれています」と、差を出す', async () => {
+    const { t, emit } = fake()
+    const { container } = render(<Toio transport={t} />)
+    await waitFor(() => expect(container.querySelector('#toio-expect')).not.toBeNull())
+    await click(container, '#toio-connect')
+    emit(posBytes(253, 250, 5)) // 3ユニット＝4.1mm・向き+5°
+    expect(text(container, '#toio-diff')).toBe('4.1mm')
+    expect(text(container, '#toio-angle-diff')).toBe('+5°')
+    expect(text(container, '#toio-verdict')).toContain('合っています')
+    emit(posBytes(300, 250, 0)) // 50ユニット＝69mm
+    expect(text(container, '#toio-diff')).toBe('69.0mm')
+    expect(text(container, '#toio-verdict')).toContain('ずれています')
+  })
+
+  it('コースを読み込めなくても、画面は動く（案内を出し、例外にしない）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })))
+    const { container } = render(<Toio transport={null} />)
+    await waitFor(() => expect(text(container, '#toio-check-error')).toContain('読み込めませんでした'))
+    expect(container.querySelector('#toio-expect')).toBeNull()
+  })
+})
+
 describe('toioとの接続（確認用の画面）', () => {
   it('Web Bluetoothが無い環境（iOS Safari・jsdom）は、接続できない旨とBluefyの案内を出す。接続は押せず、例外も出ない', () => {
     const { container } = render(<Toio />) // navigator.bluetooth が無い

@@ -60,6 +60,11 @@ const FLIP = MAT_Y[0] + MAT_Y[1]
 
 export interface SimPose { x: number; y: number; theta: number }
 
+/** シミュレーターの位置 → toio座標（toioToSim の逆。y を反転する）。 */
+export function simToToio(x: number, y: number): { x: number; y: number } {
+  return { x, y: FLIP - y }
+}
+
 /** toioの位置と角度（度）→ シミュレーターの位置と角度（ラジアン、-π〜π）。y は反転、角度は符号が逆。 */
 export function toioToSim(x: number, y: number, degrees: number): SimPose {
   const th = -(degrees * Math.PI) / 180
