@@ -1,3 +1,10 @@
+# [1.50.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.49.0...v1.50.0) (2026-12-23)
+
+
+### Features
+
+* **infra:** ログイン後の流れを、ブラウザで通す確認を足す（[#54](https://github.com/uchi-stock/toio-Racing-Lab/issues/54) 段階3） ([#311](https://github.com/uchi-stock/toio-Racing-Lab/issues/311)) ([c12f40c](https://github.com/uchi-stock/toio-Racing-Lab/commit/c12f40ca184645ccefb852f2d73ed2ec19130baa))
+
 # [1.49.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.48.1...v1.49.0) (2026-12-23)
 
 
