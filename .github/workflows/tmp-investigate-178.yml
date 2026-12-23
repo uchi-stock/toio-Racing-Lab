@@ -1,0 +1,45 @@
+name: tmp-investigate-178
+# 一時的な調査用（#178）。調べたら、この枝のうちに消す。出すのは、状態と、失敗の行だけ。値・ID・個人情報は出さない
+on:
+  push:
+    branches: ["claude/fix-train-failure-*"]
+    paths: [".github/workflows/tmp-investigate-178.yml"]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ap-northeast-1
+    steps:
+      - name: マスク
+        run: echo "::add-mask::$(aws sts get-caller-identity --query Account --output text)"
+      - name: ジョブの状態（利用者・内部の情報は出さない）
+        run: |
+          aws dynamodb scan --table-name toio-lab-jobs \
+            --projection-expression "training_id, #s, created_at, #e, training_config" \
+            --expression-attribute-names '{"#s":"status","#e":"error"}' --output json \
+          | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['Items']
+          d.sort(key=lambda i:i.get('created_at',{}).get('S',''))
+          for i in d[-6:]:
+              tc=i.get('training_config',{}).get('M',{})
+              print(i.get('created_at',{}).get('S'), i['status'].get('S'), 'steps=',tc.get('timesteps',{}).get('N'), 'mode=',tc.get('action_mode',{}).get('S'), '|', (i.get('error',{}).get('S') or '')[:160])
+          "
+      - name: 止まったタスクの理由
+        run: |
+          arns=$(aws ecs list-tasks --cluster toio-lab-train --desired-status STOPPED --query 'taskArns' --output text)
+          echo "止まったタスク: $(echo $arns | wc -w) 件"
+          [ -n "$arns" ] && aws ecs describe-tasks --cluster toio-lab-train --tasks $arns \
+            --query 'tasks[].[stopCode,stoppedReason,containers[0].exitCode,containers[0].reason,createdAt]' --output text | cut -c1-300 || true
+      - name: ワーカーのログ（失敗・例外の行と、その前後）
+        run: |
+          S=$(aws logs describe-log-streams --log-group-name /toio-lab/train --order-by LastEventTime --descending --max-items 3 --query 'logStreams[].logStreamName' --output text)
+          for s in $S; do
+            echo "===== ストリーム（新しい順）"
+            aws logs get-log-events --log-group-name /toio-lab/train --log-stream-name "$s" --limit 400 --query 'events[].message' --output text | tr '\t' '\n' \
+            | grep -n -E "失敗|Error|Traceback|Exception|File \"|raise|No such|denied|Unable|Killed|memory" | cut -c1-260 | tail -40
+          done
