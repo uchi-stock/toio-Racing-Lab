@@ -30,6 +30,9 @@ jobs:
       enable_e2e_test: true
       # 依存更新のPR（Renovate）に、更新のリスク（major/minor/patch・直接/間接）をコメントで出す（#191）
       enable_dependency_risk_summary: true
+      # Markdownの文章（表記・文体・1文の長さ・ファイルの長さ）を検査する（#214）。共有設定は、dev-standardsのsymlink
+      enable_text_lint: true
+      text_lint_paths: "docs/*.md\nREADME.md\nCLAUDE.md"
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
       post_merge_workflows: "pages.yml"
     secrets:
