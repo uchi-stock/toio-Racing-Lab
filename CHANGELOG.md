@@ -1,3 +1,10 @@
+# [1.45.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.44.0...v1.45.0) (2026-12-23)
+
+
+### Features
+
+* **app:** コース集（鈴鹿サーキット南コース風）を、プレビュー・手動運転・走行結果・印刷で選べるようにする ([#294](https://github.com/uchi-stock/toio-Racing-Lab/issues/294)) ([ee4db5d](https://github.com/uchi-stock/toio-Racing-Lab/commit/ee4db5d608730ae51e10c47c6c079ce633c5dcb3)), closes [#63](https://github.com/uchi-stock/toio-Racing-Lab/issues/63)
+
 # [1.44.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.43.0...v1.44.0) (2026-12-23)
 
 
