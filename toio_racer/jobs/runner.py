@@ -19,6 +19,12 @@ from .store import JobStore
 ACTION_MODES = ("continuous", "discrete")
 REACTIONS = ("none", "fast", "human")
 HYPERPARAMETERS = ("learning_rate", "batch_size", "n_steps", "gamma", "ent_coef")
+# 画面で変えられる報酬の重みの範囲（最小, 最大）。画面のスライダー（frontend/src/lib/training.ts の REWARD_FIELDS）と同じ（#170。tests/test_reward_ranges.py で一致を確認）
+# 範囲の外（極端な値）は、学習が壊れるため、サーバー側でも断る。ここに無い項目（コースアウトの減点など）は、画面から変えられない
+REWARD_RANGES = {
+    "progress": (0.0, 3.0), "speed": (0.0, 1.0), "lateral": (0.0, 2.0), "heading": (0.0, 1.0), "smoothness": (0.0, 1.0),
+    "time_cost": (0.0, 1.0), "idle_turn": (0.0, 1.0), "edge_proximity": (0.0, 1.0), "inner_proximity": (0.0, 1.0),
+}
 MAX_ATTEMPTS = 3  # Spotの中断などで、再実行する回数の上限
 PROGRESS_STEP = 0.05  # 進捗は、5%進むごとに保存する
 
@@ -60,6 +66,12 @@ def validate_request(training_config: dict, reward_config: dict | None, track_se
         RewardConfig(**rc)
     except TypeError as e:
         raise JobRequestError(f"報酬の設定が不正です: {e}") from None
+    for key, value in rc.items():
+        if key not in REWARD_RANGES:
+            continue
+        lo, hi = REWARD_RANGES[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not lo <= value <= hi:  # NaN・無限大も、ここで断る
+            raise JobRequestError(f"報酬の重み {key} は、{lo:g}〜{hi:g}の数で指定してください: {value!r}")
     ts = dict(track_set or {})
     unknown = set(ts) - {"difficulty", "shape", "width", "size", "complexity", "aspect", "fit_a4", "min_radius_ratio"}
     if unknown:

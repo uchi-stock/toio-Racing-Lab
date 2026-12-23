@@ -128,27 +128,46 @@ export const isActive = (s: JobStatus) => s === 'QUEUED' || s === 'RUNNING' || s
 export const MODE_LABEL: Record<string, string> = { quick: 'クイック', standard: '標準', deep: 'じっくり' }
 export const ACTION_LABEL: Record<string, string> = { continuous: 'なめらか（連続）', discrete: '実機と同じ（選択式）' }
 export const REACTION_LABEL: Record<string, string> = { none: 'なし', fast: '速い人', human: '人並み' }
+/** 人間らしさ（反応の遅れ）の、一言の説明（判断の間隔と、反応の遅れ。environment/human_like.py の値）。 */
+export const REACTION_HINT: Record<string, string> = {
+  none: '遅れなし。AIが、ほぼ即座に反応する',
+  fast: '反応が速い人。0.1秒ごとに判断し、0.1秒遅れて反映される',
+  human: '人並み。0.25秒ごとに判断し、0.3秒遅れて反映される',
+}
 
-/** 報酬の重み（画面に出す項目と、説明）。 */
-export const REWARD_FIELDS: { key: string; label: string; hint: string }[] = [
-  { key: 'progress', label: '前に進む', hint: '大きいほど、前へ進むことを重く見る' },
-  { key: 'speed', label: '速さ', hint: '大きいほど、速く走ることを重く見る' },
-  { key: 'lateral', label: '道の真ん中', hint: '大きいほど、中心から外れないことを重く見る' },
-  { key: 'heading', label: '向き', hint: '大きいほど、進行方向を合わせることを重く見る' },
-  { key: 'smoothness', label: 'なめらかさ', hint: '大きいほど、急な操作を減らす' },
-  { key: 'time_cost', label: '時間の損', hint: '大きいほど、のんびりすることを嫌う' },
-  { key: 'idle_turn', label: 'その場の旋回の損', hint: '大きいほど、進まずに回り続けることを嫌う' },
-  { key: 'edge_proximity', label: '道の端に近づく損', hint: '大きいほど、道の端に近づくことを嫌う（コースアウトとは別）' },
-  { key: 'inner_proximity', label: 'カーブの内側に寄りすぎる損', hint: '大きいほど、カーブで内側に巻き込むことを嫌う' },
+/** 報酬の重み（画面に出す項目と、説明と、スライダーの範囲）。範囲は、サーバー側（jobs/runner.py の REWARD_RANGES）と同じ。 */
+export interface RewardField { key: string; label: string; hint: string; min: number; max: number; step: number }
+export const REWARD_FIELDS: RewardField[] = [
+  { key: 'progress', label: '前に進む', hint: '大きいほど、前へ進むことを重く見る', min: 0, max: 3, step: 0.05 },
+  { key: 'speed', label: '速さ', hint: '大きいほど、速く走ることを重く見る', min: 0, max: 1, step: 0.05 },
+  { key: 'lateral', label: '道の真ん中', hint: '大きいほど、中心から外れないことを重く見る', min: 0, max: 2, step: 0.05 },
+  { key: 'heading', label: '向き', hint: '大きいほど、進行方向を合わせることを重く見る', min: 0, max: 1, step: 0.05 },
+  { key: 'smoothness', label: 'なめらかさ', hint: '大きいほど、急な操作を減らす', min: 0, max: 1, step: 0.05 },
+  { key: 'time_cost', label: '時間の損', hint: '大きいほど、のんびりすることを嫌う', min: 0, max: 1, step: 0.05 },
+  { key: 'idle_turn', label: 'その場の旋回の損', hint: '大きいほど、進まずに回り続けることを嫌う', min: 0, max: 1, step: 0.05 },
+  { key: 'edge_proximity', label: '道の端に近づく損', hint: '大きいほど、道の端に近づくことを嫌う（コースアウトとは別）', min: 0, max: 1, step: 0.05 },
+  { key: 'inner_proximity', label: 'カーブの内側に寄りすぎる損', hint: '大きいほど、カーブで内側に巻き込むことを嫌う', min: 0, max: 1, step: 0.05 },
 ]
 
 /** コースの選び方（学習に使うコースの条件）。 */
-export const COURSE_CHOICES: { id: string; label: string; track_set: Record<string, unknown> }[] = [
-  { id: 'standard', label: '標準', track_set: { difficulty: 'standard' } },
-  { id: 'easy', label: '易しい', track_set: { difficulty: 'easy' } },
-  { id: 'hard', label: '難しい', track_set: { difficulty: 'hard' } },
-  { id: 'a4-tight', label: 'A4に収まる細い道（固定コースに近い）', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
+export const COURSE_CHOICES: { id: string; label: string; hint: string; track_set: Record<string, unknown> }[] = [
+  { id: 'standard', label: '標準', hint: 'ふつうのカーブ', track_set: { difficulty: 'standard' } },
+  { id: 'easy', label: '易しい', hint: 'ゆるいカーブ', track_set: { difficulty: 'easy' } },
+  { id: 'hard', label: '難しい', hint: '急なカーブが多い', track_set: { difficulty: 'hard' } },
+  { id: 'a4-tight', label: 'A4に収まる細い道', hint: '固定コースに近い。実機向き', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
 ]
+
+/** 既定と違う重み（画面で変えた項目）の数。数でない値（空欄など）は、数えない。 */
+export const changedWeightCount = (weights: Record<string, number>, defaults: Record<string, number>): number =>
+  REWARD_FIELDS.filter(({ key }) => Number.isFinite(weights[key]) && weights[key] !== defaults[key]).length
+
+/** 閉じたままでも、今の状態が分かる一言。 */
+export const weightsSummary = (weights: Record<string, number>, defaults: Record<string, number>): string => {
+  const n = changedWeightCount(weights, defaults)
+  return n === 0 ? '初期値のまま' : `${n}項目を変更`
+}
+
+export const formatWeight = (v: number): string => (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : '—')
 
 export interface Form {
   mode: string
