@@ -53,6 +53,9 @@ class KartCourse:
     note: str
     stretch: float = MAX_STRETCH  # 縦を、横に対して、最大何倍まで引き延ばすか
     crossings: int = 0  # 平面での交差点の数（立体交差の8の字は、1）
+    rounds: int = 0  # 1以上なら、「最初の形を錨にした押し広げ」と「丸め」を、この回数、交互に繰り返す（形が細長く、道が詰まるコース用）
+    gap_target: float = GAP_TARGET  # 並走する道の中心線の間隔の目標（道幅の何倍）。``rounds`` が1以上のときだけ使う
+    anchor: float = 0.03  # 錨（最初の形）へ引き戻す力。大きいほど、元の形を保つ。``rounds`` が1以上のときだけ使う
 
 
 # 鈴鹿サーキット南コース。公式の案内図（https://www.suzukacircuit.jp/course_s/ の「南コース」の図）の線を、トレースした。
@@ -130,8 +133,10 @@ KART_COURSES: tuple[KartCourse, ...] = (
         points=tuple(SUZUKA_CIRCUIT),
         width=26.0,
         ratio=0.35,
-        stretch=2.4,
+        stretch=3.0,
         crossings=1,
+        rounds=8,
+        gap_target=1.2,
         note="公式のコースガイドの図の線をトレースして、A3に収まる大きさにした形です。実際の全長は5,807m（4輪）、幅員は10〜16mです。"
         "実際は立体交差ですが、この形では、1か所が平らな交差点になっています。道幅は、toioが通れる幅にしたため、実際より広く、"
         "並走する道の間隔と、縦の長さを、引き延ばしています。",
@@ -191,6 +196,44 @@ def _spread(p: np.ndarray, width: float, box: tuple[float, float, float, float],
     return p
 
 
+def _anchor_at(p0: np.ndarray, p: np.ndarray) -> np.ndarray:
+    """曲線 ``p`` の各点に対応する、錨 ``p0`` 上の点（弧の長さの割合が同じ所）。"""
+
+    def frac(q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        seg = np.linalg.norm(np.diff(np.vstack([q, q[0]]), axis=0), axis=1)
+        s = np.r_[0.0, np.cumsum(seg)]
+        return s[:-1] / s[-1], s
+
+    f, _ = frac(p)
+    f0, _ = frac(p0)
+    c, u = np.vstack([p0, p0[0]]), np.r_[f0, 1.0]
+    return np.c_[np.interp(f, u, c[:, 0]), np.interp(f, u, c[:, 1])]
+
+
+def _spread_anchored(p: np.ndarray, p0: np.ndarray, course: KartCourse, box: tuple[float, float, float, float], iters: int = 250) -> np.ndarray:
+    """``_spread`` の、錨つきの版。繰り返しのたびに、基準を取り直さず、最初の形 ``p0`` へ、弱く引き戻す（形が、少しずつずれないように）。"""
+    target = course.gap_target * course.width
+    lo, hi = np.array(box[:2]), np.array(box[2:])
+    for it in range(iters):
+        seg = np.linalg.norm(np.diff(np.vstack([p, p[0]]), axis=0), axis=1)
+        s, total = np.r_[0.0, np.cumsum(seg)][:-1], float(seg.sum())
+        diff = p[:, None, :] - p[None, :, :]
+        d = np.linalg.norm(diff, axis=2)
+        ds = np.abs(s[:, None] - s[None, :])
+        near = (np.minimum(ds, total - ds) > 4.0 * course.width) & (d < target)
+        if course.crossings:
+            near &= ~_crossing_pairs(p)
+        if near.any():
+            gap = np.where(near, (target - d) / np.maximum(d, 1e-9), 0.0)
+            p = p + 0.3 * (diff * gap[:, :, None]).sum(axis=1) / np.maximum(near.sum(axis=1), 1)[:, None]
+        p = p + course.anchor * (_anchor_at(p0, p) - p)
+        p = 0.92 * p + 0.04 * (np.roll(p, 1, 0) + np.roll(p, -1, 0))
+        p = np.clip(p, lo, hi)
+        if it % 20 == 0:
+            p = svg_layouts.resample(p, 2.0)
+    return p
+
+
 def _smooth(p: np.ndarray, keep: int = HARMONICS, n: int = 512) -> np.ndarray:
     """閉じた曲線の、細かい凹凸を除く（周波数の低い成分だけを残す）。"""
     length = float(np.sum(np.linalg.norm(np.diff(np.vstack([p, p[0]]), axis=0), axis=1)))
@@ -211,12 +254,35 @@ def build_points(course: KartCourse, page: str = "a3") -> np.ndarray:
     sx = box_w / bb[0]
     sy = min(box_h / bb[1], course.stretch * sx)  # 縦は、余裕のある分だけ引き延ばす
     q = raw * np.array([sx, sy])
+    if course.rounds:
+        return _build_anchored(course, q, (box_w, box_h))
     p = svg_layouts.relax(svg_layouts.resample(q, 2.0), course.ratio * course.width)
     center = (p.max(axis=0) + p.min(axis=0)) / 2.0
     half = np.array([box_w, box_h]) / 2.0
     p = _spread(p, course.width, (center[0] - half[0], center[1] - half[1], center[0] + half[0], center[1] + half[1]), crossings=course.crossings)
     p = _smooth(p)
     return p - (p.max(axis=0) + p.min(axis=0)) / 2.0 + np.array(mat.MAT_CENTER)
+
+
+def _build_anchored(course: KartCourse, q: np.ndarray, box_size: tuple[float, float]) -> np.ndarray:
+    """細長く、道が詰まるコース（鈴鹿サーキットの本コース）の作り方。
+
+    最初の形（用紙いっぱいに引き延ばした形）を錨にして、「並走する道の押し広げ」と「急な曲がりの丸め」を、交互に繰り返す。
+    錨があるので、繰り返しても、元の特徴（ヘアピン・S字・スプーン・立体交差）が、崩れない。
+    最後に、なめらかにして、用紙いっぱいに拡大する（特徴は、そのまま。並走する道の間隔と、曲がりの半径が、広がる）。
+    """
+    box_w, box_h = box_size
+    p0 = svg_layouts.resample(q, 2.0)
+    center = (p0.max(axis=0) + p0.min(axis=0)) / 2.0
+    half = np.array([box_w, box_h]) / 2.0
+    box = (center[0] - half[0], center[1] - half[1], center[0] + half[0], center[1] + half[1])
+    p = p0.copy()
+    for _ in range(course.rounds):
+        p = _spread_anchored(p, p0, course, box)
+        p = svg_layouts.relax(svg_layouts.resample(p, 2.0), course.ratio * course.width)
+    p = _smooth(p, 100)
+    p = (p - (p.max(axis=0) + p.min(axis=0)) / 2.0) * (np.array([box_w, box_h]) / (p.max(axis=0) - p.min(axis=0)))
+    return p + np.array(mat.MAT_CENTER)
 
 
 def build_track(course: KartCourse, page: str = "a3") -> Track:
