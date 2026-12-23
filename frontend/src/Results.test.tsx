@@ -124,16 +124,14 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(container.querySelector('[data-run-row="a"] .cmp')?.classList.contains('slower')).toBe(true)
   })
 
-  it('コースで絞ると、そのコースのタイムで比べる（未完走のコースは、比べない）', async () => {
+  it('コースの選択ボタンは無く、常に、全てのコースと合計の列が出る（基準との差は、合計で比べる）', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
-    fireEvent.click(container.querySelector('#course-filter button[data-course-filter="oval"]') as HTMLElement)
-    expect([...container.querySelectorAll('#table tr')][0].textContent).not.toContain('富士')
-    expect(container.querySelector('#table th')?.textContent).toBe('モデル')
-    expect(cmp(container, 'b')).toBe('−1.00 秒（25.0%速い）') // オーバル 3 対 基準4
-    expect(cmp(container, 'half')).toBe('+3.00 秒（75.0%遅い）') // 完走したオーバルだけなら、比べられる
-    fireEvent.click(container.querySelector('#course-filter button[data-course-filter="fuji"]') as HTMLElement)
-    expect(cmp(container, 'half')).toBe('—')
+    expect(container.querySelector('#course-filter')).toBeNull()
+    expect(container.querySelector('#sort')).toBeNull() // 表の上の並べ替えボタンも無い（見出しで並べ替える）
+    const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent?.replace(/ [▲▼]$/, ''))
+    expect(heads).toEqual(['モデル', 'オーバル', '富士スピードウェイ', '合計'])
+    expect(cmp(container, 'half')).toBe('—') // 全コースを完走していないので、比べない
   })
 
   it('種類で絞る。絞っても、基準との比較は消えない', async () => {
@@ -147,12 +145,52 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(container.querySelector('#kind-filter button[data-kind="all"]')).toBeTruthy()
   })
 
-  it('並べ替え: 新しい順に切り替わる。表と詳細は、同じ並びのまま', async () => {
+  const head = (c: HTMLElement, col: string) => c.querySelector(`#table th button[data-sort-col="${col}"]`) as HTMLElement
+  const ariaSort = (c: HTMLElement, col: string) => head(c, col).closest('th')?.getAttribute('aria-sort')
+
+  it('見出しのタップで並べ替わる。同じ見出しをもう一度で、向きが逆。タイムが無いものは、向きに関わらず末尾。表と詳細は、同じ並び', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
-    fireEvent.click(container.querySelector('#sort button[data-sort="newest"]') as HTMLElement)
-    expect(rowIds(container)).toEqual(['half', 'ad', 'b', 'a', 'pp'])
+    expect(ariaSort(container, 'total')).toBe('ascending') // 初めは、合計が速い順
+    expect(head(container, 'total').textContent).toContain('▲')
+    fireEvent.click(head(container, 'oval'))
+    expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'half', 'a'])
+    expect(ariaSort(container, 'oval')).toBe('ascending')
+    expect(ariaSort(container, 'total')).toBe('none')
+    expect(location.search).toBe('?v=v5&sort=oval&dir=asc')
+    fireEvent.click(head(container, 'oval'))
+    expect(rowIds(container)).toEqual(['a', 'half', 'ad', 'pp', 'b'])
+    expect(head(container, 'oval').textContent).toContain('▼')
+    fireEvent.click(head(container, 'fuji')) // 富士の昇順。富士を完走していない half は、末尾
+    expect(rowIds(container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
+    fireEvent.click(head(container, 'fuji')) // 降順でも、half は末尾
+    expect(rowIds(container)).toEqual(['a', 'ad', 'pp', 'b', 'half'])
     expect(cardIds(container)).toEqual(rowIds(container))
+  })
+
+  it('モデル（名前）の見出しで、名前順に並ぶ', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    fireEvent.click(head(container, 'name'))
+    const names = [...container.querySelectorAll('#table tr[data-run-row] a.name-link')].map((e) => e.textContent ?? '')
+    expect(names).toEqual([...names].sort((x, y) => x.localeCompare(y, 'ja')))
+    expect(location.search).toBe('?v=v5&sort=name&dir=asc')
+  })
+
+  it('アドレスの ?sort=&dir= で、並べ替えが復元される。版を切り替えても残り、存在しない列は、既定に戻る', async () => {
+    history.replaceState(null, '', '/results.html?v=v5&sort=fuji&dir=desc')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    expect(rowIds(container)).toEqual(['a', 'ad', 'pp', 'b', 'half'])
+    expect(ariaSort(container, 'fuji')).toBe('descending')
+    fireEvent.click(container.querySelector('#ver button[data-ver="v4"]') as HTMLElement)
+    await waitFor(() => expect(location.search).toBe('?v=v4&sort=fuji&dir=desc'))
+    cleanup()
+    history.replaceState(null, '', '/results.html?v=v5&sort=zzz&dir=desc')
+    const again = render(<Results />)
+    await waitFor(() => expect(again.container.querySelectorAll('#runs .run-card')).toHaveLength(5))
+    expect(rowIds(again.container)).toEqual(['b', 'pp', 'ad', 'a', 'half'])
+    expect(ariaSort(again.container, 'total')).toBe('ascending')
   })
 
   it('詳細: 合計・コース別のタイムとコースアウト・検証・学習のパラメータ・走行の再生への入口', async () => {
@@ -170,14 +208,5 @@ describe('Results（走行結果: 旧「学習結果」の統合）', () => {
     expect(container.querySelector('#runs [data-run="pp"] summary')?.textContent).not.toContain('初期値と違う報酬') // 基準には、報酬が無い
     expect(container.querySelector('#runs [data-run="ad"] .tag')?.textContent).toBe('先読み調整')
     expect(container.querySelector('#runs [data-run="a"] .tag')).toBeNull()
-  })
-
-  it('絞り込みの結果が0件のときは、その旨を出す（版を切り替えたら、コースの絞り込みは全コースに戻る）', async () => {
-    const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#runs .run-card')).toHaveLength(5))
-    fireEvent.click(container.querySelector('#course-filter button[data-course-filter="fuji"]') as HTMLElement)
-    fireEvent.click(container.querySelector('#ver button[data-ver="v4"]') as HTMLElement)
-    await waitFor(() => expect(location.search).toBe('?v=v4'))
-    expect(container.querySelector('#course-filter button[data-course-filter="all"]')?.classList.contains('on')).toBe(true)
   })
 })

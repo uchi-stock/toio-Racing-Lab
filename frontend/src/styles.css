@@ -139,3 +139,7 @@ td .tag { margin-left: 4px; }
 a.name-link { color: inherit; text-decoration: none; }
 #table th { font-size: .72rem; padding: 9px 2px; }
 #table th:first-child { padding: 9px 4px; }
+/* 見出しは、タップで並べ替えるボタン（#236）。今の列は、色と矢印で分かる。モデル名の列は、横にスクロールしても左に残す */
+#table th .sort-btn { background: none; border: 0; border-radius: 0; padding: 6px 2px; min-height: 40px; width: 100%; color: inherit; font: inherit; font-weight: 500; }
+#table th[aria-sort="ascending"] .sort-btn, #table th[aria-sort="descending"] .sort-btn { color: #ffbe3c; font-weight: 700; }
+#table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: #1e2128; }

@@ -4,8 +4,8 @@ import { loadCatalog, type Catalog } from './lib/data'
 import { VERSIONS, buildQuery, parseVersion, type Version } from './lib/query'
 import { RESULTS_VERSION_INFO, bestTimes, formatTime, shortCourseLabel } from './lib/results'
 import {
-  KIND_FILTER_LABELS, SORT_LABELS, baselineFor, compareWithBaseline, filterByKind, formatComparison, kindLabel, sortRuns,
-  type KindFilter, type SortKey,
+  DEFAULT_SORT, KIND_FILTER_LABELS, baselineFor, compareWithBaseline, filterByKind, formatComparison, isSortCol, kindLabel, nextSort,
+  parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
 } from './lib/runs'
 import Shell from './Shell'
 
@@ -35,8 +35,7 @@ export default function Results() {
   const [failedVersion, setFailedVersion] = useState<Version | null>(null)
   const error = failedVersion === version
   const [kind, setKind] = useState<KindFilter>('all')
-  const [course, setCourse] = useState<string>('all')
-  const [sort, setSort] = useState<SortKey>('total')
+  const [sort, setSort] = useState<TableSort>(() => parseSort(new URLSearchParams(location.search)))
 
   useEffect(() => {
     let alive = true
@@ -44,8 +43,8 @@ export default function Results() {
       .then((c) => {
         if (!alive) return
         setCatalog(c)
-        setCourse('all')
-        history.replaceState(null, '', `?v=${version}`) // 読み込めたあとに、アドレスを変える（以前の画面と同じ）
+        const kept = parseSort(new URLSearchParams(location.search)) // 並べ替え（?sort=&dir=）は、版を切り替えても残す
+        history.replaceState(null, '', `?v=${version}${sortQuery(kept)}`) // 読み込めたあとに、アドレスを変える（以前の画面と同じ）
       })
       .catch((e) => {
         console.error(e)
@@ -57,8 +56,15 @@ export default function Results() {
   }, [version])
 
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
-  const shown = useMemo(() => (catalog ? sortRuns(filterByKind(catalog.runs, kind), sort) : []), [catalog, kind, sort])
-  const courses = catalog ? catalog.bench.filter((c) => course === 'all' || c.id === course) : []
+  // その版にないコースの列を指定されていたら、既定に戻す（アドレスに古い値が残っていても、壊れない）
+  const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
+  const shown = useMemo(() => (catalog ? sortTable(filterByKind(catalog.runs, kind), activeSort) : []), [catalog, kind, activeSort])
+  const courses = catalog ? catalog.bench : []
+  const onSort = (col: string) => {
+    const next = nextSort(activeSort, col)
+    setSort(next)
+    history.replaceState(null, '', `?v=${version}${sortQuery(next)}`)
+  }
   const kinds = useMemo(() => new Set(catalog?.runs.map((r) => r.kind)), [catalog])
 
   return (
@@ -77,17 +83,18 @@ export default function Results() {
         <div className="info">
           易=易しい 標=標準 難=難しい。数字をタップすると、そのコースとモデルのプレビューを開きます。タイムは、同じ版のコースの中だけで比べます。
           名前の下の「基準との差」は、同じ操作方式の基準（Pure Pursuit）と比べた差です。未完走のときや、条件が違うときは、比べません（—）。
+          見出し（モデル・各コース・合計）をタップすると、その列で並べ替えます。もう一度タップすると、向きが逆になります。
           名前をタップすると、下の詳細（成績・検証・学習のパラメータ）へ移ります。
         </div>
       </details>
 
       {catalog && (
         <ResultFilters
-          catalog={catalog} kinds={kinds} kind={kind} setKind={setKind} course={course} setCourse={setCourse} sort={sort} setSort={setSort}
+          kinds={kinds} kind={kind} setKind={setKind}
         />
       )}
 
-      {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} course={course} version={version} />}
+      {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
 
@@ -104,37 +111,18 @@ export default function Results() {
 }
 
 interface FilterProps {
-  catalog: Catalog
   kinds: Set<string>
   kind: KindFilter
   setKind: (k: KindFilter) => void
-  course: string
-  setCourse: (c: string) => void
-  sort: SortKey
-  setSort: (k: SortKey) => void
 }
 
-/** 種類・コース・並べ替えの絞り込み */
-function ResultFilters({ catalog, kinds, kind, setKind, course, setCourse, sort, setSort }: FilterProps) {
-  const allCourses = course === 'all'
+/** 種類の絞り込み。コースは、常に全て出す。並べ替えは、表の見出し（#236） */
+function ResultFilters({ kinds, kind, setKind }: FilterProps) {
   return (
     <div className="filters" id="filters">
       <div className="ctl-row" id="kind-filter" role="group" aria-label="種類で絞る">
         {(Object.keys(KIND_FILTER_LABELS) as KindFilter[]).filter((k) => k === 'all' || kinds.has(k)).map((k) => (
           <button key={k} type="button" data-kind={k} className={k === kind ? 'on' : ''} onClick={() => setKind(k)}>{KIND_FILTER_LABELS[k]}</button>
-        ))}
-      </div>
-      <div className="ctl-row" id="course-filter" role="group" aria-label="コースで絞る">
-        <button type="button" data-course-filter="all" className={allCourses ? 'on' : ''} onClick={() => setCourse('all')}>全コース</button>
-        {catalog.bench.map((c) => (
-          <button key={c.id} type="button" data-course-filter={c.id} className={course === c.id ? 'on' : ''} onClick={() => setCourse(c.id)}>
-            {shortCourseLabel(c.label)}
-          </button>
-        ))}
-      </div>
-      <div className="ctl-row" id="sort" role="group" aria-label="並べ替え">
-        {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
-          <button key={k} type="button" data-sort={k} className={k === sort ? 'on' : ''} onClick={() => setSort(k)}>{SORT_LABELS[k]}</button>
         ))}
       </div>
     </div>
@@ -146,13 +134,29 @@ interface TableProps {
   courses: Catalog['bench']
   shown: Catalog['runs']
   best: Record<string, number | null>
-  course: string
   version: Version
+  sort: TableSort
+  onSort: (col: string) => void
+}
+
+/** 並べ替えできる見出し。今の列に、向きの矢印が付く（aria-sort も付ける） */
+function SortTh({ col, label, sort, onSort }: { col: string; label: string; sort: TableSort; onSort: (col: string) => void }) {
+  const on = sort.col === col
+  const ascending = sort.dir === 'asc'
+  let ariaSort: 'none' | 'ascending' | 'descending' = 'none'
+  if (on) ariaSort = ascending ? 'ascending' : 'descending'
+  const arrow = ascending ? ' ▲' : ' ▼'
+  return (
+    <th aria-sort={ariaSort}>
+      <button type="button" className="sort-btn" data-sort-col={col} onClick={() => onSort(col)}>
+        {label}{on ? arrow : ''}
+      </button>
+    </th>
+  )
 }
 
 /** モデルごとの、固定コースのタイム表 */
-function ResultsTable({ catalog, courses, shown, best, course, version }: TableProps) {
-  const allCourses = course === 'all'
+function ResultsTable({ catalog, courses, shown, best, version, sort, onSort }: TableProps) {
   return (
     <div className="tablewrap">
       <table id="table">
@@ -160,14 +164,14 @@ function ResultsTable({ catalog, courses, shown, best, course, version }: TableP
           {catalog && (
             <>
               <tr>
-                <th>モデル</th>
-                {courses.map((c) => <th key={c.id}>{shortCourseLabel(c.label)}</th>)}
-                {allCourses && <th>合計</th>}
+                <SortTh col="name" label="モデル" sort={sort} onSort={onSort} />
+                {courses.map((c) => <SortTh key={c.id} col={c.id} label={shortCourseLabel(c.label)} sort={sort} onSort={onSort} />)}
+                <SortTh col="total" label="合計" sort={sort} onSort={onSort} />
               </tr>
               {shown.map((r) => {
                 const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
                 const base = baselineFor(r, catalog.runs)
-                const cmp = compareWithBaseline(r, base, allCourses ? undefined : course)
+                const cmp = compareWithBaseline(r, base)
                 return (
                   <tr key={r.id} data-run-row={r.id}>
                     <td>
@@ -187,12 +191,10 @@ function ResultsTable({ catalog, courses, shown, best, course, version }: TableP
                         </td>
                       )
                     })}
-                    {allCourses && (
-                      <td className={`sum${all ? '' : ' fail'}`}>
-                        {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
-                        {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
-                      </td>
-                    )}
+                    <td className={`sum${all ? '' : ' fail'}`}>
+                      {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
+                      {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
+                    </td>
                   </tr>
                 )
               })}
