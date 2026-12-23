@@ -17,7 +17,7 @@ const pp: Run = { id: 'pure-pursuit', name: 'Pure Pursuit（基準）', kind: 'p
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const body = url.includes('index_') ? { runs: [pp, ppo, adaptive] } : { courses: [course('oval', 'オーバルなど'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+    const body = url.includes('index_') ? { runs: [pp, ppo, adaptive] } : { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 })
@@ -68,7 +68,7 @@ describe('InfoScreen', () => {
   it('指定が無いときは、最初のコースを出す', async () => {
     history.replaceState(null, '', '/info.html')
     render(<InfoScreen />)
-    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('オーバルなど'))
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('オーバル'))
   })
 
   it('読み込めないときは、その旨を出す', async () => {
@@ -81,7 +81,7 @@ describe('InfoScreen', () => {
 
   it('スピンして再開で計測した結果には、その旨が出る（#82）', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('index_') ? { runs: [{ ...pp, offtrack: 'respawn' }] } : { courses: [course('oval', 'オーバルなど')], vehicle: { body: 23 } }
+      const body = url.includes('index_') ? { runs: [{ ...pp, offtrack: 'respawn' }] } : { courses: [course('oval', 'オーバル')], vehicle: { body: 23 } }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')
@@ -92,7 +92,7 @@ describe('InfoScreen', () => {
   it('検証の成績が、広い道と、学習と同じ条件の2つ出る（#123）', async () => {
     const run = { ...pp, validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9.58 }, same: { completion_rate: 0.95, mean_lap_time: 7.03 } } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('index_') ? { runs: [run] } : { courses: [course('oval', 'オーバルなど')], vehicle: { body: 23 } }
+      const body = url.includes('index_') ? { runs: [run] } : { courses: [course('oval', 'オーバル')], vehicle: { body: 23 } }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
     history.replaceState(null, '', '/info.html?v=v5&model=pure-pursuit')

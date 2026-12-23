@@ -22,7 +22,7 @@ const index = {
     run('ppo-b', 'PPO B', 'ppo', 3, 12),
   ],
 }
-const bench = { courses: [course('oval', 'オーバルなど（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
+const bench = { courses: [course('oval', 'オーバル（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
