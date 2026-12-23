@@ -51,6 +51,7 @@ export default function InfoScreen() {
       <div className="info" id="info">
         {body}
       </div>
+      <a id="toio-link-info" className="info-link" href="toio.html">実機のtoioとの接続を確かめる（検証用）</a>
     </Shell>
   )
 }

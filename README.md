@@ -24,6 +24,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 画面（フロントエンド）の構成と、React への移行の状況は [docs/frontend.md](docs/frontend.md)
 - 先読みを動的に変えるPure Pursuit（第三の種別。学習なし）は [docs/adaptive-pure-pursuit.md](docs/adaptive-pure-pursuit.md)
 - ログイン（Googleアカウント。ログイン前は、再生と閲覧だけ）は [docs/login.md](docs/login.md)
+- 実機のtoioとのBLE接続・位置の取得（確認用の画面）は [docs/toio-ble.md](docs/toio-ble.md)
 - 技術構成の判断（標準構成との差と、理由・見直す条件）は [docs/tech-stack.md](docs/tech-stack.md)
 - 構成（アーキテクチャ。クラウド学習・処理フロー・コスト・ジョブ状態・機能領域）は [docs/architecture.md](docs/architecture.md)
 - ユーザーカスタマイズ（報酬の重み・学習パラメータ・モデルのバージョン管理）は [docs/customization.md](docs/customization.md)
