@@ -1,3 +1,10 @@
+# [1.23.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.22.0...v1.23.0) (2026-12-23)
+
+
+### Features
+
+* **reward:** 境界への接近の減点を、コースアウトと別の項目にし、学習中はコースアウトで終了する ([#180](https://github.com/uchi-stock/toio-Racing-Lab/issues/180)) ([9ba7d55](https://github.com/uchi-stock/toio-Racing-Lab/commit/9ba7d5532b85580c0afab2088f5a03ed2ac2e72b)), closes [#179](https://github.com/uchi-stock/toio-Racing-Lab/issues/179)
+
 # [1.22.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.21.1...v1.22.0) (2026-12-23)
 
 
