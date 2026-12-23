@@ -407,6 +407,29 @@ describe('学習画面: 結果の設定を入れる（?from=）', () => {
     await waitFor(() => expect(document.querySelector('#imported')?.textContent).toContain('見つからない'))
   })
 
+  it('自分のクラウド学習（?from=cloud-<学習のid>）の設定が入る。元は、自分の学習の一覧から探す（#250）', async () => {
+    trainings = [job({
+      training_id: 'tc', training_config: { timesteps: 200000, action_mode: 'continuous', reaction: 'human', seed: 0 },
+      reward_config: { speed: 0.4 }, track_set: { difficulty: 'hard' }, // 学習画面の「難しい」の依頼の中身（COURSE_CHOICES）
+    })]
+    history.replaceState(null, '', '/train.html?from=cloud-tc&v=v5')
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')).toBeTruthy())
+    expect(document.querySelector('#imported')?.textContent).toContain('「自分の学習')
+    expect(document.querySelector('#imported')?.textContent).toContain('設定を入れました')
+    expect(document.querySelector('[data-mode="standard"]')?.className).toBe('on')
+    expect(document.querySelector('[data-action="continuous"]')?.className).toBe('on')
+    expect(document.querySelector('[data-course-choice="hard"]')?.getAttribute('aria-checked')).toBe('true')
+    expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(false) // 学習は、自動では始まらない
+  })
+
+  it('自分の学習の一覧に無い id（別の人の学習・消えた学習）は、見つからない旨を出す', async () => {
+    history.replaceState(null, '', '/train.html?from=cloud-zzz&v=v5')
+    render(<Train />)
+    await waitFor(() => expect(document.querySelector('#imported')?.textContent).toContain('見つからない'))
+    expect(document.querySelector('[data-mode="quick"]')?.className).toBe('on')
+  })
+
   it('?from= が無いときは、案内を出さない', async () => {
     render(<Train />)
     await screen.findByRole('button', { name: /学習を始める/ })

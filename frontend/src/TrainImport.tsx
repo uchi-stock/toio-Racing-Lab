@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { isCloudId, jobToRun } from './lib/cloudRuns'
 import { loadCatalog } from './lib/data'
 import { parseVersion } from './lib/query'
-import { formFromRun, type Form, type Options } from './lib/training'
+import { formFromRun, type Form, type Job, type Options } from './lib/training'
+import type { Run } from './lib/types'
 
 /** 結果の設定を入れた（または、入れられなかった）ことの案内（#234） */
 export interface Imported {
@@ -15,18 +17,21 @@ export interface Imported {
  * ログインは画面の中で済むので、ログイン前に開いても、アドレスは残り、ログイン後に同じ入力済みの画面になる。
  * 学習は、自動では始まらない（費用が出るため。#25）。
  */
-export function useImportedSettings(options: Options | null, setForm: (f: Form) => void): Imported | null {
+export function useImportedSettings(options: Options | null, setForm: (f: Form) => void, jobs: Job[]): Imported | null {
   const [imported, setImported] = useState<Imported | null>(null)
+  const jobsRef = useRef(jobs) // 一覧の取り直しで、入れ直さないよう、最新の一覧は、ref で読む
+  useEffect(() => {
+    jobsRef.current = jobs
+  })
   useEffect(() => {
     if (!options) return
     const params = new URLSearchParams(location.search)
     const id = params.get('from')
     if (!id) return
     let alive = true
-    loadCatalog(parseVersion(params.get('v')))
-      .then((catalog) => {
+    findRun(id, params.get('v'), jobsRef.current)
+      .then((run) => {
         if (!alive) return
-        const run = catalog.runs.find((r) => r.id === id)
         if (!run || run.kind !== 'ppo') {
           setImported({ notes: [], error: '元の結果が見つからないため、設定を入れられませんでした。既定の設定です。' })
           return
@@ -41,6 +46,16 @@ export function useImportedSettings(options: Options | null, setForm: (f: Form) 
     }
   }, [options, setForm])
   return imported
+}
+
+/**
+ * 設定の元の結果を探す。自分のクラウド学習（id が cloud- で始まる）は、学習の一覧から。
+ * それ以外は、固定コースの結果の一覧（版ごとのJSON）から（#234・#250）。
+ */
+async function findRun(id: string, version: string | null, jobs: Job[]): Promise<Run | undefined> {
+  if (isCloudId(id)) return jobs.map((j) => jobToRun(j, null)).find((r) => r?.id === id) ?? undefined
+  const catalog = await loadCatalog(parseVersion(version))
+  return catalog.runs.find((r) => r.id === id)
 }
 
 export function ImportedNotice({ imported }: { imported: Imported | null }) {

@@ -20,11 +20,12 @@ function RunHeading({ run, inModal }: { run: Run; inModal: boolean }) {
   const tags = (
     <>
       {run.kind !== 'ppo' && <span className="tag">{kindLabel(run)}</span>}
+      {run.cloud && <span className="tag mine-tag">自分の学習</span>}
       {run.archived && <span className="archived-tag">アーカイブ</span>}
     </>
   )
   if (!inModal) return <h3>{run.name}{tags}</h3>
-  return run.kind !== 'ppo' || run.archived ? <div className="run-tags">{tags}</div> : null
+  return run.kind !== 'ppo' || run.archived || run.cloud ? <div className="run-tags">{tags}</div> : null
 }
 
 export function RunCard({ run, runs, catalog, version, inModal = false }: { run: Run; runs: Run[]; catalog: Catalog; version: Version; inModal?: boolean }) {

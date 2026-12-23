@@ -10,6 +10,7 @@ import {
   parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
 } from './lib/runs'
 import Shell from './Shell'
+import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Record<Version, string> = {
   v5: 'A4の3コース（v5）',
@@ -64,7 +65,7 @@ function useOpenRun(version: Version, sort: TableSort) {
 
 export default function Results() {
   const [version, setVersion] = useState<Version>(() => parseVersion(new URLSearchParams(location.search).get('v')))
-  const [catalog, setCatalog] = useState<Catalog | null>(null)
+  const [loaded, setLoaded] = useState<Catalog | null>(null)
   // 読み込みに失敗した版。いまの版と同じときだけ、エラーを出す（版を切り替えたら、effectで戻さなくても、消える）
   const [failedVersion, setFailedVersion] = useState<Version | null>(null)
   const error = failedVersion === version
@@ -76,7 +77,7 @@ export default function Results() {
     loadCatalog(version)
       .then((c) => {
         if (!alive) return
-        setCatalog(c)
+        setLoaded(c)
         const params = new URLSearchParams(location.search) // 並べ替え（?sort=&dir=）と開いている詳細（?run=）は、残す
         history.replaceState(history.state, '', resultsQuery(version, parseSort(params), params.get('run'))) // 読み込めたあとに、アドレスを変える（以前の画面と同じ）
       })
@@ -89,6 +90,9 @@ export default function Results() {
     }
   }, [version])
 
+  // 自分のクラウド学習の結果（ログイン中だけ）を、同じ版の表に並べる（#250）
+  const cloud = useCloudRuns(version)
+  const catalog = useMemo(() => (loaded ? { ...loaded, runs: [...loaded.runs, ...cloud.runs] } : null), [loaded, cloud.runs])
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
   // その版にないコースの列を指定されていたら、既定に戻す（アドレスに古い値が残っていても、壊れない）
   const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
@@ -102,7 +106,7 @@ export default function Results() {
   }
   const opened = catalog?.runs.find((r) => r.id === openId) ?? null
   const at = shown.findIndex((r) => r.id === openId)
-  const kinds = useMemo(() => new Set(catalog?.runs.map((r) => r.kind)), [catalog])
+  const kinds = useMemo(() => new Set<string>([...(catalog?.runs.map((r) => r.kind) ?? []), ...(cloud.runs.length > 0 ? ['mine'] : [])]), [catalog, cloud.runs])
 
   return (
     <Shell active="results">
@@ -127,6 +131,7 @@ export default function Results() {
       {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} runHref={runHref} onOpen={openRun} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
+      {cloud.error && <div className="info" id="cloud-error">自分の学習の結果を読み込めませんでした。固定コースの結果だけを出しています。</div>}
 
       {catalog && opened && (
         <Modal title={opened.name} onClose={closeRun}>
@@ -215,6 +220,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                         }}
                       >{r.name}</a>
                       {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
+                      {r.cloud && <span className="tag mine-tag">自分の学習</span>}
                       {r.archived && <span className="archived-tag">アーカイブ</span>}
                     </td>
                     {courses.map((c) => {
