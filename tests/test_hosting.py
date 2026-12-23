@@ -200,5 +200,7 @@ def test_lint_rules_that_reached_zero_are_errors():
         "@typescript-eslint/no-explicit-any",
         "sonarjs/no-nested-conditional",
         "jsx-a11y/label-has-associated-control",
+        "no-restricted-globals",
+        "react-hooks/refs",
     ):
         assert f"'{rule}': 'error'" in config

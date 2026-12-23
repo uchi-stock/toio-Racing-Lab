@@ -97,8 +97,10 @@ function PlayGame() {
   // 動作確認用（画面の操作には使わない）。公開後の確認スクリプトが使う
   const trackRef = useRef(track)
   const courseRef = useRef(course)
-  trackRef.current = track
-  courseRef.current = course
+  useEffect(() => {
+    trackRef.current = track
+    courseRef.current = course
+  }, [track, course])
   const resetGame = useCallback(() => {
     if (!trackRef.current) return
     gameRef.current = createGame(trackRef.current)

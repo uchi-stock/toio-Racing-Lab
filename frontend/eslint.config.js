@@ -60,7 +60,15 @@ export default tseslint.config(
       'sonarjs/no-floating-point-equality': 'error',
       'sonarjs/publicly-writable-directories': 'error',
       'sonarjs/code-eval': 'error',
+      'no-restricted-globals': 'error',
+      'react-hooks/refs': 'error',
     },
+  },
+  // fetch を直接呼んでよい場所: API呼び出しを集約する層（lib/）、dev-standards由来のコピー（pwa/）、テスト（モックのため）。
+  // それ以外の画面・hookは、この層の関数を使う（dev-standards の共有ルール no-restricted-globals と同じ方針）
+  {
+    files: ['src/lib/auth.ts', 'src/lib/data.ts', 'src/lib/training.ts', 'src/pwa/**', '**/*.test.{ts,tsx,js,jsx}', 'e2e/**'],
+    rules: { 'no-restricted-globals': 'off' },
   },
   // テスト・設定・E2Eは、Node・テストの書き方を許す
   { files: ['**/*.test.{ts,tsx,js,jsx}', 'e2e/**', '*.config.{ts,js}', 'swConfigPlugin.ts'], languageOptions: { globals: { ...globals.node } } },

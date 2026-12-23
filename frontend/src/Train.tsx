@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { authConfig } from './lib/auth'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { authConfig, readSession } from './lib/auth'
 import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { formatTime, shortCourseLabel } from './lib/results'
@@ -16,6 +16,9 @@ import { COURSE_SHAPES } from './lib/course-shapes'
 const POLL_MS = 5000
 
 /** 学習画面。設定して学習を始め、しばらく待つと、固定コースのタイムが出る。「シミュレーター」で、走りを再生できる。 */
+/** APIを呼ぶときに、その時点のログインのトークンを読む（保存された値から。期限切れなら null） */
+const sessionToken = () => readSession()?.token ?? null
+
 /** 結果カードの「シミュレーター」ボタンの文字。開いていれば閉じる、読み込み中ならその旨 */
 const simLabel = (open: boolean, loading: boolean) => {
   if (open) return 'シミュレーターを閉じる'
@@ -36,9 +39,8 @@ export default function Train() {
 function TrainBody() {
   const cfg = authConfig()
   const session = useSession()
-  const token = useRef<string | null>(null)
-  token.current = session?.token ?? null
-  const api = useMemo(() => (cfg ? trainingApi(cfg.apiUrl, () => token.current) : null), [cfg?.apiUrl]) // eslint-disable-line react-hooks/exhaustive-deps
+  const apiUrl = cfg?.apiUrl
+  const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
 
   const [options, setOptions] = useState<Options | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])

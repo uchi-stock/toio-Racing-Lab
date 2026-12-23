@@ -13,7 +13,7 @@ const shortLabel = (c: { label: string }) => c.label.replace('易しい', '易')
 export { pickDefaultRun }
 
 export default function Preview() {
-  const initial = useRef(new URLSearchParams(location.search)).current
+  const [initial] = useState(() => new URLSearchParams(location.search))
   const version = parseVersion(initial.get('v'))
   const real = isRealScale(version)
 
