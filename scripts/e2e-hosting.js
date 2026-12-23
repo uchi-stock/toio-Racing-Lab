@@ -60,10 +60,11 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => document.querySelector("#info")?.textContent.includes("登録日時"), null, { timeout: 20000 });
   ok(/info\.html\?.*course=fuji.*model=20261222-ppo-200k/.test(pg.url()), "情報: 選んだコース・モデルを引き継ぐ（" + pg.url().split("?")[1] + "）");
   ok((await pg.locator("#info a[href*='-a4.pdf']").count()) > 0, "情報: 印刷リンクがある");
-  ok(/登録日時: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/.test(await pg.textContent("#info")), "情報: 登録日時は日本時間");
-  await pg.click("#back");
+  ok(/登録日時\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/.test(await pg.textContent("#info")), "情報: 登録日時は日本時間");
+  ok((await pg.locator(".print-card").count()) === 3, "情報: 印刷用PDFが、コースごとのカードに並ぶ（3コース）");
+  ok((await pg.locator("#back").count()) === 0, "情報: 戻るリンクは無い（上のタブがある）");
+  await pg.click("nav.tabs a:first-child");
   await pg.waitForFunction(() => document.querySelector("#courses button"), null, { timeout: 20000 });
-  ok(/course=fuji/.test(pg.url()), "情報: プレビューへ戻っても、選択が残る");
 
   // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
   await pg.goto(`${base}/results.html?v=v5`);

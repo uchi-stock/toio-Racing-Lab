@@ -61,11 +61,13 @@ test('情報: 選んだコース・モデルを引き継ぎ、印刷リンクと
   await page.waitForFunction(() => document.querySelector('#info')?.textContent?.includes('登録日時'))
   expect(page.url(), '選択を引き継ぐ').toMatch(/info\.html\?.*course=fuji/)
   expect(await page.locator("#info a[href*='-a4.pdf']").count(), '印刷リンクがある').toBeGreaterThan(0)
-  expect(await page.textContent('#info'), '登録日時は日本時間').toMatch(/登録日時: \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/)
+  expect(await page.textContent('#info'), '登録日時は日本時間').toMatch(/登録日時\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(JST\)/)
+  await expect(page.locator('.print-card'), '印刷用PDFは、コースごとのカードに並ぶ').toHaveCount(3)
+  expect(await page.locator('.print-card a.btn-link').first().boundingBox().then((b) => b?.height ?? 0), '印刷のボタンは、押しやすい大きさ').toBeGreaterThanOrEqual(44)
   await captureScreenshot(page, testInfo, 'info', 'コースとモデルの情報')
-  await page.click('#back')
+  expect(await page.locator('#back').count(), '戻るリンクは無い（上のタブで戻る）').toBe(0)
+  await page.click('nav.tabs a:first-child')
   await page.waitForFunction(() => document.querySelector('#courses button'))
-  expect(page.url(), 'プレビューへ戻っても、選択が残る').toMatch(/course=fuji/)
 })
 
 test('走行結果: 表・絞り込み・並べ替え・版の切り替え', async ({ page }, testInfo) => {

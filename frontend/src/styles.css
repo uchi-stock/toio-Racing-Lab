@@ -32,10 +32,23 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: #353b49; color: #e6e8ee; font-size: 1rem; padding: 0 10px; }
 .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
 .model-buttons button { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228） */
-.info-link {
-  display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 16px; border-radius: 10px;
-  background: #353b49; color: #7fb0ff; text-decoration: none; font-size: .95rem;
+/* コースとモデルの情報（#275）: 区切り・項目の行・印刷のボタン */
+.info-section { margin-top: 16px; padding: 12px; border-radius: 10px; background: #252a35; }
+.info-section h3 { margin: 0 0 8px; font-size: .95rem; color: #e6e9f0; }
+.info-section p { margin: 8px 0 0; }
+.info dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; }
+.info dt { color: #9aa1b2; }
+.info dd { margin: 0; color: #e6e9f0; overflow-wrap: anywhere; }
+.btn-link {
+  display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  background: #353b49; color: #7fb0ff !important; text-decoration: none; font-size: .9rem;
 }
+#toio-link-info { margin-top: 16px; }
+.print-cards { display: grid; gap: 10px; margin-top: 10px; }
+.print-card { display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid transparent; background: #1e2128; }
+.print-card.selected { border-color: #ffbe3c; }
+.print-card small { color: #9aa1b2; }
+.print-buttons { display: grid; gap: 8px; }
 .version { margin-top: 12px; text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
 
 /* タイム表 */
