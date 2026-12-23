@@ -6,7 +6,7 @@ import { DEFAULT_VERSION } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
   ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
-  formatCost, formatSeconds, isActive, summaryLine, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
+  formatCost, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
 } from './lib/training'
 import type { Laps } from './lib/types'
 import { RequireLogin, useSession } from './LoginButton'
@@ -110,6 +110,7 @@ function startState(jobs: Job[], form: Form, limits: Limits | null, estimate: Es
 /** 設定を変える。操作のしかたを変えたとき、選んでいた続きが合わなくなったら、「最初から」に戻す */
 function applyPatch(form: Form, jobs: Job[], patch: Partial<Form>): Form {
   const next = { ...form, ...patch }
+  if (isLookaheadMode(next.actionMode)) next.reaction = 'none' // 先読み方式は、反応の遅れを指定できない
   if (patch.actionMode && !jobs.some((j) => j.training_id === next.parent && j.training_config.action_mode === next.actionMode)) next.parent = ''
   return next
 }

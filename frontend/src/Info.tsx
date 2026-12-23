@@ -11,6 +11,11 @@ const REACTION: Record<string, string> = {
   fast: '速い（判断0.1秒・遅れ0.1秒）',
   human: '人間並み（判断0.25秒・遅れ0.3秒）',
 }
+const ACTION_DETAIL: Record<string, string> = {
+  discrete: '選択式（実機相当の13種類）',
+  lookahead: 'AIが先読み距離を決める（左右のモーターは、Pure Pursuitが計算する）',
+  lookahead_speed: 'AIが先読み距離と目標速度を決める（左右のモーターは、Pure Pursuitが計算する）',
+}
 const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
 
 /** 「コースとモデルの情報」の画面。プレビューで選んでいたコース・モデルを、アドレスで引き継ぐ。 */
@@ -176,7 +181,7 @@ export function Details({ course: c, run: r, version, courses }: { course: Cours
           <Row label="名前">{r.name}</Row>
           <Row label="反応の速さ">{REACTION[r.reaction ?? 'none']}</Row>
           <Row label="コースアウト">{r.offtrack === 'respawn' ? 'その場でスピンし、道路中央へ移動して再開（回数の上限なし。制限時間は長め）' : 'その時点で終了'}</Row>
-          <Row label="操作">{r.action_mode === 'discrete' ? '選択式（実機相当の13種類）' : '連続値'}</Row>
+          <Row label="操作">{ACTION_DETAIL[r.action_mode ?? ''] ?? '連続値'}</Row>
           <Row label="登録日時">{formatJst(r.created)}</Row>
           <KindRows r={r} rw={rw} />
         </dl>

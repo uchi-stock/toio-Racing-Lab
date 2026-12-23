@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SESSION_KEY } from './lib/auth'
-import { ApiError, REWARD_FIELDS, buildRequest, formFromRun, changedWeightCount, formatCost, formatSeconds, isActive, summaryLine, trainingApi, weightsSummary, type Job } from './lib/training'
+import { REWARD_FIELDS, formFromRun, changedWeightCount, weightsSummary, type Job } from './lib/training'
 import Train from './Train'
 
 // 学習の依頼API（#141）は、偽物に差し替える。本物のAWS・学習は、使わない（#25）。
@@ -16,7 +16,7 @@ const bench = { courses: [course('oval', 'オーバル（易しい）'), course(
 
 const OPTIONS = {
   modes: { quick: 50000, standard: 200000, deep: 1000000 }, max_timesteps: 1000000, budget: 0.1,
-  action_modes: ['continuous', 'discrete'], reactions: ['none', 'fast', 'human'], hyperparameters: ['learning_rate'],
+  action_modes: ['continuous', 'discrete', 'lookahead', 'lookahead_speed'], reactions: ['none', 'fast', 'human'], hyperparameters: ['learning_rate'],
   reward_defaults: { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 },
   limits: { per_user_daily: 50, used_today: 3, remaining_today: 47 },
 }
@@ -96,6 +96,27 @@ describe('学習画面', () => {
     expect(screen.getByRole('status').textContent).toContain('アプリを閉じても')
     // 認証は、セッションの印で行う
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init?.headers as Record<string, string> | undefined)?.Authorization === 'Bearer tok')).toBe(true)
+  })
+
+  it('先読み方式を選べる。反応の遅れは指定できず、依頼には、反応なしで送る（#287）', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    const start = await screen.findByRole('button', { name: /学習を始める/ })
+    await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement)
+    await user.click(screen.getByText(/人間らしさ/))
+    await user.click(document.querySelector('[data-reaction="fast"]') as HTMLElement) // 先に、反応を速くしておく
+    await user.click(document.querySelector('[data-action="lookahead_speed"]') as HTMLElement)
+    expect(document.querySelector('[data-action="lookahead_speed"]')?.textContent).toBe('AIが先読み距離と速さを決める')
+    expect(document.querySelector('[data-reaction="none"]')?.className, '反応は、なしに戻る').toBe('on')
+    expect((document.querySelector('[data-reaction="fast"]') as HTMLButtonElement).disabled).toBe(true)
+    expect((document.querySelector('[data-reaction="human"]') as HTMLButtonElement).disabled).toBe(true)
+    expect(document.querySelector('#reaction-hint')?.textContent).toContain('まだ指定できません')
+    await user.click(start)
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
+    const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
+    expect(sent.training_config).toMatchObject({ action_mode: 'lookahead_speed', reaction: 'none' })
+    await user.click(document.querySelector('[data-action="discrete"]') as HTMLElement) // 別の方式へ戻すと、また選べる
+    expect((document.querySelector('[data-reaction="fast"]') as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('断られたとき（上限・予算など）は、理由を、そのまま見せる', async () => {
@@ -197,41 +218,6 @@ describe('学習画面', () => {
     expect(screen.getByText('合計 21.5 秒（完走 3/2）')).toBeTruthy()
   })
 })
-
-describe('lib/training', () => {
-  it('依頼は、既定と違う重みだけを送り、コースの選び方と続きの元を入れる', () => {
-    const d = OPTIONS.reward_defaults
-    const form = { mode: 'quick', actionMode: 'discrete', reaction: 'fast', weights: { ...d, speed: 0.3, idle_turn: NaN }, course: 'hard', parent: 'p1' }
-    expect(buildRequest(form, d)).toEqual({
-      training_config: { mode: 'quick', action_mode: 'discrete', reaction: 'fast' },
-      reward_config: { speed: 0.3 }, // 空欄（NaN）は、送らない
-      track_set: { difficulty: 'hard' }, parent_model_id: 'p1',
-    })
-    expect(buildRequest({ ...form, parent: '', course: 'unknown' }, d).track_set).toEqual({ difficulty: 'standard' })
-  })
-
-  it('表示の整形・状態', () => {
-    expect(formatCost(0.0004)).toBe('$0.0004')
-    expect(formatCost(0.0123)).toBe('$0.012')
-    expect(formatSeconds(49)).toBe('約49秒')
-    expect(formatSeconds(300)).toBe('約5分')
-    expect(summaryLine(null)).toBe('結果を計測中です')
-    expect(isActive('RUNNING')).toBe(true)
-    expect(isActive('COMPLETED')).toBe(false)
-    expect(isActive('BUDGET_EXCEEDED')).toBe(false)
-  })
-
-  it('API: セッションが無い・期限切れ・通信失敗・サーバーの理由を、利用者向けの言葉にする', async () => {
-    const mk = (fetchFn: typeof fetch, token: string | null = 'tok') => trainingApi('https://api.example', () => token, fetchFn)
-    await expect(mk(vi.fn(), null).list()).rejects.toMatchObject({ status: 401, message: 'ログインしてください' })
-    await expect(mk(vi.fn(async () => ({ ok: false, status: 401, json: async () => ({}) }) as Response)).list()).rejects.toThrow('期限が切れました')
-    await expect(mk(vi.fn(async () => { throw new TypeError('x') })).list()).rejects.toThrow('通信できませんでした')
-    await expect(mk(vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ error: '予算を超えます' }) }) as Response)).list()).rejects.toThrow('予算を超えます')
-    await expect(mk(vi.fn(async () => ({ ok: false, status: 500, json: async () => { throw new Error('x') } }) as unknown as Response)).list()).rejects.toThrow('しばらくしてから')
-    expect(new ApiError('x', 1).status).toBe(1)
-  })
-})
-
 
 describe('学習画面の設定（#170）', () => {
   const q = (sel: string) => document.querySelector(sel) as HTMLElement

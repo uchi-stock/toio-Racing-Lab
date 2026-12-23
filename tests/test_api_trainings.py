@@ -171,7 +171,7 @@ def test_options_and_estimate_give_the_screen_its_defaults(parts):
     _, _, svc = parts
     status, opt = svc.options("google:1")
     assert status == 200 and opt["modes"]["standard"] == 200_000 and opt["reward_defaults"]["progress"] == 1.0
-    assert opt["budget"] == 0.10 and opt["limits"]["remaining_today"] == 3 and "discrete" in opt["action_modes"]
+    assert opt["budget"] == 0.10 and opt["limits"]["remaining_today"] == 3 and "discrete" in opt["action_modes"] and {"lookahead", "lookahead_speed"} <= set(opt["action_modes"])
     status, est = svc.estimate({"training_config": {"mode": "quick", "action_mode": "discrete"}})
     assert status == 200 and est["allowed"] is True and 0 < est["estimated_cost"] < 0.10
     status, est = tight(parts[0], parts[1]).estimate(BIG)

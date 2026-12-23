@@ -190,7 +190,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 8.74
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-narrow-200k",
@@ -1182,7 +1183,8 @@
      "mean_lap_time": 20.99
     }
    },
-   "note": "累計40万のモデル（富士風コース）の続きから、前進の評価を2倍（progress 1.0→2.0）にして、さらに20万ステップ学習しました。コースアウトの再開の上限は、学習も計測もありません（#134）。結果は、累計40万のモデルより、わずかに遅くなりました（固定3コースの合計 43.02秒、前は38.5秒。富士風の別コース20本の平均 20.99秒、前は20.35秒）。前進の評価を上げる効果は、確認できませんでした（1回の結果。#133の案C）。"
+   "note": "累計40万のモデル（富士風コース）の続きから、前進の評価を2倍（progress 1.0→2.0）にして、さらに20万ステップ学習しました。コースアウトの再開の上限は、学習も計測もありません（#134）。結果は、累計40万のモデルより、わずかに遅くなりました（固定3コースの合計 43.02秒、前は38.5秒。富士風の別コース20本の平均 20.99秒、前は20.35秒）。前進の評価を上げる効果は、確認できませんでした（1回の結果。#133の案C）。",
+   "archived": true
   },
   {
    "id": "20261222-ppo-discrete13-fujilike5-speed03-100k",
@@ -1351,6 +1353,156 @@
      "mean_lap_time": 3.46
     }
    }
+  },
+  {
+   "id": "20261223-ppo-lookahead-speed-200k",
+   "name": "ppo-lookahead-speed-200k",
+   "kind": "ppo",
+   "action_mode": "lookahead_speed",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T13:45:16+00:00",
+   "model": "results/20261223-ppo-lookahead-speed-200k/model.zip",
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 13.8,
+    "lap_times": {
+     "oval": 3.05,
+     "fuji": 5.0,
+     "driving-school": 5.75
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 253.9,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3,
+    "edge_proximity": 0.3,
+    "inner_proximity": 0.5
+   },
+   "resume_from": null,
+   "course_conditions": {
+    "width": [
+     14.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     120.0
+    ],
+    "complexity": [
+     0.7,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "tough",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "train_offtrack_mode": "gameover",
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 4.14
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 2.88
+    }
+   }
+  },
+  {
+   "id": "pure-pursuit-lookahead-speed",
+   "name": "Pure Pursuit（先読み距離と目標速度を規則で決める）",
+   "kind": "pure_pursuit",
+   "action_mode": "lookahead_speed",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T13:47:47+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 11.65,
+    "lap_times": {
+     "oval": 2.7,
+     "fuji": 4.6,
+     "driving-school": 4.35
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 3.46
+    }
+   }
+  },
+  {
+   "id": "pure-pursuit-lookahead",
+   "name": "Pure Pursuit（先読み距離を規則で決める）",
+   "kind": "pure_pursuit",
+   "action_mode": "lookahead",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T13:47:48+00:00",
+   "model": null,
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 11.8,
+    "lap_times": {
+     "oval": 2.85,
+     "fuji": 4.6,
+     "driving-school": 4.35
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 3.59
+    }
+   },
+   "archived": true
   }
  ]
 }

@@ -60,6 +60,16 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info a[href="toio.html"]')).not.toBeNull()
   })
 
+  it('先読み方式の結果は、操作の欄に、AIが決めるものを出す（#287）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('index_') ? { runs: [{ ...ppo, action_mode: 'lookahead_speed' }] } : { courses: [course('oval', 'オーバル')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/info.html?v=v7&model=ppo-a')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelector('#info')?.textContent).toContain('AIが先読み距離と目標速度を決める'))
+  })
+
   it('先読み調整（第三の種別）は、機械学習を使わないことと、設定を出す', async () => {
     history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=adaptive-pure-pursuit')
     render(<InfoScreen />)

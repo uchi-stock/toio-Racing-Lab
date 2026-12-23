@@ -23,6 +23,9 @@ STEPS_PER_SECOND = {
     ("discrete", "none"): 1030.0,  # 実測（同上）: 20万ステップ195秒
     ("discrete", "fast"): 1030.0,  # 仮置き（未測定。離散は1操作が長く、反応の影響が小さい想定）
     ("discrete", "human"): 1030.0,  # 仮置き（未測定）
+    # 先読み方式（反応の遅れは、指定できない。jobs/runner.py）。lookahead_speed は、実測（難しいコース・4環境）: 20万ステップ254秒
+    ("lookahead", "none"): 790.0,  # 仮置き（lookahead_speed と同じ。未測定）
+    ("lookahead_speed", "none"): 788.0,
 }
 # 学習モード: ステップ数の目安（連続値・反応なしの場合）。上限は「Deep」
 MODES = {"quick": 50_000, "standard": 200_000, "deep": 1_000_000}

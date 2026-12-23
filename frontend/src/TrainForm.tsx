@@ -1,4 +1,4 @@
-import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type Options } from './lib/training'
+import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type Options } from './lib/training'
 import { COURSE_SHAPES } from './lib/course-shapes'
 
 /** 学習の設定を変える。変えたい項目だけを渡す（変えたあとの整合は、呼び出し側が取る） */
@@ -94,17 +94,18 @@ export function WeightsPanel({ form, options, set }: FormProps) {
 
 /** 人間らしさ（反応の遅れ） */
 export function ReactionPanel({ form, options, set }: FormProps) {
+  const locked = isLookaheadMode(form.actionMode)
   return (
     <details id="reaction-panel">
       <summary>人間らしさ（反応の遅れ）<span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
       <div className="ctl-row chips" id="reactions">
         {options.reactions.map((r) => (
-          <button key={r} type="button" data-reaction={r} className={r === form.reaction ? 'on' : ''} onClick={() => set({ reaction: r })}>
+          <button key={r} type="button" data-reaction={r} className={r === form.reaction ? 'on' : ''} disabled={locked && r !== 'none'} onClick={() => set({ reaction: r })}>
             {REACTION_LABEL[r] ?? r}
           </button>
         ))}
       </div>
-      <div className="hint" id="reaction-hint">{REACTION_HINT[form.reaction] ?? ''}</div>
+      <div className="hint" id="reaction-hint">{locked ? 'AIが先読み距離を決める方式では、反応の遅れは、まだ指定できません。' : (REACTION_HINT[form.reaction] ?? '')}</div>
     </details>
   )
 }

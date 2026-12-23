@@ -16,7 +16,9 @@ from . import cost
 from .model import JobStatus, TrainingJob
 from .store import JobStore
 
-ACTION_MODES = ("continuous", "discrete")
+ACTION_MODES = ("continuous", "discrete", "lookahead", "lookahead_speed")
+# 先読み方式（AIが先読み距離、または先読み距離と目標速度を決める。#171・#287）。反応の遅れ（人間らしさ）は、まだ対応していない
+LOOKAHEAD_MODES = ("lookahead", "lookahead_speed")
 REACTIONS = ("none", "fast", "human")
 HYPERPARAMETERS = ("learning_rate", "batch_size", "n_steps", "gamma", "ent_coef")
 # 画面で変えられる報酬の重みの範囲（最小, 最大）。画面のスライダー（frontend/src/lib/training.ts の REWARD_FIELDS）と同じ（#170。tests/test_reward_ranges.py で一致を確認）
@@ -57,6 +59,8 @@ def validate_request(training_config: dict, reward_config: dict | None, track_se
         raise JobRequestError(f"action_mode は {', '.join(ACTION_MODES)} のどれかです: {tc['action_mode']!r}")
     if tc["reaction"] not in REACTIONS:
         raise JobRequestError(f"reaction は {', '.join(REACTIONS)} のどれかです: {tc['reaction']!r}")
+    if tc["action_mode"] in LOOKAHEAD_MODES and tc["reaction"] != "none":
+        raise JobRequestError(f"先読み方式（{tc['action_mode']}）では、反応の遅れ（reaction）は、指定できません（none のみ）: {tc['reaction']!r}")
     tc.setdefault("seed", 0)
     unknown = set(tc) - {"timesteps", "action_mode", "reaction", "seed", *HYPERPARAMETERS}
     if unknown:
