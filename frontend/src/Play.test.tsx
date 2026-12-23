@@ -14,8 +14,8 @@ const mockFetch = (fail = false) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
     let body: unknown = LAPS
-    if (url.includes('index_v6')) body = { runs: RUNS }
-    else if (url.includes('benchmark_v6')) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
+    if (url.includes('index_v7')) body = { runs: RUNS }
+    else if (url.includes('benchmark_v7')) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 

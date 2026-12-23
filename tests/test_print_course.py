@@ -119,10 +119,11 @@ def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
     assert not list(tmp_path.glob("*1page*")) and not list(tmp_path.glob("*a4-paper*"))  # 旧い複数枚版は出さない
 
 
-def test_build_all_for_v6_makes_one_a3_pdf_per_course(tmp_path):
-    """v6（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256）。"""
-    rows = pc.build_all(tmp_path)  # 現在の版
-    assert benchmark.VERSION == "v6" and len(rows) == len(benchmark.COURSES)
+@pytest.mark.parametrize("version", ["v6", "v7"])
+def test_build_all_for_a3_versions_makes_one_a3_pdf_per_course(tmp_path, version):
+    """v6・v7（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256・#184）。v7は、v6と同じコース。"""
+    rows = pc.build_all(tmp_path, version)
+    assert benchmark.VERSION == "v7" and len(rows) == len(benchmark.COURSES)
     assert {r["style"] for r in rows} == {"a3"}
     for r in rows:
         _, pages, boxes = media_boxes(tmp_path / r["file"])

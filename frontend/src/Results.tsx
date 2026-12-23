@@ -13,6 +13,7 @@ import Shell from './Shell'
 import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Record<Version, string> = {
+  v7: 'A3の3コース（v7）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
   v4: 'A4の3コース（v4）',

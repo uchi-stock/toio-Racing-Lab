@@ -9,13 +9,31 @@ from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
 def test_current_fixed_courses_are_the_three_hand_designed_ones():
-    """現在の版（v6）は、3本。オーバル・富士スピードウェイ・教習所（#62・#65・#256）。"""
+    """現在の版（v7）は、3本。オーバル・富士スピードウェイ・教習所（#62・#65・#256）。形はv6と同じ（#184）。"""
     courses = benchmark.load()
-    assert benchmark.VERSION == "v6"
+    assert benchmark.VERSION == "v7"
     assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "driving-school"]
     assert [c["label"] for c in courses] == ["オーバル", "富士スピードウェイ", "教習所"]
     assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
     assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
+
+
+def test_v7_has_the_same_courses_as_v6_but_the_vehicle_has_a_turn_limit():
+    """v7は、v6と同じ形・大きさ・道幅。違うのは、車の旋回の限界だけ（#184）。v3〜v6は、旋回の限界なしで計測した。"""
+    from toio_racer.simulator.vehicle import DEFAULT_MAX_LATERAL_ACCEL
+
+    v6 = {c["id"]: c for c in benchmark.load(benchmark.path_for("v6"))}
+    v7 = {c["id"]: c for c in benchmark.load(benchmark.path_for("v7"))}
+    assert list(v6) == list(v7)
+    for cid in v6:
+        assert v6[cid]["centerline"] == v7[cid]["centerline"] and v6[cid]["width"] == v7[cid]["width"], cid
+        assert v6[cid]["vehicle_params"].max_lateral_accel == 0.0  # v6は、制限なし
+        assert v7[cid]["vehicle_params"].max_lateral_accel == DEFAULT_MAX_LATERAL_ACCEL
+    for v in ("v1", "v2", "v3", "v4", "v5"):
+        assert benchmark.vehicle_params_for(v).max_lateral_accel == 0.0, v
+    data = json.loads(benchmark.path_for("v7").read_text(encoding="utf-8"))
+    assert data["vehicle"]["max_lateral_accel"] == DEFAULT_MAX_LATERAL_ACCEL  # アプリが、旋回の限界を知るため
+    assert "max_lateral_accel" not in json.loads(benchmark.path_for("v6").read_text(encoding="utf-8"))["vehicle"]
 
 
 @pytest.mark.parametrize("version", ["v4", "v5"])

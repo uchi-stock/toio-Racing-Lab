@@ -80,7 +80,8 @@ def test_deploy_workflow_checks_the_public_url_after_deploying():
     text = (ROOT / ".github" / "workflows" / "hosting-deploy.yml").read_text(encoding="utf-8")
     assert text.index("create-invalidation") < text.index("公開URLの動作確認")
     assert "results/benchmark_v5.json" in text and "print/v5/fuji-a4.pdf" in text  # 旧版（v5）も残っている
-    assert "results/benchmark_v6.json" in text and "print/v6/fuji-a3.pdf" in text  # 現在の版（v6。A3。#256）
+    assert "results/benchmark_v6.json" in text and "print/v6/fuji-a3.pdf" in text  # v6（A3。#256）。印刷は、v7でも、これを使う
+    assert "results/benchmark_v7.json" in text and "results/index_v7.json" in text  # 現在の版（v7。旋回の限界。#184）
 
 
 def test_deploy_workflow_runs_the_browser_check_on_the_public_url():

@@ -68,7 +68,7 @@ describe('Preview', () => {
 
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
-    await waitFor(() => expect(location.search).toBe('?v=v6&course=oval&model=ppo-b'))
+    await waitFor(() => expect(location.search).toBe('?v=v7&course=oval&model=ppo-b'))
   })
 
   it('コースとモデルの情報は、別画面へのリンクにする。選択を引き継ぐ。バージョンと更新日時（日本時間）を出す', async () => {
