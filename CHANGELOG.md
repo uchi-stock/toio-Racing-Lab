@@ -1,3 +1,10 @@
+# [1.44.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.43.0...v1.44.0) (2026-12-23)
+
+
+### Features
+
+* **kart:** 国内のカートコース集の土台（鈴鹿サーキット南コース風・A3・印刷PDF・作り方の記録）を作る ([#291](https://github.com/uchi-stock/toio-Racing-Lab/issues/291)) ([c1c760f](https://github.com/uchi-stock/toio-Racing-Lab/commit/c1c760f53afec41d7521ba38ef5c6d6040a043e1)), closes [#63](https://github.com/uchi-stock/toio-Racing-Lab/issues/63)
+
 # [1.43.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.42.1...v1.43.0) (2026-12-23)
 
 
