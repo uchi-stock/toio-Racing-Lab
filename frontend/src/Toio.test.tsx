@@ -31,7 +31,7 @@ describe('印刷物で確かめる（#173）', () => {
   beforeEach(() => {
     const course = (id: string, label: string, y: number) => ({ id, label, width: 30, length: 100, min_radius_ratio: 1, centerline: [[250, y], [260, y], [270, y]] })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('benchmark_v6') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
+      const body = url.includes('benchmark_v7') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
       return { ok: true, json: async () => body }
     }))
   })

@@ -54,7 +54,9 @@ def pure_pursuit_factory(env: RacingEnv):
 # 先読みの上限と、前方の曲がりへの反応、目標速度（#171 Phase 3）を足す。値は、固定コースの合計タイムが最も短かった組み合わせ（docs/adaptive-pure-pursuit.md に、試した範囲と結果）
 # 目標速度: 最高速度まで上げ（speed_ratio=1.0）、いまの曲率での減速は弱く（curve_slowdown=5。固定版は40）、20ユニット先のカーブの手前から減速する
 ADAPTIVE_WIDE = {"lookahead_max": 40.0, "curve_gain": 1.0, "bend_window": 60.0, "speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}
-ADAPTIVE_NARROW = {"lookahead_max": 40.0, "curve_gain": 0.5, "bend_window": 20.0, "speed_ratio": 1.0, "curve_slowdown": 5.0, "brake_window": 20.0}
+# 細い道（富士・教習所）は、旋回の限界（#184）があるので、v6までより強く減速し、先のカーブの手前の減速（brake_window）は、使わない。
+# v7の固定コースで探索し（curve_slowdown 10〜30・brake_window 0〜40）、コースアウト0で最速・検証の細い道も速い組み合わせを選んだ（docs/adaptive-pure-pursuit.md）
+ADAPTIVE_NARROW = {"lookahead_max": 40.0, "curve_gain": 0.5, "bend_window": 20.0, "speed_ratio": 1.0, "curve_slowdown": 15.0, "brake_window": 0.0}
 
 
 def adaptive_kwargs(env: RacingEnv) -> dict:
