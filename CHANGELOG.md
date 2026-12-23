@@ -1,3 +1,10 @@
+# [1.24.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.23.1...v1.24.0) (2026-12-23)
+
+
+### Features
+
+* **controller:** 先読み調整に、先のカーブの手前から減速する目標速度を加える ([#185](https://github.com/uchi-stock/toio-Racing-Lab/issues/185)) ([222867b](https://github.com/uchi-stock/toio-Racing-Lab/commit/222867be382130386016edad2657415fc07b0b8d)), closes [#184](https://github.com/uchi-stock/toio-Racing-Lab/issues/184) [#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)
+
 ## [1.23.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.23.0...v1.23.1) (2026-12-23)
 
 
