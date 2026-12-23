@@ -1,0 +1,24 @@
+name: CodeQL
+
+# セキュリティスキャン（#208）。dev-standardsの共通ワークフローを呼び出す。
+# 週1回の定期実行は、コードに変更が無い期間も、CodeQLのクエリの更新を拾うため
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  codeql:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.220.1
+    with:
+      # 画面（TypeScript）と、API・シミュレーター（Python）
+      languages: '["javascript-typescript","python"]'

@@ -36,6 +36,12 @@
 - スロットリング、WAF、独自ドメインが要る
 - WebSocket（リアルタイムの双方向通信）が要る
 
+## セキュリティスキャン（CodeQL）
+
+`.github/workflows/codeql.yml`が、共通の`reusable-codeql.yml`を呼び出す（#208）。
+言語は、`javascript-typescript`（画面）と`python`（API・シミュレーター）である。
+PR・`main`へのpush・週1回の定期実行で動く。必須チェックにはしていない。
+
 ## 標準の対象外
 
 次は、Webの標準構成の対象外である。標準の「この索引に無いもの」に当たる。
