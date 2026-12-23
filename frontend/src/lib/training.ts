@@ -238,7 +238,8 @@ function applyWeights(form: Form, run: Run): string | null {
 }
 
 function applyCourse(form: Form, run: Run): string | null {
-  const choice = courseChoiceFor(run.course_conditions)
+  const known = COURSE_CHOICES.some((c) => c.id === run.course_choice) // クラウド学習の結果は、選んだidを持っている
+  const choice = known ? run.course_choice : courseChoiceFor(run.course_conditions)
   if (choice) {
     form.course = choice
     return null

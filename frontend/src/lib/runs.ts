@@ -155,11 +155,15 @@ export function formatComparison(c: Comparison | null): string {
   return `${sign}${Math.abs(c.diff).toFixed(2)} 秒（${pct}）`
 }
 
-export type KindFilter = 'all' | 'ppo' | 'pure_pursuit' | 'adaptive_pure_pursuit'
-export const KIND_FILTER_LABELS: Record<KindFilter, string> = { all: '全て', ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }
+export type KindFilter = 'all' | 'ppo' | 'pure_pursuit' | 'adaptive_pure_pursuit' | 'mine'
+export const KIND_FILTER_LABELS: Record<KindFilter, string> = { all: '全て', ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整', mine: '自分の学習' }
 
 /** 種類で絞る（比べる基準は、絞る前の全体から選ぶ。絞っても、比較は消えない）。 */
-export const filterByKind = (runs: Run[], kind: KindFilter): Run[] => (kind === 'all' ? runs : runs.filter((r) => r.kind === kind))
+export const filterByKind = (runs: Run[], kind: KindFilter): Run[] => {
+  if (kind === 'all') return runs
+  if (kind === 'mine') return runs.filter((r) => r.cloud) // 自分のクラウド学習（#250）。AI（学習）にも含まれる
+  return runs.filter((r) => r.kind === kind)
+}
 
 /** 結果の種別。ppo=学習したAI、pure_pursuit=基準、adaptive_pure_pursuit=先読みを動的に変える制御（第三の種別。#171）。 */
 export const KIND_LABELS: Record<string, string> = { ppo: 'AI（学習）', pure_pursuit: '基準', adaptive_pure_pursuit: '先読み調整' }

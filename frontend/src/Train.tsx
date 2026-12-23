@@ -120,7 +120,7 @@ function TrainBody() {
   const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
   const { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
   const [starting, setStarting] = useState(false)
-  const imported = useImportedSettings(options, setForm)
+  const imported = useImportedSettings(options, setForm, jobs)
 
   const start = async () => {
     if (!api || !request || starting) return

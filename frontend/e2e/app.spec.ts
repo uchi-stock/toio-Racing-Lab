@@ -74,6 +74,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   expect(await page.locator('#table tr').count(), '表に行がある').toBeGreaterThanOrEqual(3)
   expect(await page.locator('#kind-filter button').count(), '種類の絞り込みがある').toBeGreaterThanOrEqual(2)
   expect(await page.locator('#course-filter').count(), 'コースの選択ボタンは無い（常に全コース。#236）').toBe(0)
+  expect(await page.locator('#kind-filter button[data-kind=mine]').count(), 'ログイン前は、「自分の学習」は出ない（#250）').toBe(0)
   // 説明は、画面の上に常には出さず、❓のモーダルから読む（#225）
   expect(await page.locator('#verinfo, #howto').count(), '説明の文章は、画面の上に常には出さない').toBe(0)
   await page.locator('#help').click()

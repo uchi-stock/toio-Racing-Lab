@@ -30,6 +30,8 @@ export interface Run {
   note?: string
   // 先読み調整（adaptive_pure_pursuit）の設定。道幅が narrow_below_width より細いときは narrow、そうでなければ wide（#171）
   controller?: { wide: Record<string, number>; narrow: Record<string, number>; narrow_below_width: number }
+  cloud?: boolean // 自分のクラウド学習の結果（ログイン中だけ、表に並ぶ。#250）
+  course_choice?: string // クラウド学習の結果: 学習画面の「コースの選び方」のid（設定の引き継ぎ用）
   archived?: boolean // アーカイブ（過去のモデル）。プレビューの選択欄では、メインとは別に出す（#126）
   course_conditions?: string | { shape?: string; width?: number[]; size?: number[]; fit_a4?: boolean; min_radius_ratio?: number }
   // 学習に使っていないシードのコースでの検証（#123）。wide=広いランダムな道、same=学習と同じ条件（学習の条件が分かるときだけ）
