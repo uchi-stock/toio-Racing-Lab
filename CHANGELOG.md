@@ -1,3 +1,10 @@
+# [1.28.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.27.0...v1.28.0) (2026-12-23)
+
+
+### Features
+
+* **app:** トップのモデル選択を、名前だけのボタンにし、基準を1種類にする ([#238](https://github.com/uchi-stock/toio-Racing-Lab/issues/238)) ([741e900](https://github.com/uchi-stock/toio-Racing-Lab/commit/741e90080e5f2978df7aeb20675be5bc145c0729)), closes [#228](https://github.com/uchi-stock/toio-Racing-Lab/issues/228)
+
 # [1.27.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.26.1...v1.27.0) (2026-12-23)
 
 
