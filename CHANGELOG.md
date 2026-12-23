@@ -1,3 +1,10 @@
+# [1.40.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.39.0...v1.40.0) (2026-12-23)
+
+
+### Features
+
+* 固定コースv7: 車に旋回の限界を入れる（[#184](https://github.com/uchi-stock/toio-Racing-Lab/issues/184)） ([#274](https://github.com/uchi-stock/toio-Racing-Lab/issues/274)) ([c398e2b](https://github.com/uchi-stock/toio-Racing-Lab/commit/c398e2b4d44a1d2c5ce29955a5bdbfb985600612)), closes [#171](https://github.com/uchi-stock/toio-Racing-Lab/issues/171)
+
 # [1.39.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.38.1...v1.39.0) (2026-12-23)
 
 
