@@ -25,6 +25,7 @@ Phase 1（ローカル開発, #3）を実装済み。
 - 先読みを動的に変えるPure Pursuit（第三の種別。学習なし）は [docs/adaptive-pure-pursuit.md](docs/adaptive-pure-pursuit.md)
 - ログイン（Googleアカウント。ログイン前は、再生と閲覧だけ）は [docs/login.md](docs/login.md)
 - 技術構成の判断（標準構成との差と、理由・見直す条件）は [docs/tech-stack.md](docs/tech-stack.md)
+- テストとカバレッジ（閾値・計測の範囲・見方）は [docs/testing.md](docs/testing.md)
 - 学習の依頼API・学習画面（アプリから学習を始める。予算・1日の回数の上限）は [docs/training-api.md](docs/training-api.md)
 
 ```bash
@@ -612,7 +613,7 @@ toio-Racing-Lab/
 │   ├── competition/   （予定）time_attack / leaderboard
 │   └── hardware/      （予定）interface / toio_ble
 ├── tests/             [済]
-├── docs/              [済] simulator / benchmark-phase1 / aws-infra / toio-specs / hosting / frontend / login / tech-stack / training-api / adaptive-pure-pursuit
+├── docs/              [済] simulator / benchmark-phase1 / aws-infra / toio-specs / hosting / frontend / login / tech-stack / testing / training-api / adaptive-pure-pursuit
 ├── frontend/          [一部] 画面（React + Vite + TypeScript）。プレビューを移した（docs/frontend.md）
 ├── app/               [済] 結果のデータ・印刷PDF・アイコン・まだ移していない画面（タイム表・手動運転）
 ├── api/               （予定）Lambda（学習ジョブ受付・予算検証）
