@@ -57,7 +57,7 @@
 - 選択式のPure Pursuit: 完走（18.23秒）。コースアウトは、4回
 - 先読み方式（規則）: 完走。コースアウトは、先読み距離のみで0回、先読み距離と目標速度で4回
 
-テストは `tests/test_kart_courses.py`。次の6点を確かめる。
+テストは `tests/test_kart_courses.py`。次の7点を確かめる。
 
 - 保存したファイルが、定義と一致する
 - A3に収まる
@@ -65,6 +65,17 @@
 - 自己交差がない
 - 実在のコースの値（全長・幅員・出典）が入っている
 - 連続値のPure Pursuitが、コースアウトなしで完走する
+- アプリが読むファイル（`index_k1.json`・各結果の `laps_k1.json`）が、そろっている
+
+## アプリでの見え方
+
+コース集は、固定コース（v1〜v7）と同じ「版」の仕組みで読む。版の名前は `k1` である。
+
+- コースは `app/results/benchmark_k1.json`、結果の一覧は `app/results/index_k1.json`、走行は各結果の `laps_k1.json`
+- プレビュー・手動運転・走行結果・情報の画面で、`?v=k1` として開く。プレビューと手動運転に、固定コースとの行き来のリンクがある。走行結果には、版のボタンがある
+- 印刷用のPDFは、`app/print/collection/<コースid>-a3.pdf`。情報の画面に、ボタンが出る
+- 固定コースのタイム表（v7）には、混ぜない。別の版として、別に数える
+- 結果は、固定コース（v7）の学習・計測の結果を、**学習せずに**、コース集で計り直したもの。学習済みのモデルが、見たことのないコースで走れるかが分かる
 
 ## トレースの手順（再現用）
 
@@ -103,6 +114,8 @@ python scripts/trace_course_map.py map02.gif --check   # リポジトリの制�
 2. 公式の全長・幅員・出典のURLを、調べて控える
 3. `scripts/trace_course_map.py` に、プリセット（色・消す範囲・通過点）を足して、制御点を作る
 4. `kart_courses.py` に、`KartCourse` を足す（名前は「〇〇風」。出典のURLと、公式の全長・幅員を入れる）
-5. `python -m toio_racer.simulator.kart_courses` で、`app/results/course_collection.json` を作り直す
-6. `python -m toio_racer.print_course --collection` で、印刷用のPDFを作り直す
-7. テストを実行し、道の重なりと完走を確かめる。画像で、元の図と並べて、形を確かめる
+5. `python -m toio_racer.simulator.kart_courses` で、`app/results/benchmark_k1.json` を作り直す
+6. `python -m toio_racer.learning.results --rebuild k1 --from v7 --keep-validation` を実行する。全ての結果を、コース集で計り直す。学習はしない。検証は引き継ぐ。1分ほどで終わる
+7. `python -m toio_racer.print_course --collection` で、印刷用のPDFを作り直す
+8. テストを実行し、道の重なりと完走を確かめる。画像で、元の図と並べて、形を確かめる
+9. 公開後の確認（`scripts/e2e-hosting.js`・`hosting-deploy.yml`）の対象に、新しいコースのPDFを足す

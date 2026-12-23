@@ -68,3 +68,19 @@ def test_pure_pursuit_finishes_without_leaving_the_road():
     summary = benchmark.run_benchmark(pure_pursuit_factory, courses=courses)["summary"]  # 連続値のPure Pursuit
     assert summary["completed"] == len(courses)  # 完走した
     assert summary["respawns"] == {c["id"]: 0 for c in courses}  # コースアウトも、なし
+
+
+def test_collection_is_a_benchmark_version_the_app_reads():
+    # コース集（k1）は、固定コース（v1〜v7）と同じ仕組みで、アプリが読む（benchmark_k1.json・index_k1.json・各結果のlaps_k1.json。#63）
+    from toio_racer import benchmark
+
+    assert K.PATH == benchmark.path_for("k1")
+    loaded = benchmark.load(K.PATH)
+    assert [c["id"] for c in loaded] == [c.id for c in K.KART_COURSES]
+    assert loaded[0]["vehicle_params"] == benchmark.vehicle_params_for("v7")  # 旋回の限界つきの、現在の車両で計る
+    index = json.loads((K.PATH.parent / "index_k1.json").read_text(encoding="utf-8"))
+    assert index["benchmark_version"] == "k1" and index["runs"]
+    for run in index["runs"]:
+        laps = json.loads((K.PATH.parent / run["id"] / "laps_k1.json").read_text(encoding="utf-8"))
+        assert set(laps["laps"]) == {"suzuka-south"} and laps["laps"]["suzuka-south"]["frames"]
+        assert set(run["summary"]["lap_times"]) == {"suzuka-south"}

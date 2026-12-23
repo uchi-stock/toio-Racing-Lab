@@ -181,8 +181,12 @@ def _register(results_dir: Path, version: str, entry: dict) -> None:
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -> list[dict]:
-    """登録済みの全ての結果を、再学習せずに、``version`` のコースで計り直して登録する。"""
+def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *, revalidate: bool = True) -> list[dict]:
+    """登録済みの全ての結果を、再学習せずに、``version`` のコースで計り直して登録する。
+
+    ``revalidate=False`` のときは、検証（学習に使っていない、ランダムなコース）を、元の結果のまま引き継ぐ。
+    検証は、固定コースの版に依らないため、コース集（k1。#63）では、計り直さない（時間の節約）。
+    """
     results_dir = Path(results_dir)
     src = json.loads((results_dir / f"index_{source}.json").read_text(encoding="utf-8"))
     out = []
@@ -198,9 +202,10 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR) -
             factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
         result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
         entry = {**old, "offtrack": benchmark.OFFTRACK_MODE, "summary": result["summary"]}
-        entry["validation"] = measure_validation(
-            factory, action_mode=old.get("action_mode", "continuous"), reaction=old.get("reaction", "none"),
-            course_conditions=old.get("course_conditions"))
+        if revalidate or "validation" not in old:
+            entry["validation"] = measure_validation(
+                factory, action_mode=old.get("action_mode", "continuous"), reaction=old.get("reaction", "none"),
+                course_conditions=old.get("course_conditions"))
         if version == "v5" and old["kind"] == "ppo" and old.get("action_mode") == "discrete" and "note" not in old:
             entry["note"] = (
                 "古い操作（1回の前進が最大約50ユニット）で学習したモデルです。"
@@ -226,9 +231,10 @@ def main(argv=None):
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
     p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")
+    p.add_argument("--keep-validation", action="store_true", help="--rebuild のとき、検証（ランダムなコース）を計り直さず、元の結果を引き継ぐ")
     args = p.parse_args(argv)
     if args.rebuild:
-        for e in rebuild(args.rebuild, args.source):
+        for e in rebuild(args.rebuild, args.source, revalidate=not args.keep_validation):
             print(e["id"], json.dumps(e["summary"], ensure_ascii=False))
         return
     if args.adaptive:

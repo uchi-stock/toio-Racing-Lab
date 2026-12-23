@@ -1,12 +1,25 @@
 // 選択の状態は、アドレスに持つ（?v=v7&course=fuji&model=<結果ID>）。タイム表から開く・開き直すときに、同じ状態へ戻れる。
-export const VERSIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7'] as const
+// k1 は、コース集（国内のカートコース。#63）。固定コース（v1〜v7）と同じ仕組みで読む（results/benchmark_k1.json・index_k1.json）
+export const VERSIONS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'k1'] as const
 export type Version = (typeof VERSIONS)[number]
 export const DEFAULT_VERSION: Version = 'v7'
+export const COLLECTION_VERSION: Version = 'k1'
+
+/** 走行結果の版のボタンの並び（現在の固定コース、コース集、旧版の順） */
+export const VERSION_BUTTON_ORDER: Version[] = ['v7', 'k1', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
+
+/** 固定コースとコース集の、行き来のリンク（プレビュー・手動運転に出す） */
+export function collectionSwitch(version: Version): { href: string; label: string } {
+  return version === COLLECTION_VERSION
+    ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コース（オーバル・富士・教習所）に戻る' }
+    : { href: `?v=${COLLECTION_VERSION}`, label: 'コース集（鈴鹿サーキットなど）を見る →' }
+}
 
 export const MM_PER_UNIT = 1.38 // 1ユニットあたりのmm（公式プレイマットの座標から導いた値）
 
 export const VERSION_INFO: Record<Version, string> = {
   v7: '',
+  k1: 'コース集です。国内のカートコースの公式の案内図から、A3に収まる形にしました。実際の全長・幅員は、コースの情報に出ます。道幅は、toioが通れる幅にしたため、実際より広くなっています。印刷用PDFがあります。',
   v6: '旧版（v6）を表示中です。v7と同じコースですが、車に旋回の限界が無い条件で計測しました（速いまま急カーブに入っても、曲がれます）。印刷用PDFがあります。',
   v5: '旧コース（v5）を表示中です。v6と同じ形で、A4に収まる大きさです（道幅は、オーバル約36mm・富士約22mm・教習所約19mm）。印刷用PDFがあります。',
   v4: '旧コース（v4）を表示中です。富士スピードウェイ・教習所の形が、v5・v6とは違います（道幅は26）。印刷用PDFがあります。',
@@ -20,14 +33,15 @@ export function parseVersion(value: string | null): Version {
 }
 
 /** 実寸の版（mm表示・印刷あり） */
-export const isRealScale = (v: Version) => v === 'v3' || v === 'v4' || v === 'v5' || v === 'v6' || v === 'v7'
+export const isRealScale = (v: Version) => v === 'k1' || v === 'v3' || v === 'v4' || v === 'v5' || v === 'v6' || v === 'v7'
 
 /** 用紙がA3だけの版（A4の印刷用PDFは無い。#256） */
-export const isA3Only = (v: Version) => v === 'v6' || v === 'v7'
+export const isA3Only = (v: Version) => v === 'v6' || v === 'v7' || v === 'k1'
 
 /** 印刷用PDFの置き場所。v5・v6は版ごとのフォルダ、v4・v3は直下。v7は、v6と同じコース（形・大きさ）なので、v6のPDFを使う（#184） */
 export const printDir = (v: Version) => {
   if (v === 'v7') return 'print/v6/'
+  if (v === 'k1') return 'print/collection/' // コース集のA3用PDF（#63）
   return v === 'v5' || v === 'v6' ? `print/${v}/` : 'print/'
 }
 

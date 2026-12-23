@@ -44,6 +44,15 @@ describe('Results（走行結果: タイム表の部分）', () => {
     expect(link.getAttribute('href')).toBe('./?v=v5&course=fuji&model=pp')
   })
 
+  it('コース集（k1）のボタンは、現在の版（v7）の次に並び、押すと、コース集の結果を読む（#63）', async () => {
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
+    expect([...container.querySelectorAll('#ver button')].slice(0, 2).map((b) => b.getAttribute('data-ver'))).toEqual(['v7', 'k1'])
+    fireEvent.click(container.querySelector('#ver button[data-ver="k1"]') as HTMLElement)
+    await waitFor(() => expect(location.search).toBe('?v=k1'))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+  })
+
   it('版を切り替えると、アドレスが変わる。説明は、画面の上には出さず、❓のモーダルに、その版のものが出る（#225）', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))

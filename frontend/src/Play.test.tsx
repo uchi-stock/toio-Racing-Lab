@@ -14,8 +14,8 @@ const mockFetch = (fail = false) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
     let body: unknown = LAPS
-    if (url.includes('index_v7')) body = { runs: RUNS }
-    else if (url.includes('benchmark_v7')) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
+    if (/index_(v7|k1)/.test(url)) body = { runs: RUNS }
+    else if (/benchmark_(v7|k1)/.test(url)) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 
@@ -45,6 +45,15 @@ describe('Play（手動運転）', () => {
     expect(container.querySelector('#courses button.on')?.textContent).toBe('箱')
     expect(container.querySelector('.tabs a.on')?.textContent).toBe('手動運転')
     expect(container.querySelector('#go')?.textContent).toBe('▶ スタート（3秒前から）')
+  })
+
+  it('コース集（?v=k1）では、コース集のデータと走りを読み、固定コースとの行き来のリンクを出す（#63）', async () => {
+    history.replaceState(null, '', '/play.html?v=k1')
+    const { container } = await loaded()
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringMatching(/laps_k1\.json$/)))
+    expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v7')
+    history.replaceState(null, '', '/')
   })
 
   it('コースを切り替えると、表示が変わり、最初から（スタート前）になる', async () => {
