@@ -28,6 +28,17 @@ describe('Modal（共通のモーダル。#227）', () => {
     expect(onClose).toHaveBeenCalledTimes(3)
   })
 
+  it('returnFocus を渡すと、閉じたあと、開く前の要素ではなく、そちらへフォーカスが戻る（iOS Safari は、タップしたボタンにフォーカスが乗らない）', () => {
+    const target = document.createElement('button')
+    document.body.appendChild(target)
+    const ref = { current: target }
+    const { unmount } = render(<Modal title="詳細" onClose={() => {}} returnFocus={ref}><p>中身</p></Modal>)
+    expect(document.activeElement).toBe(screen.getByRole('dialog'))
+    unmount()
+    expect(document.activeElement).toBe(target)
+    target.remove()
+  })
+
   it('開いたらモーダルにフォーカスが移り、閉じたら、開く前の要素へ戻る。Tabは、中で回る', () => {
     const opener = document.createElement('button')
     document.body.appendChild(opener)

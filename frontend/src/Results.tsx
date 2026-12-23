@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal'
+import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, type Catalog } from './lib/data'
 import { VERSIONS, buildQuery, parseVersion, type Version } from './lib/query'
-import { RESULTS_VERSION_INFO, bestTimes, formatTime, shortCourseLabel } from './lib/results'
+import { bestTimes, formatTime, shortCourseLabel } from './lib/results'
 import {
   DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
   parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
@@ -106,23 +107,16 @@ export default function Results() {
   return (
     <Shell active="results">
       <h2>走行結果（固定コース・秒）</h2>
-      <div className="ctl-row" id="ver">
-        {VERSIONS.slice().reverse().map((v) => (
-          <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
-            {VERSION_LABELS[v]}
-          </button>
-        ))}
-      </div>
-      <div className="info" id="verinfo" style={{ marginTop: 8 }}>{RESULTS_VERSION_INFO[version]}</div>
-      <details className="howto" id="howto">
-        <summary>見かた</summary>
-        <div className="info">
-          易=易しい 標=標準 難=難しい。数字をタップすると、そのコースとモデルのプレビューを開きます。タイムは、同じ版のコースの中だけで比べます。
-          基準（Pure Pursuit）との差は、名前をタップして開く詳細に出ます。同じ操作方式の基準と比べ、未完走のときや、条件が違うときは、比べません（—）。
-          見出し（モデル・各コース・合計）をタップすると、その列で並べ替えます。もう一度タップすると、向きが逆になります。
-          名前をタップすると、詳細（成績・検証・学習のパラメータ）が開きます。
+      <div className="ver-row">
+        <div className="ctl-row" id="ver">
+          {VERSIONS.slice().reverse().map((v) => (
+            <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
+              {VERSION_LABELS[v]}
+            </button>
+          ))}
         </div>
-      </details>
+        <ResultsHelp version={version} />
+      </div>
 
       {catalog && (
         <ResultFilters
