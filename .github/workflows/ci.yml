@@ -22,7 +22,7 @@ jobs:
       self_ref: v2.220.1
       # ルートは、Pythonのテスト（package.jsonのtest）。frontendは、画面のvitest（#51）
       # frontendの閾値（%）は、実測（行95・文92・分岐84・関数91）より少し下。4つの指標すべてが、この値以上であること。段階的に上げる
-      packages: '[{"dir":"."},{"dir":"frontend","coverage_threshold":80}]'
+      packages: '[{"dir":"."},{"dir":"frontend","coverage_threshold":99}]'
       # テストの無いソースファイルが、カバレッジの集計から消えていたら、CIを失敗させる（vite.configのcoverage.includeで、全ソースを数えている）
       coverage_unmeasured_mode: "fail"
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
