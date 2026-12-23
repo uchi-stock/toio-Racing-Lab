@@ -84,7 +84,15 @@ def rule_lookahead_factory(env: RacingEnv):
 
     def act(_obs):
         v = env.vehicle
-        return np.array([env.action_for_lookahead(pp.rule_lookahead(v.x, v.y, v.speed))], dtype=np.float32)
+        ld = pp.rule_lookahead(v.x, v.y, v.speed)
+        if not env.speed_control:
+            return np.array([env.action_for_lookahead(ld)], dtype=np.float32)
+        # lookahead_speed: 目標速度も、規則（Phase 3a）で決めて、同じ行動の形で返す（PPOとの比較・模倣の基準。#171 Phase 3b）
+        pp.lookahead_override, pp.speed_override = ld, None
+        n = len(pp.trace)
+        target, _, _ = pp.plan(v.x, v.y, v.theta, v.speed)
+        del pp.trace[n:]  # 先読みの計算のために呼んだだけ。走行ログには、残さない
+        return np.array([env.action_for_lookahead(ld), env.action_for_target_speed(target / env.vehicle.params.max_speed)], dtype=np.float32)
 
     return act
 
@@ -153,7 +161,7 @@ def main(argv=None):
     p.add_argument("--split", choices=SPLITS, default="test")
     p.add_argument("--n", type=int, default=50, help="評価するコース数")
     p.add_argument("--model", help="学習済みモデル(zip)。省略時はPure Pursuitのみ")
-    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead"], default="continuous")
+    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead", "lookahead_speed"], default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     args = p.parse_args(argv)
     seeds = list(SPLITS[args.split])[: args.n]

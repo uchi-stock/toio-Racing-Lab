@@ -217,8 +217,8 @@ def main(argv=None):
     p.add_argument("--ent-coef", type=float, default=0.0)
     p.add_argument("--reward", action="append", default=[], metavar="KEY=VALUE",
                    help="報酬の重みを変える。例: --reward speed=0.5（複数指定可）")
-    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead"], default="continuous",
-                   help="continuous=連続値 / discrete=実機に合わせた選択式の操作 / lookahead=Pure Pursuitの先読み距離だけを学習（#171）")
+    p.add_argument("--action-mode", choices=["continuous", "discrete", "lookahead", "lookahead_speed"], default="continuous",
+                   help="continuous=連続値 / discrete=実機に合わせた選択式の操作 / lookahead=Pure Pursuitの先読み距離だけを学習（#171 Phase 2） / lookahead_speed=先読み距離と目標速度を学習（Phase 3b）")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none",
                    help="反応の速さ（human=人間並み / fast=速い / none=制限なし）")
     p.add_argument("--offtrack", dest="offtrack_mode", choices=["respawn", "gameover"], default="respawn",
