@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { SESSION_KEY, authConfig, clearSession, exchangeGoogleToken, readSession, saveSession } from './auth'
+import { SESSION_KEY, authConfig, clearSession, exchangeGoogleToken, isGooglePhoto, readSession, saveSession } from './auth'
 
 beforeEach(() => localStorage.clear())
 afterEach(() => vi.unstubAllEnvs())
@@ -46,6 +46,26 @@ describe('exchangeGoogleToken', () => {
     const f = ok({ session_token: 's', expires_at: 5000, user_id: 'google:1' })
     expect(await exchangeGoogleToken('gtoken', 'https://x.example', f)).toEqual({ token: 's', expiresAt: 5000, userId: 'google:1' })
     expect(f).toHaveBeenCalledWith('https://x.example/auth/session', { method: 'POST', headers: { Authorization: 'Bearer gtoken' } })
+  })
+  it('写真の場所が、Googleの画像のサーバー（https）のものなら、セッションに持つ。それ以外は、捨てる（#273）', async () => {
+    const base = { session_token: 's', expires_at: 5000, user_id: 'google:1' }
+    const photo = 'https://lh3.googleusercontent.com/a/test-photo'
+    expect((await exchangeGoogleToken('g', 'https://x.example', ok({ ...base, picture: photo }))).picture).toBe(photo)
+    const insecure = ['http', '://lh3.googleusercontent.com/a'].join('') // 暗号化されていない通信は、通さない
+    for (const bad of [insecure, 'https://evil.example/a', 'https://lh3.googleusercontent.com.evil.example/a', 'javascript:alert(1)', '', 5]) {
+      expect(await exchangeGoogleToken('g', 'https://x.example', ok({ ...base, picture: bad }))).toEqual({ token: 's', expiresAt: 5000, userId: 'google:1' })
+    }
+  })
+  it('isGooglePhoto: 認証情報つき・長すぎる・不正なURLは、通さない', () => {
+    expect(isGooglePhoto('https://lh3.googleusercontent.com/a/x')).toBe(true)
+    expect(isGooglePhoto('https://user:pw@lh3.googleusercontent.com/a/x')).toBe(false)
+    expect(isGooglePhoto('https://lh3.googleusercontent.com/' + 'a'.repeat(600))).toBe(false)
+    expect(isGooglePhoto('not a url')).toBe(false)
+    expect(isGooglePhoto(undefined)).toBe(false)
+  })
+  it('保存された写真の場所も、確かめてから使う（書き換えられていたら、捨てる）', () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: 't', userId: 'google:1', expiresAt: Date.now() / 1000 + 100, picture: 'https://evil.example/a' }))
+    expect(readSession()?.picture).toBeUndefined()
   })
   it('断られたら、APIの案内文をそのまま出す。文が無ければ、決まった文', async () => {
     await expect(exchangeGoogleToken('x', 'https://x.example', ok({ error: 'Googleのログインを確認できませんでした' }, 401))).rejects.toThrow('Googleのログインを確認できませんでした')

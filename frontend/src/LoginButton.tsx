@@ -76,6 +76,13 @@ function PersonIcon() {
  * ログイン中のアカウント。見出しと同じ行の左に、アイコンを出す。押すと、ログアウトが開く（#169）。
  * 枠の外を押す・Escape・ログアウトで、閉じる。外を押す判定は、iOS Safariでも届く pointerdown を使う。
  */
+/** アイコンの中身。Googleの写真があれば写真、無い・読めないときは、汎用の人型（#273） */
+function AccountImage({ picture }: { picture?: string }) {
+  const [failedFor, setFailedFor] = useState<string | undefined>() // 読み込めなかった写真の場所（別の写真に変われば、もう一度試す）
+  if (!picture || failedFor === picture) return <PersonIcon />
+  return <img className="account-photo" src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedFor(picture)} />
+}
+
 export function AccountMenu() {
   const session = useSession()
   const [open, setOpen] = useState(false)
@@ -108,7 +115,7 @@ export function AccountMenu() {
         aria-label="アカウント（ログイン中）" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu"
         onClick={() => setOpen((o) => !o)}
       >
-        <PersonIcon />
+        <AccountImage picture={session.picture} />
       </button>
       {open && (
         <div className="account-menu" id="account-menu" role="menu">
