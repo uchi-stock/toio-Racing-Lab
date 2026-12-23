@@ -92,12 +92,25 @@ describe('ログインの設定があるとき', () => {
       expect(container.querySelector('#login-area')).toBeNull()
     })
 
-    it('個人情報を出さない: 汎用の人型の図だけで、写真・氏名・メールは使わない', () => {
+    it('写真が無いときは、汎用の人型の図。氏名・メールは、画面に出さない', () => {
       login()
       const { container } = render(page())
       expect(container.querySelector('#account img')).toBeNull()
       expect(container.querySelector('#account svg')).not.toBeNull()
       expect(container.querySelector('#account')?.textContent).toBe('') // 文字は、出さない（名前も、メールも）
+    })
+
+    it('写真があるときは、アイコンが、Googleの写真になる。読み込めなければ、汎用の人型に戻る（#273）', () => {
+      saveSession({ token: 't', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1', picture: 'https://lh3.googleusercontent.com/a/test-photo' })
+      const { container } = render(page())
+      const img = container.querySelector('#account-icon img') as HTMLImageElement
+      expect(img.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/test-photo')
+      expect(img.getAttribute('referrerpolicy')).toBe('no-referrer')
+      expect(container.querySelector('#account-icon svg')).toBeNull()
+      fireEvent.error(img) // 読み込みに失敗
+      expect(container.querySelector('#account-icon img')).toBeNull()
+      expect(container.querySelector('#account-icon svg')).not.toBeNull()
+      expect(container.querySelector('#account')?.textContent).toBe('') // 名前・メールは、出さない
     })
 
     it('押すと、ログアウトが開き、もう一度押すと、閉じる', () => {

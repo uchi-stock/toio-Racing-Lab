@@ -266,3 +266,14 @@ def test_track_set_accepts_a4_fit_and_sharp_curves_for_the_screen_preset_and_rej
     for bad in ({"fit_a4": "maybe"}, {"min_radius_ratio": "x"}, {"width": 5}, {"width": [1]}, {"unknown": 1}):
         with pytest.raises(JobRequestError):
             validate_request({"mode": "quick"}, {}, bad)
+
+
+def test_training_request_is_recorded_with_the_user_id_only(api):
+    """学習の依頼を、誰がしたか、サーバー側の利用記録に残す（#273）。名前・メールは、ここには書かない。"""
+    config, token = api
+    records = []
+    config.usage_log = lambda event, user_id, **fields: records.append((event, user_id, fields))
+    assert _call(config, "POST", "/trainings", SMALL, token)[0] == 202
+    assert records == [("training_create", "google:1", {"status": "202"})]
+    assert _call(config, "GET", "/trainings", token=token)[0] == 200
+    assert len(records) == 1  # 読むだけの操作は、記録しない

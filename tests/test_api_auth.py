@@ -21,7 +21,8 @@ def _fake_google(claims):
     return verify
 
 
-CLAIMS = {"sub": "1234567890", "email": "someone@example.com", "name": "テスト 太郎", "aud": "client-id"}
+CLAIMS = {"sub": "1234567890", "email": "someone@example.com", "name": "テスト 太郎", "aud": "client-id",
+          "picture": "https://lh3.googleusercontent.com/a/test-photo=s96-c"}
 CONFIG = Config(session_secret=SECRET, verify_google=_fake_google(CLAIMS))
 
 
@@ -71,7 +72,8 @@ def test_exchange_returns_user_id_without_personal_information():
     result = exchange_google_token("good-google-token", _fake_google(CLAIMS), SECRET, now=1000)
     assert result["user_id"] == "google:1234567890"
     text = json.dumps(result, ensure_ascii=False)
-    assert "someone@example.com" not in text and "テスト" not in text  # メールアドレス・名前は返さない
+    assert "someone@example.com" not in text and "テスト" not in text  # メールアドレス・名前は返さない（残すのは、サーバー側の利用記録だけ）
+    assert result["picture"] == CLAIMS["picture"]  # 写真の場所は、端末へ返す（サーバーには保存しない。#273）
     assert verify_session(result["session_token"], SECRET, now=1001)["sub"] == "google:1234567890"
 
 
@@ -136,3 +138,27 @@ def test_path_is_normalized_so_a_function_url_with_a_trailing_slash_still_works(
     assert login["statusCode"] == 200
     assert handle(_event("GET", "/me/", json.loads(login["body"])["session_token"]), CONFIG)["statusCode"] == 200
     assert handle(_event("GET", "//unknown"), CONFIG)["statusCode"] == 404
+
+
+@pytest.mark.parametrize("picture", [
+    "http://lh3.googleusercontent.com/a/x",              # httpは、通さない
+    "https://evil.example.com/a/x",                      # Googleの画像のサーバー以外
+    "https://lh3.googleusercontent.com.evil.example/a",  # 見た目だけ似たホスト
+    "https://user:pw@lh3.googleusercontent.com/a/x",     # 認証情報つき
+    "javascript:alert(1)", "", None, 123,
+])
+def test_unsafe_picture_is_not_returned(picture):
+    claims = {**CLAIMS, "picture": picture}
+    result = exchange_google_token("good-google-token", _fake_google(claims), SECRET)
+    assert "picture" not in result
+
+
+def test_login_records_who_used_it_only_on_the_server_side():
+    records = []
+    config = Config(session_secret=SECRET, verify_google=_fake_google(CLAIMS),
+                    usage_log=lambda event, user_id, **f: records.append((event, user_id, f)))
+    res = handle(_event("POST", "/auth/session", "good-google-token"), config)
+    assert res["statusCode"] == 200
+    assert records == [("login", "google:1234567890", {"name": "テスト 太郎", "email": "someone@example.com"})]
+    assert "someone@example.com" not in res["body"] and "テスト" not in res["body"]  # 利用者へは、返らない
+    assert not any("picture" in f or "googleusercontent" in str(f) for _, _, f in records)  # 写真は、記録しない

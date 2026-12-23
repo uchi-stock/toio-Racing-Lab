@@ -9,6 +9,8 @@ export interface Session {
   token: string
   expiresAt: number // UNIX秒
   userId: string
+  /** Googleの写真の場所（端末の中だけ。サーバーには保存しない。#273）。無いときは、汎用のアイコン */
+  picture?: string
 }
 
 export interface AuthConfig {
@@ -36,6 +38,7 @@ export function readSession(nowSec: number = Date.now() / 1000): Session | null 
     if (!raw) return null
     const s = JSON.parse(raw) as Partial<Session>
     if (typeof s.token !== 'string' || !s.token || typeof s.userId !== 'string' || typeof s.expiresAt !== 'number') return null
+    if (!isGooglePhoto(s.picture)) delete s.picture // 保存された値も、確かめてから使う
     return s.expiresAt > nowSec ? (s as Session) : null // 期限が切れたら、ログインしていない扱い
   } catch {
     return null
@@ -54,6 +57,17 @@ export function clearSession(): void {
   notify()
 }
 
+/** 写真の場所として使ってよいか（https の Google の画像のサーバー）。サーバーも確かめているが、画面でも守る */
+export function isGooglePhoto(url: unknown): url is string {
+  if (typeof url !== 'string' || url.length > 500) return false
+  try {
+    const u = new URL(url)
+    return u.protocol === 'https:' && u.hostname.endsWith('.googleusercontent.com') && !u.username && !u.password
+  } catch {
+    return false
+  }
+}
+
 /** GoogleのIDトークンを、セッションに交換する。失敗は、Error（メッセージは、そのまま利用者へ見せてよい）。 */
 export async function exchangeGoogleToken(idToken: string, apiUrl: string, fetchFn: typeof fetch = fetch): Promise<Session> {
   let res: Response
@@ -62,11 +76,13 @@ export async function exchangeGoogleToken(idToken: string, apiUrl: string, fetch
   } catch {
     throw new Error('通信できませんでした。電波の良い場所で、もう一度お試しください')
   }
-  const body = (await res.json().catch(() => ({}))) as { session_token?: string; expires_at?: number; user_id?: string; error?: string }
+  const body = (await res.json().catch(() => ({}))) as { session_token?: string; expires_at?: number; user_id?: string; picture?: string; error?: string }
   if (!res.ok || !body.session_token || typeof body.expires_at !== 'number' || !body.user_id) {
     throw new Error(body.error || 'ログインできませんでした')
   }
-  return { token: body.session_token, expiresAt: body.expires_at, userId: body.user_id }
+  const session: Session = { token: body.session_token, expiresAt: body.expires_at, userId: body.user_id }
+  if (isGooglePhoto(body.picture)) session.picture = body.picture
+  return session
 }
 
 interface GoogleId {

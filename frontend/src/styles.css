@@ -103,6 +103,7 @@ td.sum { padding: 9px 4px; }
 .login-area { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; font-size: 12px; color: #a6adbb; }
 /* アカウントのアイコンと、ログアウトの枠（#169）。押せる範囲は、44px */
 .account { position: relative; flex: none; }
+.account-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .account-icon { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 .account-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 150px; padding: 6px; border-radius: 12px; background: #262b36; border: 1px solid #3d4455; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .account-menu button { width: 100%; }

@@ -21,6 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from toio_racer.api.auth import AuthError, exchange_google_token, google_verifier, verify_session
+from toio_racer.api.usage_log import UsageLog, log_usage
 from toio_racer.api.secret_store import get_or_create_secret
 from toio_racer.api.trainings import Limits, TrainingService
 
@@ -30,6 +31,7 @@ class Config:
     session_secret: str
     verify_google: Callable[[str], dict]
     trainings: TrainingService | None = None
+    usage_log: UsageLog = log_usage  # 利用記録（#273）。テストでは、差し替える
 
 
 def _trainings_from_env(env) -> TrainingService | None:
@@ -66,6 +68,13 @@ def _bearer(event: dict) -> str:
     headers = {str(k).lower(): v for k, v in (event.get("headers") or {}).items()}
     value = headers.get("authorization", "")
     return value[7:].strip() if value[:7].lower() == "bearer " else ""
+
+
+def _login_recorder(config: Config):
+    """ログインのたびに、識別子・アカウント名・メールアドレスを、サーバー側の利用記録へ残す（#273）。"""
+    def record(user_id: str, claims: dict) -> None:
+        config.usage_log("login", user_id, name=claims.get("name"), email=claims.get("email"))
+    return record
 
 
 def authenticate(event: dict, config: Config) -> dict:
@@ -105,7 +114,9 @@ def _trainings(method: str, path: str, event: dict, config: Config) -> dict | No
         if parts[1:] == [] and method == "GET":
             return _response(*svc.list(user_id))
         if parts[1:] == [] and method == "POST":
-            return _response(*svc.create(user_id, _json_body(event)))
+            reply = svc.create(user_id, _json_body(event))
+            config.usage_log("training_create", user_id, status=str(reply[0]))  # 誰が依頼したか（user_idだけ。名前・メールは、ログインの記録から引く）
+            return _response(*reply)
         if parts[1:] == ["options"] and method == "GET":
             return _response(*svc.options(user_id))
         if parts[1:] == ["estimate"] and method == "POST":
@@ -125,7 +136,8 @@ def handle(event: dict, config: Config) -> dict:
     path = normalize_path(str(event.get("rawPath") or http.get("path") or ""))
     try:
         if method == "POST" and path == "/auth/session":
-            return _response(200, exchange_google_token(_bearer(event), config.verify_google, config.session_secret))
+            return _response(200, exchange_google_token(
+                _bearer(event), config.verify_google, config.session_secret, on_login=_login_recorder(config)))
         if method == "GET" and path == "/me":
             return _response(200, authenticate(event, config))
         reply = _trainings(method, path, event, config)

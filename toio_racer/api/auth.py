@@ -17,6 +17,7 @@ import hmac
 import json
 import time
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 SESSION_TTL_SECONDS = 30 * 24 * 3600  # セッションの有効期間（30日）
 USER_ID_PREFIX = "google:"
@@ -95,9 +96,29 @@ def google_verifier(client_id: str) -> Callable[[str], dict]:
     return verify
 
 
+PICTURE_HOST_SUFFIX = ".googleusercontent.com"
+
+
+def safe_picture_url(claims: dict) -> str | None:
+    """Googleの写真の場所。Googleの画像のサーバー（https）のものだけを通す。サーバーには保存しない（#273）。"""
+    url = claims.get("picture") if isinstance(claims, dict) else None
+    if not isinstance(url, str) or len(url) > 500:
+        return None
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower()
+    if parts.scheme != "https" or not host.endswith(PICTURE_HOST_SUFFIX) or parts.username or parts.password:
+        return None
+    return url
+
+
 def exchange_google_token(id_token: str, verify_google: Callable[[str], dict], secret: str,
-                          *, now: float | None = None) -> dict:
-    """GoogleのIDトークンを検証し、セッションを発行する。メールアドレスなどは、返さない。"""
+                          *, now: float | None = None,
+                          on_login: Callable[[str, dict], None] | None = None) -> dict:
+    """GoogleのIDトークンを検証し、セッションを発行する。
+
+    返すのは、セッションと、写真の場所（あれば）だけ。名前・メールアドレスは、返さない。
+    ``on_login`` には、（利用者の識別子, Googleの情報）を渡す。サーバー側の利用記録に使う（#273）。
+    """
     if not id_token:
         raise AuthError("ログインが必要です")
     try:
@@ -109,4 +130,10 @@ def exchange_google_token(id_token: str, verify_google: Callable[[str], dict], s
         raise AuthError("Googleのログインを確認できませんでした")
     user_id = USER_ID_PREFIX + sub
     token, expires = issue_session(user_id, secret, now=now)
-    return {"session_token": token, "expires_at": expires, "user_id": user_id}
+    if on_login is not None:
+        on_login(user_id, claims)
+    result = {"session_token": token, "expires_at": expires, "user_id": user_id}
+    picture = safe_picture_url(claims)
+    if picture:
+        result["picture"] = picture
+    return result
