@@ -27,10 +27,12 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "any")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "tough", "any")
 # fuji_like は、富士スピードウェイの形を元に、一部を変えた形（#117）。「any」には混ぜない（既存のシードの結果を変えないため）
 # shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
 ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
+# 難しい用（#232）。富士のような、左右のカーブ・ヘアピン・切り返しだけを、シードごとに入れ替える
+TOUGH_SHAPES = ("fuji_like", "hairpin", "chicane")
 
 
 @dataclass(frozen=True)
@@ -62,7 +64,7 @@ class CourseConditions:
                 raise ValueError(f"{label}は正の値にしてください（最小 {lo}）")
         if self.shape not in SHAPES:
             raise ValueError(f"コースの型は {', '.join(SHAPES)} のどれかを指定してください: {self.shape!r}")
-        if self.shape == "fuji_like":
+        if self.shape in ("fuji_like", "tough"):  # tough は、富士風も選ぶので、同じ条件を守る
             area_w, area_h, _ = _fit_area(self)
             longest = max(area_w, area_h) if (self.fit_mat or self.fit_a4) else MAX_EXTENT
             radius = self.min_radius_ratio * self.width[1]
@@ -140,7 +142,10 @@ class CourseConditions:
 PRESETS = {
     "easy": CourseConditions(width=(56.0, 70.0), size=(120.0, 150.0), complexity=(0.05, 0.25)),
     "standard": CourseConditions(width=(48.0, 62.0), size=(100.0, 140.0), complexity=(0.3, 0.6)),
-    "hard": CourseConditions(width=(60.0, 70.0), size=(90.0, 120.0), complexity=(0.7, 1.0)),
+    # 難しい（#232）: 富士のような、細い道・左右のカーブ・ヘアピン・切り返し。A4に収め、曲がりの下限は固定コースと同じ0.4
+    "hard": CourseConditions(
+        width=(14.0, 20.0), size=(90.0, 120.0), complexity=(0.7, 1.0), shape="tough", fit_a4=True, min_radius_ratio=0.4
+    ),
 }
 
 
@@ -323,6 +328,8 @@ def generate_track(
     cond = (conditions or CourseConditions()).validate()
     if cond.shape == "any":
         cond = replace(cond, shape=ANY_SHAPES[seed % len(ANY_SHAPES)])
+    elif cond.shape == "tough":
+        cond = replace(cond, shape=TOUGH_SHAPES[seed % len(TOUGH_SHAPES)])
     rng = np.random.default_rng(seed)
     for _ in range(max_attempts):
         track = (_try_generate if cond.shape == "mixed" else _try_shape)(rng, spacing, cond)

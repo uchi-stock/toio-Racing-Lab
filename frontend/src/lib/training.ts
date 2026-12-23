@@ -153,7 +153,7 @@ export const REWARD_FIELDS: RewardField[] = [
 export const COURSE_CHOICES: { id: string; label: string; hint: string; track_set: Record<string, unknown> }[] = [
   { id: 'standard', label: '標準', hint: 'ふつうのカーブ', track_set: { difficulty: 'standard' } },
   { id: 'easy', label: '易しい', hint: 'ゆるいカーブ', track_set: { difficulty: 'easy' } },
-  { id: 'hard', label: '難しい', hint: '急なカーブが多い', track_set: { difficulty: 'hard' } },
+  { id: 'hard', label: '難しい', hint: '細い道・ヘアピン・左右カーブ', track_set: { difficulty: 'hard' } },
   { id: 'a4-tight', label: 'A4に収まる細い道', hint: '固定コースに近い。実機向き', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
 ]
 

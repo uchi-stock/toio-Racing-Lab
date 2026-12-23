@@ -73,7 +73,7 @@ def test_env_generates_courses_within_conditions():
 from toio_racer.simulator.generator import SHAPES  # noqa: E402
 
 
-@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "any", "fuji_like")])  # any は型を混ぜる指定、fuji_like は細い道の条件が必要（tests/test_fuji_like.py）
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "any", "fuji_like", "tough")])  # any は型を混ぜる指定、fuji_like は細い道の条件が必要（tests/test_fuji_like.py）
 def test_each_shape_generates_valid_closed_courses(shape):
     cond = CourseConditions(shape=shape)
     for seed in range(20000, 20012):
@@ -83,7 +83,7 @@ def test_each_shape_generates_valid_closed_courses(shape):
         assert t.name.startswith(shape)
 
 
-@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "fuji_like")])
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "fuji_like", "tough")])
 def test_shape_is_reproducible(shape):
     cond = CourseConditions(shape=shape)
     assert np.array_equal(generate_track(7, conditions=cond).points, generate_track(7, conditions=cond).points)
@@ -112,3 +112,27 @@ def test_shape_works_in_env():
     env = RacingEnv(seeds=range(5), conditions=CourseConditions(shape="chicane"))
     env.reset()
     assert env.track.name.startswith("chicane")
+
+
+# ---- 難しい（#232）: 富士のような、細い道・左右のカーブ・ヘアピン・切り返し ----
+def test_hard_preset_is_narrow_and_tight_like_the_fixed_courses():
+    from toio_racer.simulator.generator import PRESETS, TOUGH_SHAPES
+
+    hard = PRESETS["hard"]
+    assert hard.shape == "tough" and hard.fit_a4 and hard.min_radius_ratio == 0.4
+    assert hard.width[1] <= 20.0  # 固定コース（約16〜19）と同じ細さ（約28mm以下）
+    assert set(TOUGH_SHAPES) == {"fuji_like", "hairpin", "chicane"}
+
+
+def test_hard_preset_mixes_the_three_shapes_by_seed_and_always_generates():
+    from toio_racer.simulator.generator import PRESETS, TOUGH_SHAPES
+
+    names = set()
+    for seed in range(1, 13):
+        t = generate_track(seed, conditions=PRESETS["hard"])
+        assert t.closed and t.min_separation() >= 1.15 * t.width
+        assert t.min_radius() >= 0.4 * t.width * 0.99  # 曲がりの下限（固定コースと同じ）
+        names.add(t.name.split()[0])
+    assert names == set(TOUGH_SHAPES)  # 3つの型が、シードに応じて混ざる
+    a = generate_track(7, conditions=PRESETS["hard"])
+    assert np.array_equal(a.points, generate_track(7, conditions=PRESETS["hard"]).points)  # 同じシードは、同じ形

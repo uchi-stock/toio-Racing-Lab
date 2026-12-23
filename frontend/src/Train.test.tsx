@@ -239,6 +239,7 @@ describe('学習画面の設定（#170）', () => {
     await screen.findByRole('button', { name: /学習を始める/ })
     const cards = document.querySelectorAll('#course-cards [role="radio"]')
     expect(cards).toHaveLength(4)
+    expect(q('#course-shape-note').textContent).toContain('見本の1例') // 絵は、1つのシードの見本（#232）
     cards.forEach((c) => expect(c.querySelector('svg.course-shape path.road')).toBeTruthy()) // 上から見た道の形
     expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('true')
     await user.click(q('[data-course-choice="hard"]'))
