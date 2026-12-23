@@ -76,3 +76,9 @@ def test_workflow_builds_against_the_verify_api_only():
 def test_workflow_has_a_time_limit():
     data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert data["jobs"]["login"]["timeout-minutes"] <= 40  # 学習の待ち（14分）より長く、暴走しない長さ
+
+
+def test_playwright_is_loaded_only_after_the_arguments_are_checked():
+    """CIの単体テストの環境には、Playwrightが無い。引数が足りないときは、読み込む前に、使い方を出して終わる。"""
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert text.index("process.exit(2)") < text.index('require("playwright")')

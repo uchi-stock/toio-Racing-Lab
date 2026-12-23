@@ -4,12 +4,13 @@
 // 画面の保存領域へ入れて、「学習を依頼→結果が出るまで待つ→走行結果に出る」を確かめる。
 // 券は、ファイルから読むだけ。ログにも、画面にも、出さない。
 const fs = require("fs");
-const { chromium } = require("playwright");
 
 const base = (process.argv[2] || "").replace(/\/$/, "");
 const tokenFile = process.argv[3] || "";
 const waitMin = Number(process.argv[4] || 14);
 if (!base || !tokenFile) { console.error("使い方: node scripts/e2e-login.js <URL> <券のファイル> [分]"); process.exit(2); }
+// Playwrightは、引数の確認のあとで読む（引数が足りないときは、ブラウザの部品が無い環境でも、使い方を出して終わる）
+const { chromium } = require("playwright");
 
 const fails = [];
 const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!cond) fails.push(msg); };
