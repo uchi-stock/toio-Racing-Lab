@@ -86,6 +86,7 @@ def evaluate(
 ) -> dict:
     """各シードのコースを、固定スタート位置から1周走らせて集計する。``conditions`` で、コースの条件を指定できる（既定は広い道）。"""
     done_ok, lap_times, lat, speeds, deltas, off = [], [], [], [], [], 0
+    edges, inners = [], []  # 境界への近さ（#179）。0なら、十分に離れている
     for sd in seeds:
         env = RacingEnv(
             seeds=[sd],
@@ -107,6 +108,8 @@ def evaluate(
             lat.append(abs(info["lateral"]))
             speeds.append(info["speed"])
             deltas.append(info["action_delta"])
+            edges.append(info["edge_closeness"])
+            inners.append(info["inner_closeness"])
         done_ok.append(bool(info["is_success"]))
         off += int(info.get("off_track_events", int(info["off_track"])))
         if info["is_success"]:
@@ -120,6 +123,12 @@ def evaluate(
         "off_track_count": off,
         "max_speed": float(np.max(speeds)),
         "mean_action_delta": float(np.mean(deltas)),
+        "mean_speed": float(np.mean(speeds)),
+        # 境界への接近（#179）。割合は、全ステップのうち、近づいた（近さ>0）ステップの割合。平均は、近さ（0〜1）の平均
+        "edge_approach_rate": float(np.mean(np.asarray(edges) > 0)),
+        "mean_edge_closeness": float(np.mean(edges)),
+        "inner_approach_rate": float(np.mean(np.asarray(inners) > 0)),
+        "mean_inner_closeness": float(np.mean(inners)),
     }
 
 

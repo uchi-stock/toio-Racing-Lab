@@ -24,7 +24,7 @@ from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
 from .human_like import get as get_reaction
 from .observation import OBS_DIM, build_observation
-from .reward import RewardConfig, step_reward
+from .reward import INNER_LOOKAHEAD, RewardConfig, edge_closeness, inner_closeness, step_reward
 
 MIN_SPEED_RATIO = 0.25  # この平均速度（対最大速度）で走れば制限時間内に完走できる
 SPIN_SHARE = 0.75  # コースアウトの停止時間のうち、その場でスピンする割合（残りは、中心線へ移動。#107）
@@ -241,6 +241,9 @@ class RacingEnv(gym.Env):
         obs_now = build_observation(track, self.vehicle, s, lateral, th)  # 報酬の計算には、遅れの無い観測を使う
         obs = self._delayed_obs(obs_now)
         du = float(np.linalg.norm(cmd - self._prev_cmd) / 2.0)
+        # 境界への近さ（#179）。コースアウトした／再開した直後（中心に戻った）は0。判定は車体の中心（コースアウトの判定と同じ基準）
+        edge = 0.0 if off_track else edge_closeness(lateral / half)
+        inner = 0.0 if (off_track or edge == 0.0) else inner_closeness(lateral, half, track.signed_bend_ahead(s, INNER_LOOKAHEAD))
         reward = step_reward(
             self.reward_config,
             progress=ds_total / (vmax * self._ref_time),
@@ -252,6 +255,8 @@ class RacingEnv(gym.Env):
             finished=finished,
             time=(spent - respawned * self.respawn_penalty) / self._ref_time,  # 再開の停止時間は、別に引く
             turn=yaw / (math.pi / 2.0),  # 前に進まない旋回の減点に使う（#108）
+            edge=edge,
+            inner=inner,
         )
         # 再開した分だけ、停止した時間に比例して減点する（時間のロスで損をする。#88）。停止時間は、タイムにも加算済み
         reward -= self.reward_config.respawn_time_loss * self.respawn_penalty * respawned
@@ -264,6 +269,8 @@ class RacingEnv(gym.Env):
             "is_success": finished,
             "speed": self.vehicle.speed,
             "action_delta": du,
+            "edge_closeness": edge,
+            "inner_closeness": inner,
             "elapsed": self._elapsed,
             "respawns": self._respawns,
             "off_track_events": self._off_events,
