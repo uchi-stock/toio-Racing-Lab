@@ -1437,7 +1437,8 @@
      "completion_rate": 1.0,
      "mean_lap_time": 2.88
     }
-   }
+   },
+   "archived": true
   },
   {
    "id": "pure-pursuit-lookahead-speed",
@@ -1503,6 +1504,91 @@
     }
    },
    "archived": true
+  },
+  {
+   "id": "20261223-ppo-lookahead-speed-residual-200k",
+   "name": "ppo-lookahead-speed-residual-200k",
+   "kind": "ppo",
+   "action_mode": "lookahead_speed_residual",
+   "reaction": "none",
+   "offtrack": "respawn",
+   "created": "2026-12-23T20:31:14+00:00",
+   "model": "results/20261223-ppo-lookahead-speed-residual-200k/model.zip",
+   "summary": {
+    "completed": 3,
+    "courses": 3,
+    "total_time": 12.75,
+    "lap_times": {
+     "oval": 2.7,
+     "fuji": 4.85,
+     "driving-school": 5.2
+    },
+    "respawns": {
+     "oval": 0,
+     "fuji": 0,
+     "driving-school": 0
+    }
+   },
+   "timesteps": 200000,
+   "train_seconds": 246.5,
+   "seed": 0,
+   "n_envs": 4,
+   "hyperparameters": {
+    "learning_rate": 0.0003,
+    "batch_size": 256,
+    "n_steps": 512,
+    "gamma": 0.99,
+    "ent_coef": 0.0
+   },
+   "reward_config": {
+    "progress": 1.0,
+    "speed": 0.1,
+    "lateral": 0.5,
+    "heading": 0.2,
+    "smoothness": 0.1,
+    "off_track_penalty": -100.0,
+    "finish_bonus": 100.0,
+    "respawn_time_loss": 10.0,
+    "time_cost": 0.1,
+    "idle_turn": 0.3,
+    "edge_proximity": 0.3,
+    "inner_proximity": 0.5
+   },
+   "resume_from": null,
+   "course_conditions": {
+    "width": [
+     14.0,
+     20.0
+    ],
+    "size": [
+     90.0,
+     120.0
+    ],
+    "complexity": [
+     0.7,
+     1.0
+    ],
+    "aspect": [
+     0.7,
+     1.4
+    ],
+    "shape": "tough",
+    "fit_mat": false,
+    "fit_a4": true,
+    "min_radius_ratio": 0.4
+   },
+   "train_offtrack_mode": "gameover",
+   "validation": {
+    "episodes": 20,
+    "wide": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 3.46
+    },
+    "same": {
+     "completion_rate": 1.0,
+     "mean_lap_time": 2.66
+    }
+   }
   }
  ]
 }
