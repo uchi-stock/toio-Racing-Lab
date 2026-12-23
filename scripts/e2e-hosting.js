@@ -137,6 +137,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForSelector("#toio-status", { timeout: 20000 });
   ok((await pg.locator("#toio-connect").count()) === 1 && (await pg.locator("#toio-link").count()) === 1, "toioとの接続（確認用）: 画面が出る（#174）");
   await pg.waitForSelector("#toio-expect", { timeout: 20000 }).then(() => ok(true, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"), () => ok(false, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"));
+  await pg.goto(`${base}/urban.html`); // 公道モード（#172）: ログイン不要。赤で待ち、青で進み、目的地に着く
+  await pg.waitForSelector("#urban-summary", { timeout: 20000 });
+  ok((await pg.locator("#urban-light").textContent()).includes("赤"), "公道モード: 時刻0は、赤信号");
+  ok((await pg.locator("#urban-verdict").textContent()).trim() === "完走（違反なし）", "公道モード: 違反なしで完走する");
+  ok(parseFloat((await pg.locator("#urban-delay").textContent()).replace("+", "")) > 0, "公道モード: 赤で待った分、信号が無い道より遅い");
+  ok((await pg.locator(".tabs a.on").textContent()).trim() === "公道", "公道モード: タブが選ばれている");
   await pg.goto(`${base}/train.html`);
   await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });
   ok((await pg.locator("#start").count()) === 0, "学習: ログイン前は、学習を始めるボタンが出ない");
