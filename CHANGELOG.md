@@ -1,3 +1,10 @@
+# [1.63.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.62.0...v1.63.0) (2026-12-24)
+
+
+### Features
+
+* **preview:** コース選択の下にアーカイブを置き、教習所と鈴鹿南コース風を選べるようにする ([#395](https://github.com/uchi-stock/toio-Racing-Lab/issues/395)) ([ca9d549](https://github.com/uchi-stock/toio-Racing-Lab/commit/ca9d54942362b605b117421715172be969dc817e)), closes [#333](https://github.com/uchi-stock/toio-Racing-Lab/issues/333)
+
 # [1.62.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.61.0...v1.62.0) (2026-12-24)
 
 
