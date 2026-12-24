@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Urban from './Urban'
 import type { UrbanData } from './lib/urban'
+import { CROSS } from './lib/crossroad.fixture'
 
 const DATA: UrbanData = {
   version: 'u1', seed: 0,
@@ -16,7 +17,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('公道モードの画面', () => {
   it('読み込み中は案内を出し、読めたら、結果の表と、信号・状況を出す', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => DATA })))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => (String(url).includes('urban_x1') ? CROSS : DATA) })))
     const { container } = render(<Urban />)
     expect(container.querySelector('#urban-loading')).not.toBeNull()
     await waitFor(() => expect(container.querySelector('#urban-summary')).not.toBeNull())
@@ -33,7 +34,7 @@ describe('公道モードの画面', () => {
 
   it('違反があれば、「違反があります」と出す。公道のタブが、選ばれている', async () => {
     const bad = { ...DATA, summary: { ...DATA.summary, violations: 1, completed: false } }
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => bad })))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => (String(url).includes('urban_x1') ? CROSS : bad) })))
     const { container } = render(<Urban />)
     await waitFor(() => expect(text(container, '#urban-verdict')).toBe('違反があります'))
     expect(text(container, '#urban-violations')).toBe('1 回')
@@ -41,7 +42,7 @@ describe('公道モードの画面', () => {
   })
 
   it('再生位置を動かすと、そのフレームの信号と状況に変わる。一時停止になる', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => DATA })))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, json: async () => (String(url).includes('urban_x1') ? CROSS : DATA) })))
     const { container } = render(<Urban />)
     await waitFor(() => expect(container.querySelector('#urban-seek')).not.toBeNull())
     fireEvent.change(container.querySelector('#urban-seek') as HTMLInputElement, { target: { value: '3' } })
