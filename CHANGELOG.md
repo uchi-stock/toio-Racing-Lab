@@ -1,3 +1,10 @@
+# [1.64.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.63.0...v1.64.0) (2026-12-24)
+
+
+### Features
+
+* **train:** 学習コースの選択肢を、ふつう・難しい・最難の三択にまとめる ([#401](https://github.com/uchi-stock/toio-Racing-Lab/issues/401)) ([ddaa2dd](https://github.com/uchi-stock/toio-Racing-Lab/commit/ddaa2ddea753b7c8d5c785b95c0a6e53fd8490cc)), closes [#335](https://github.com/uchi-stock/toio-Racing-Lab/issues/335)
+
 # [1.63.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.62.0...v1.63.0) (2026-12-24)
 
 
