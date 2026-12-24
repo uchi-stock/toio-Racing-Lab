@@ -9,5 +9,6 @@ toio_racer/environment/__init__.py
 toio_racer/environment/reward.py
 toio_racer/simulator/__init__.py
 toio_racer/simulator/generator.py
+toio_racer/simulator/layouts.py
 toio_racer/simulator/svg_layouts.py
 toio_racer/simulator/track.py
