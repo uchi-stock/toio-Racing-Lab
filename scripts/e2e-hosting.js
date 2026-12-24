@@ -146,6 +146,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.locator("#urban-light").textContent()).includes("赤"), "公道モード: 時刻0は、赤信号");
   ok((await pg.locator("#urban-verdict").textContent()).trim() === "完走（違反なし）", "公道モード: 違反なしで完走する");
   ok(parseFloat((await pg.locator("#urban-delay").textContent()).replace("+", "")) > 0, "公道モード: 赤で待った分、信号が無い道より遅い");
+  await pg.waitForSelector("#cross-summary", { timeout: 20000 }); // 第2弾: 十字路
+  ok((await pg.locator("#cross-verdict").textContent()).trim() === "完走（違反なし）", "公道モード（十字路）: 違反なしで完走する");
   ok((await pg.locator(".tabs a.on").textContent()).trim() === "公道", "公道モード: タブが選ばれている");
   await pg.goto(`${base}/train.html`);
   await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });

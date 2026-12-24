@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Shell from './Shell'
 import { getJson } from './lib/data'
+import CrossRoad from './CrossRoad'
 import { LIGHT_LABELS, MARGIN_X, URBAN_URL, VIEW_HEIGHT, lightAt, paintUrban, statusAt, type UrbanData } from './lib/urban'
 
 // 公道モードの画面（#172 第1弾）。信号機が1つの一本道を、赤で止まり、青で進んで、目的地まで走る様子を、再生して見る。
@@ -109,6 +110,7 @@ export default function Urban() {
           <p id="urban-verdict" className="fw-bold mt-3">{s.completed ? '完走（違反なし）' : '違反があります'}</p>
         </>
       )}
+      <CrossRoad />
     </Shell>
   )
 }

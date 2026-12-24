@@ -197,6 +197,20 @@ test('公道モード: ログインなしで開け、赤で待ち、青で進ん
   await captureScreenshot(page, testInfo, 'urban', '公道モード（目的地に着いたところ）')
 })
 
+test('公道モード 第2弾: 十字路で、目的地を切り替えられ、どれも違反なしで着く（#172）', async ({ page }, testInfo) => {
+  await page.goto('/urban.html')
+  await page.waitForSelector('#cross-summary')
+  await expect(page.locator('#cross-light-ew')).toHaveText('東西の信号: 赤') // 時刻0は、東西が赤・南北が青
+  await expect(page.locator('#cross-light-ns')).toHaveText('南北の信号: 青')
+  for (const [goal, route] of [['E', 'W → C → E'], ['N', 'W → C → N'], ['S', 'W → C → S']]) {
+    await page.locator(`[data-goal="${goal}"]`).click()
+    await expect(page.locator('#cross-route')).toContainText(route)
+    await expect(page.locator('#cross-verdict')).toHaveText('完走（違反なし）')
+    await expect(page.locator('#cross-violations')).toHaveText('0 回')
+  }
+  await captureScreenshot(page, testInfo, 'urban-cross', '公道モード（十字路）')
+})
+
 test('学習: ログイン前は、学習を始めるボタンが出ない', async ({ page }, testInfo) => {
   await page.goto('/train.html')
   await page.waitForFunction(() => document.querySelector('#login-required') || document.querySelector('#train-unavailable') || document.querySelector('#start'))
