@@ -47,6 +47,11 @@ describe('pickDefaultRun', () => {
   it('PPOが無いときは、先頭', () => {
     expect(pickDefaultRun([index.runs[0]]).id).toBe('pure-pursuit')
   })
+  it('未計測のAIしか無い版（#339）では、計測した結果のうち、メインのもの', () => {
+    const ai = { ...run('ai', 'AI', 'ppo', 0, null), unmeasured: true, archived: true }
+    const old = { ...run('old', '古い基準', 'pure_pursuit', 3, 9), archived: true }
+    expect(pickDefaultRun([ai, old, index.runs[0]]).id).toBe('pure-pursuit')
+  })
 })
 
 describe('Preview', () => {
@@ -68,7 +73,7 @@ describe('Preview', () => {
 
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
-    await waitFor(() => expect(location.search).toBe('?v=v7&course=oval&model=ppo-b'))
+    await waitFor(() => expect(location.search).toBe('?v=v8&course=oval&model=ppo-b'))
   })
 
   it('コースとモデルの情報は、別画面へのリンクにする。選択を引き継ぐ。バージョンと更新日時（日本時間）を出す', async () => {
@@ -84,7 +89,7 @@ describe('Preview', () => {
   it('コース集（?v=k1）を開ける。固定コースとの行き来のリンクがある（#63）', async () => {
     history.replaceState(null, '', '/?v=k1')
     render(<Preview />)
-    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v7'))
+    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
     expect(document.querySelector('#verinfo')?.textContent).toContain('カートコース')
@@ -92,6 +97,35 @@ describe('Preview', () => {
     history.replaceState(null, '', '/')
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=k1'))
+    expect(document.querySelector('#archive-link')?.getAttribute('href')).toBe('?v=v7') // 教習所を含む3コースは、アーカイブ（#339）
+  })
+
+  it('アーカイブ（?v=v7）を開ける。固定コースに戻るリンクがある（#339）', async () => {
+    history.replaceState(null, '', '/?v=v7')
+    render(<Preview />)
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-b/laps_v7.json'))
+    expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8')
+    expect(document.querySelector('#archive-link')).toBeNull()
+    expect(document.querySelector('#verinfo')?.textContent).toContain('教習所')
+  })
+
+  it('未計測のモデルは、走行を読みに行かず、「未計測」と、これまでの走り（v7）へのリンクを出す（#339）', async () => {
+    index.runs.push({ ...run('ppo-x', 'PPO X', 'ppo', 0, null), unmeasured: true, archived: true })
+    try {
+      history.replaceState(null, '', '/?v=v8&course=fuji&model=ppo-x')
+      render(<Preview />)
+      await waitFor(() => expect(document.querySelector('#unmeasured')).not.toBeNull())
+      expect(document.querySelector('#sub')?.textContent).toBe('PPO X ／ 富士スピードウェイ（標準）: 未計測')
+      expect(document.querySelector('#unmeasured a')?.getAttribute('href')).toBe('?v=v7&course=fuji&model=ppo-x')
+      expect(document.querySelector('#model-archive')?.textContent).toContain('PPO X（未計測）')
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_'))).toBe(false)
+      expect(screen.queryByText('データを読み込めませんでした。')).toBeNull()
+      await userEvent.click(document.querySelector('#model [data-run="ppo-b"]') as HTMLElement)
+      await waitFor(() => expect(document.querySelector('#play')).not.toBeNull()) // 計測したモデルに変えると、再生できる
+      expect(document.querySelector('#unmeasured')).toBeNull()
+    } finally {
+      index.runs.pop()
+    }
   })
 
   it('再生ボタンで、一時停止と再開ができる', async () => {

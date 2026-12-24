@@ -144,5 +144,7 @@ describe('勝負するAIの既定', () => {
     expect(pickDefaultGhost([r('pp', 'pure-pursuit', 9), r('a', 'ppo', 12), r('h', 'ppo', 30, { reaction: 'human' })]).id).toBe('h')
     expect(pickDefaultGhost([r('pp', 'pure-pursuit', 9), r('a', 'ppo', 12), r('b', 'ppo', 10), r('d', 'ppo', 5, { action_mode: 'discrete' })]).id).toBe('b')
     expect(pickDefaultGhost([r('pp', 'pure-pursuit', 9)]).id).toBe('pp')
+    // 未計測（#339）は、選ばない。計測したAIが無ければ、メインの基準
+    expect(pickDefaultGhost([r('h', 'ppo', 0, { reaction: 'human', unmeasured: true }), r('old', 'pure-pursuit', 9, { archived: true }), r('pp', 'pure-pursuit', 9)]).id).toBe('pp')
   })
 })

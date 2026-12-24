@@ -31,7 +31,7 @@ describe('印刷物で確かめる（#173）', () => {
   beforeEach(() => {
     const course = (id: string, label: string, y: number) => ({ id, label, width: 30, length: 100, min_radius_ratio: 1, centerline: [[250, y], [260, y], [270, y]] })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('benchmark_v7') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
+      const body = url.includes('benchmark_v8') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
       return { ok: true, json: async () => body }
     }))
   })
@@ -44,6 +44,13 @@ describe('印刷物で確かめる（#173）', () => {
     expect(text(container, '#toio-check-hint')).toContain('接続して')
     await click(container, '#toio-check-courses button[data-id="b"]')
     expect(text(container, '#toio-expect')).toBe('x 250・y 200・向き 0°') // 500−300
+  })
+
+  it('アドレスに版があれば、その版のコースを出す（印刷した教習所を、v7の情報の画面から確かめられる。#339）', async () => {
+    history.replaceState(null, '', '/toio.html?v=v7')
+    render(<Toio transport={null} />)
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/benchmark_v7.json'))
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith('results/benchmark_v8.json')
   })
 
   it('期待する座標の近くで読むと「合っています」。離れると「ずれています」と、差を出す', async () => {

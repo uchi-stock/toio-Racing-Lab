@@ -2,6 +2,8 @@
 
 import json
 
+import pytest
+
 from toio_racer.learning import results
 from toio_racer.learning.results import main_run_ids, mark_archived
 
@@ -47,6 +49,37 @@ def test_without_a_finished_ppo_only_the_first_run_is_main():
     assert main_run_ids([]) == set()
 
 
+def test_unmeasured_runs_are_never_main():
+    # 未計測（#339）は、再生できないため、メインにしない。AIが全て未計測なら、基準と先読み調整だけ（基準は1種類）
+    runs = [{**run("ppo"), "unmeasured": True}, run("pp-d", "pure_pursuit", 3, 18.3, "discrete"), run("pp", "pure_pursuit", 3, 10.5),
+            run("ad", "adaptive_pure_pursuit", 3, 9.0)]
+    assert main_run_ids(runs) == {"pp", "ad"}
+    assert main_run_ids(runs[:1]) == set()
+
+
+def test_rebuild_registers_runs_without_a_model_as_unmeasured_and_keeps_measured_ones(tmp_path, monkeypatch):
+    """モデルの無いPPOは、「未計測」で登録する。設定・検証は残る。計測済みの結果は、モデルが無くても、消さない（#339）。"""
+    ppo = {**run("ppo", completed=3, total=9.0), "validation": {"episodes": 20}, "archived": True}
+    for r in (run("pp", "pure_pursuit", 3, 10.5), ppo):
+        results._register(tmp_path, "v7", dict(r))
+    (tmp_path / "pp").mkdir()
+
+    def rebuilt():
+        results.rebuild("v8", "v7", tmp_path, revalidate=False, allow_missing_models=True)
+        return {r["id"]: r for r in json.loads((tmp_path / "index_v8.json").read_text(encoding="utf-8"))["runs"]}
+
+    monkeypatch.setattr(results, "measure_validation", lambda *a, **k: {"episodes": 0})
+    got = rebuilt()
+    assert got["ppo"]["unmeasured"] is True and got["ppo"]["validation"] == {"episodes": 20}
+    assert got["ppo"]["summary"] == {"completed": 0, "courses": 3, "total_time": None, "lap_times": {}, "respawns": {}}
+    assert "unmeasured" not in got["pp"] and got["pp"]["summary"]["completed"] == 3
+    measured = run("ppo", completed=3, total=8.0)
+    results._register(tmp_path, "v8", dict(measured))
+    assert rebuilt()["ppo"]["summary"] == measured["summary"]
+    with pytest.raises(FileNotFoundError):  # 指定しなければ、今までどおり、止まる
+        results.rebuild("v8", "v7", tmp_path, revalidate=False)
+
+
 def test_mark_archived_flags_only_the_others_and_never_drops_data():
     runs = mark_archived([dict(r) for r in RUNS])
     assert len(runs) == len(RUNS)
@@ -74,7 +107,8 @@ def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in
         runs = json.load(open(f, encoding="utf-8"))["runs"]
         main = [r for r in runs if not r.get("archived")]
         kinds = Counter(r["kind"] for r in main)
-        assert kinds["ppo"] == 1 and kinds["adaptive_pure_pursuit"] <= 1, f
+        measured_ppo = any(r["kind"] == "ppo" and not r.get("unmeasured") for r in runs)  # v8は、AIが全て未計測（#339）
+        assert kinds["ppo"] == (1 if measured_ppo else 0) and kinds["adaptive_pure_pursuit"] <= 1, f
         assert kinds["pure_pursuit"] == 1, f  # 基準は、1種類だけ（#228）
         assert set(kinds) <= {"ppo", "pure_pursuit", "adaptive_pure_pursuit"}, f
         assert main_run_ids(runs) == {r["id"] for r in main}, f  # 印が、規則どおり

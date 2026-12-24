@@ -84,7 +84,7 @@ function expiresAtOf(token) {
   if (mine < 1) {
     // 出なかったときは、どの版になら出るかを調べて、理由が分かるようにする（版が違うと、既定の版には出ない）
     const found = [];
-    for (const v of ["v6", "v5", "v4", "v3", "v2", "v1"]) {
+    for (const v of ["v7", "v6", "v5", "v4", "v3", "v2", "v1"]) {
       await pg.goto(`${base}/results.html?v=${v}&${NEWEST}`);
       await pg.waitForSelector("#table .mine-tag", { timeout: 6000 }).catch(() => {});
       if ((await pg.locator("#table .mine-tag").count()) >= 1) found.push(v);

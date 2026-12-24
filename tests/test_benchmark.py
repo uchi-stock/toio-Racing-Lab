@@ -9,13 +9,42 @@ from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
 def test_current_fixed_courses_are_the_three_hand_designed_ones():
-    """現在の版（v7）は、3本。オーバル・富士スピードウェイ・教習所（#62・#65・#256）。形はv6と同じ（#184）。"""
+    """現在の版（v8）は、3本。オーバル・富士スピードウェイ・鈴鹿サーキット風（#339）。"""
     courses = benchmark.load()
-    assert benchmark.VERSION == "v7"
-    assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "driving-school"]
-    assert [c["label"] for c in courses] == ["オーバル", "富士スピードウェイ", "教習所"]
+    assert benchmark.VERSION == "v8"
+    assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "suzuka-circuit"]
+    assert [c["label"] for c in courses] == ["オーバル", "富士スピードウェイ", "鈴鹿サーキット風"]
     assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
     assert {c["difficulty"] for c in courses} == {"easy", "standard", "hard"}
+
+
+def test_v8_swaps_the_driving_school_for_the_suzuka_course_of_the_collection():
+    """v8のオーバル・富士はv7と、鈴鹿はコース集（k1）と、同じ形・道幅・車両。教習所は、v7に残る（#339）。"""
+    def courses(version):
+        return {c["id"]: c for c in benchmark.load(benchmark.path_for(version))}
+
+    v7, v8, k1 = courses("v7"), courses("v8"), courses("k1")
+    for cid, source in (("oval", v7), ("fuji", v7), ("suzuka-circuit", k1)):
+        assert v8[cid]["centerline"] == source[cid]["centerline"] and v8[cid]["width"] == source[cid]["width"], cid
+        assert v8[cid]["vehicle_params"] == source[cid]["vehicle_params"] and v8[cid]["page"] == "a3", cid
+    assert "driving-school" in v7 and "driving-school" not in v8
+
+
+def test_v8_results_measure_the_rule_based_runs_and_mark_the_models_as_unmeasured():
+    """v8の結果: Pure Pursuit系は計測済み。PPOは、モデルのファイルが無いため「未計測」。v7の結果は、全て残る（#339）。"""
+    def runs(version):
+        return {r["id"]: r for r in json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]}
+
+    v7, v8 = runs("v7"), runs("v8")
+    assert set(v7) <= set(v8)
+    for rid, r in v8.items():
+        laps = benchmark.RESULTS / rid / "laps_v8.json"
+        if r.get("unmeasured"):
+            assert r["kind"] == "ppo" and r["summary"]["lap_times"] == {} and r["archived"] and not laps.exists(), rid
+        else:
+            assert set(r["summary"]["lap_times"]) == {"oval", "fuji", "suzuka-circuit"} == set(json.loads(laps.read_text(encoding="utf-8"))["laps"]), rid
+    assert all(not v8[rid].get("unmeasured") for rid, r in v7.items() if r["kind"] != "ppo")
+    assert all((benchmark.RESULTS / rid / "laps_v7.json").exists() for rid in v7)
 
 
 def test_v7_has_the_same_courses_as_v6_but_the_vehicle_has_a_turn_limit():

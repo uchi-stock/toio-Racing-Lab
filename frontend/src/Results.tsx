@@ -5,7 +5,7 @@ import { RunCard } from './RunCard'
 import { loadCatalog, type Catalog } from './lib/data'
 import { VERSION_BUTTON_ORDER, buildQuery, parseVersion, type Version } from './lib/query'
 import { formatJstShort } from './lib/format'
-import { bestTimes, formatTime, shortCourseLabel } from './lib/results'
+import { UNMEASURED, bestTimes, lapTimeText, shortCourseLabel } from './lib/results'
 import {
   DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
   parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
@@ -14,8 +14,9 @@ import Shell from './Shell'
 import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Record<Version, string> = {
-  v7: 'A3の3コース（v7）',
+  v8: 'A3の3コース（v8）',
   k1: 'コース',
+  v7: 'A3の3コース（v7）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
   v4: 'A4の3コース（v4）',
@@ -209,6 +210,17 @@ function SortTh({ col, label, sort, onSort }: { col: string; label: string; sort
   )
 }
 
+/** 合計の欄。全コースを完走していなければ、完走数も出す。その版で計測していない結果は「未計測」（#339） */
+function TotalCell({ run, all, courses }: { run: Catalog['runs'][number]; all: boolean; courses: number }) {
+  if (run.unmeasured) return UNMEASURED
+  return (
+    <>
+      {run.summary.total_time == null ? '-' : run.summary.total_time.toFixed(1)}
+      {!all && (<><br />{run.summary.completed}/{run.summary.courses ?? courses}完走</>)}
+    </>
+  )
+}
+
 /** モデルごとの、固定コースのタイム表 */
 function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, runHref, onOpen }: TableProps) {
   return (
@@ -242,17 +254,14 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                     </td>
                     {courses.map((c) => {
                       const t = r.summary.lap_times?.[c.id] ?? null
-                      const cls = [t == null ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
+                      const cls = [t == null && !r.unmeasured ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
                       return (
                         <td key={c.id} className={cls}>
-                          <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{formatTime(t)}</a>
+                          <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
                         </td>
                       )
                     })}
-                    <td className={`sum${all ? '' : ' fail'}`}>
-                      {r.summary.total_time == null ? '-' : r.summary.total_time.toFixed(1)}
-                      {!all && (<><br />{r.summary.completed}/{r.summary.courses ?? catalog.bench.length}完走</>)}
-                    </td>
+                    <td className={`sum${all || r.unmeasured ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
                     <td className="created">{formatJstShort(r.created)}</td>
                   </tr>
                 )

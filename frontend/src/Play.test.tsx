@@ -14,8 +14,8 @@ const mockFetch = (fail = false) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
     let body: unknown = LAPS
-    if (/index_(v7|k1)/.test(url)) body = { runs: RUNS }
-    else if (/benchmark_(v7|k1)/.test(url)) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
+    if (/index_(v7|v8|k1)/.test(url)) body = { runs: RUNS }
+    else if (/benchmark_(v7|v8|k1)/.test(url)) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 
@@ -52,8 +52,35 @@ describe('Play（手動運転）', () => {
     const { container } = await loaded()
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringMatching(/laps_k1\.json$/)))
-    expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v7')
+    expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v8')
     history.replaceState(null, '', '/')
+  })
+
+  it('標準の画面から、アーカイブ（教習所を含むv7）へ移れる。?v=v7 では、v7のデータを読む（#339）', async () => {
+    const { container } = await loaded()
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_v8.json')
+    expect(container.querySelector('#archive-link')?.getAttribute('href')).toBe('play.html?v=v7')
+    cleanup()
+    history.replaceState(null, '', '/play.html?v=v7')
+    const old = await loaded()
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_v7.json')
+    expect(old.container.querySelector('#archive-link')).toBeNull()
+    history.replaceState(null, '', '/')
+  })
+
+  it('未計測のAI（#339）は、最初の相手にしない。選んでも、走りを読みに行かず、「未計測」と分かる', async () => {
+    RUNS.push(run('none', '未計測のAI', { reaction: 'human', unmeasured: true, archived: true, summary: { completed: 0, total_time: null } }))
+    try {
+      const { container } = await loaded()
+      expect((container.querySelector('#ghost') as HTMLSelectElement).value).toBe('human')
+      const archive = container.querySelector('#ghost-archive') as HTMLSelectElement
+      expect(archive.textContent).toContain('未計測のAI（未計測）')
+      fireEvent.change(archive, { target: { value: 'none' } })
+      await waitFor(() => expect(archive.value).toBe('none'))
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('results/none/'))).toBe(false)
+    } finally {
+      RUNS.pop()
+    }
   })
 
   it('コースを切り替えると、表示が変わり、最初から（スタート前）になる', async () => {

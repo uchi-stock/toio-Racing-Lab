@@ -157,7 +157,7 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
           </div>
         ))}
       </div>
-      <p>印刷物が届いたら、<a href="toio.html">toioとの接続の確認</a>で、座標が取れることを確かめられます。</p>
+      <p>印刷物が届いたら、<a href={`toio.html?v=${version}`}>toioとの接続の確認</a>で、座標が取れることを確かめられます。</p>
     </Section>
   )
 }

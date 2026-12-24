@@ -1,5 +1,9 @@
 import { shortRunName, splitRuns } from './lib/data'
+import { UNMEASURED } from './lib/results'
 import type { Run } from './lib/types'
+
+/** 選択欄の文字。その版で計測していない結果には、「未計測」を付ける（#339） */
+const withMark = (r: Run, text: string) => (r.unmeasured ? `${text}（${UNMEASURED}）` : text)
 
 interface Props {
   id: string
@@ -23,7 +27,7 @@ export default function RunPicker({ id, runs, value, onChange, label = (r) => r.
         {none != null && <option value="">{none}</option>}
         {inArchive && <option value="__archive" disabled>（アーカイブのモデルを選択中）</option>}
         {main.map((r) => (
-          <option key={r.id} value={r.id}>{label(r)}</option>
+          <option key={r.id} value={r.id}>{withMark(r, label(r))}</option>
         ))}
       </select>
       {archive.length > 0 && (
@@ -32,7 +36,7 @@ export default function RunPicker({ id, runs, value, onChange, label = (r) => r.
           <select id={`${id}-archive`} value={inArchive ? value : ''} onChange={(e) => onChange(e.target.value)}>
             <option value="" disabled>選んでください</option>
             {archive.map((r) => (
-              <option key={r.id} value={r.id}>{label(r)}</option>
+              <option key={r.id} value={r.id}>{withMark(r, label(r))}</option>
             ))}
           </select>
         </details>
@@ -73,7 +77,7 @@ export function RunButtons({ id, runs, value, onChange }: ButtonsProps) {
           <select id={`${id}-archive`} aria-label="アーカイブのモデル" value={inArchive ? value : ''} onChange={(e) => onChange(e.target.value)}>
             <option value="" disabled>選んでください</option>
             {archive.map((r) => (
-              <option key={r.id} value={r.id}>{r.name}</option>
+              <option key={r.id} value={r.id}>{withMark(r, r.name)}</option>
             ))}
           </select>
         </details>
