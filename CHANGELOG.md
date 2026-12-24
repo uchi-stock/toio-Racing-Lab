@@ -1,3 +1,10 @@
+# [1.59.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.58.1...v1.59.0) (2026-12-24)
+
+
+### Features
+
+* 鈴鹿風の学習用コースを、新しい難易度「最難」（expert）として通す ([#359](https://github.com/uchi-stock/toio-Racing-Lab/issues/359)) ([#372](https://github.com/uchi-stock/toio-Racing-Lab/issues/372)) ([cbf80b9](https://github.com/uchi-stock/toio-Racing-Lab/commit/cbf80b9e356ce9359bb2a25e25e4eb126025728c))
+
 ## [1.58.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.58.0...v1.58.1) (2026-12-24)
 
 
