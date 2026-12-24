@@ -125,3 +125,80 @@ def test_suzuka_like_differs_by_seed():
             a, b = tracks[i], tracks[j]
             n = min(len(a.points), len(b.points))
             assert not np.allclose(a.points[:n], b.points[:n])
+
+
+# --- 鈴鹿風（suzuka_like）の、合格の基準と、評価の公平さ（#358） ---
+_SUZUKA_SEEDS = range(20)
+
+
+def _suzuka_a3_cond():
+    from toio_racer.simulator.generator import CourseConditions
+
+    return CourseConditions.parse(
+        ["width=14-20", "size=90-120", "complexity=0.7-1.0", "fit_mat=true", "min_radius_ratio=0.4", "shape=suzuka_like"]
+    )
+
+
+_suzuka_cache: dict = {}
+
+
+def _suzuka_tracks():
+    if "t" not in _suzuka_cache:
+        cond = _suzuka_a3_cond()
+        _suzuka_cache["t"] = [generate_track(s, conditions=cond) for s in _SUZUKA_SEEDS]
+    return _suzuka_cache["t"]
+
+
+def test_suzuka_like_meets_the_criteria_for_seeds_0_to_19():
+    from toio_racer.mat import MAT_MARGIN, MAT_X, MAT_Y
+    from toio_racer.simulator import kart_courses
+
+    for seed, t in zip(_SUZUKA_SEEDS, _suzuka_tracks()):
+        size = t.points.max(axis=0) - t.points.min(axis=0)
+        assert size[0] + t.width <= (MAT_X[1] - MAT_X[0]) - 2 * MAT_MARGIN + 1e-6, seed  # A3（プレイマット）に収まる
+        assert size[1] + t.width <= (MAT_Y[1] - MAT_Y[0]) - 2 * MAT_MARGIN + 1e-6, seed
+        assert kart_courses.parallel_gap(t.points, t.width, crossings=1) >= kart_courses.GAP_TARGET * t.width - 1e-6, seed
+        assert t.min_radius() >= 0.4 * t.width - 1e-6, seed
+
+
+def test_suzuka_like_is_a_different_shape_from_the_kart_course_collection():
+    """評価の公平さ: コース集の鈴鹿（最終の形）と、学習用の形は、別物（形の違いが、下限以上）。"""
+    from toio_racer.simulator import generator, svg_layouts
+
+    final = generator._suzuka_final()
+    for seed, t in zip(_SUZUKA_SEEDS, _suzuka_tracks()):
+        assert svg_layouts.shape_gap(t.points, final) >= generator.SUZUKA_LIKE_MIN_GAP, seed
+        assert not np.allclose(t.points[:50], final[:50])
+
+
+def test_suzuka_like_gap_floor_rejects_the_collection_shape_itself():
+    """下限が効いている: コース集の鈴鹿そのものの形は、下限を下回る（学習用に採用されない）。"""
+    from toio_racer.simulator import generator, svg_layouts
+
+    final = generator._suzuka_final()
+    assert svg_layouts.shape_gap(final, final) < generator.SUZUKA_LIKE_MIN_GAP
+
+
+def _completes(track, action_mode: str) -> bool:
+    from toio_racer.environment.racing_env import RacingEnv
+    from toio_racer.learning.evaluate import pure_pursuit_factory
+
+    env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode, offtrack_mode="respawn")
+    obs, _ = env.reset(seed=0)
+    act = pure_pursuit_factory(env)
+    term = trunc = False
+    info: dict = {}
+    while not (term or trunc):
+        obs, _, term, trunc, info = env.step(act(obs))
+    return bool(info["is_success"])
+
+
+def test_reference_pure_pursuit_completes_suzuka_like_continuous():
+    for seed, t in zip(_SUZUKA_SEEDS, _suzuka_tracks()):
+        assert _completes(t, "continuous"), seed
+
+
+def test_reference_pure_pursuit_completes_suzuka_like_discrete():
+    # 選択式は、1コースに約3秒掛かる（20コースで約1分）ため、種0〜4だけにする
+    for seed, t in list(zip(_SUZUKA_SEEDS, _suzuka_tracks()))[:5]:
+        assert _completes(t, "discrete"), seed
