@@ -27,7 +27,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok(courseIds === "oval,fuji,suzuka-circuit", "現在の版（v8）: オーバル・富士・鈴鹿サーキット風が並ぶ（" + courseIds + "）");
   // 走行のデータ（laps）の読み込みが終わってから、次の画面へ移る（読み込み中に移ると、通信が打ち切られて、取得失敗になる）
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
-  ok((await pg.locator("#archive-link").getAttribute("href")) === "?v=v7", "現在の版（v8）: アーカイブ（v7）へのリンクがある");
+  ok((await pg.locator("#courses + #collection-link").getAttribute("href")) === "?v=k1" && /アーカイブ/.test(await pg.textContent("#collection-link")), "現在の版（v8）: コース選択の下に、アーカイブへのリンクがある（#333）");
   ok(/鈴鹿サーキット風: \d+\.\d\d 秒/.test((await pg.textContent("#sub")) ?? ""), "現在の版（v8）: 鈴鹿サーキット風の走りが読める");
   await pg.goto(`${base}/info.html?v=v8&course=suzuka-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/v8/suzuka-circuit-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v8）: A3の入稿用PDFのリンクがある"), () => ok(false, "現在の版（v8）: A3の入稿用PDFのリンクがある"));
@@ -38,16 +38,19 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
     ok(pdf.ok(), `現在の版（v8）: A3の入稿用PDF（${id}）を取得できる（${pdf.status()}）`);
   }
 
-  // 0a) アーカイブ（v7。教習所を含む3コース。#339）: 標準の画面からリンクがあり、教習所を再生できる
+  // 0a) 1つ前の版（v7。教習所を含む3コース。#339）: アドレスで開け、教習所を再生できる
   await pg.goto(`${base}/?v=v7&course=driving-school`);
-  await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "アーカイブ（v7）: 教習所を再生できる"), () => ok(false, "アーカイブ（v7）: 教習所を再生できる"));
+  await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "1つ前の版（v7）: 教習所を再生できる"), () => ok(false, "1つ前の版（v7）: 教習所を再生できる"));
 
-  // 0b) コース集（k1。国内のカートコース。#63）: プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
+  // 0b) アーカイブ（コース集の画面。k1。#63・#333）: 鈴鹿の2つと、教習所を選べる。 プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
   await pg.goto(`${base}/?v=k1&course=suzuka-south`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
-  ok((await pg.locator("#courses button").count()) === 2, "コース: 鈴鹿南コース風・鈴鹿サーキット風が出る");
+  ok((await pg.locator("#courses button").count()) === 3, "アーカイブ: 鈴鹿南コース風・鈴鹿サーキット風・教習所が出る");
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
-  ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v8", "コース集: 固定コースに戻るリンクがある");
+  ok(/鈴鹿南コース風: \d+\.\d\d 秒/.test((await pg.textContent("#sub")) ?? ""), "アーカイブ: 鈴鹿南コース風を再生できる");
+  ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v8", "アーカイブ: 固定コースに戻るリンクがある");
+  await pg.click('#courses button[data-id="driving-school"]');
+  await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "アーカイブ: 教習所を再生できる"), () => ok(false, "アーカイブ: 教習所を再生できる"));
   await pg.goto(`${base}/info.html?v=k1&course=suzuka-south&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/suzuka-south-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集: A3の印刷用PDFのリンクがある"));
   await pg.goto(`${base}/info.html?v=k1&course=suzuka-circuit&model=pure-pursuit`);
@@ -88,6 +91,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.locator("#back").count()) === 0, "情報: 戻るリンクは無い（上のタブがある）");
   await pg.click("nav.tabs a:first-child");
   await pg.waitForFunction(() => document.querySelector("#courses button"), null, { timeout: 20000 });
+  // 走行のデータの読み込み中に、次の画面へ移ると、通信が打ち切られて、取得失敗になる（#333 の確認で、まれに起きた）
+  await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
 
   // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
   await pg.goto(`${base}/results.html?v=v5`);
