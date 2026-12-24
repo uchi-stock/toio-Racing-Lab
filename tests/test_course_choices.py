@@ -10,6 +10,7 @@ import pytest
 
 from toio_racer.jobs.runner import COURSES, JobRequestError, conditions_from_track_set, validate_request
 from toio_racer.simulator.generator import A4_TIGHT, NORMAL_MIX, PRESETS, CourseConditions, generate_track
+from toio_racer.simulator.track import Track
 
 ROOT = Path(__file__).resolve().parents[1]
 _SPEC = importlib.util.spec_from_file_location("gen_course_shapes", ROOT / "scripts" / "gen_course_shapes.py")
@@ -79,6 +80,33 @@ def test_pick_diverse_starts_near_the_mean_and_adds_the_farthest():
     # 平均に近い2番から始め、いちばん遠い4番、次に遠い0番を足す。標準化するので、単位の違う列も、同じ重みになる
     rows = [[0.0, 0.0], [4.0, 400.0], [5.0, 500.0], [6.0, 600.0], [11.0, 1100.0]]
     assert G.pick_diverse(rows, 3) == [0, 2, 4]
+
+
+def test_hard_card_shows_hairpins_on_both_sides_and_the_tightest_bend():
+    """「難しい」の絵は、左右どちらのヘアピンもある候補のうち、最小半径比がいちばん小さい形（#336）。"""
+    seed, track = G.hard_example()
+    assert seed == 4
+    assert min(G.sharpest_turns(track)) >= 180.0
+    others = [generate_track(s, conditions=PRESETS["hard"]) for s in G.HARD_SEEDS]
+    both = [t for t in others if min(G.sharpest_turns(t)) >= 180.0]
+    assert len(both) > 1  # 選ぶ余地がある（たまたま1本だけ、ではない）
+    assert G.features(track)[1] == min(G.features(t)[1] for t in both)
+
+
+def test_normal_cards_have_no_hairpins_on_both_sides():
+    """「ふつう」の絵には、左右のヘアピンが無い。「難しい」の絵と、見分けられる（#336）。"""
+    assert all(min(G.sharpest_turns(t)) < 90.0 for _, _, t in G.normal_examples())
+
+
+def test_sharpest_turns_measures_left_and_right_separately():
+    """円は、片側だけに曲がる。8の字は、左右とも曲がる。"""
+    a = np.linspace(0.0, 2.0 * np.pi, 400, endpoint=False)
+    circle = Track(np.stack([100 * np.cos(a), 100 * np.sin(a)], axis=1), 20.0, closed=True, spacing=5.0)
+    left, right = G.sharpest_turns(circle)  # 道幅の5倍 = 100 の区間で、1ラジアン（約57度）
+    assert left == pytest.approx(57.3, abs=3.0) and right == pytest.approx(0.0, abs=1.0)
+    eight = Track(np.stack([100 * np.sin(a), 50 * np.sin(2 * a)], axis=1), 20.0, closed=True, spacing=5.0)
+    left, right = G.sharpest_turns(eight)
+    assert left > 90.0 and right == pytest.approx(left, abs=10.0)
 
 
 def test_card_pictures_match_the_generator():
