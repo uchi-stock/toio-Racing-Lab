@@ -1,3 +1,10 @@
+## [1.58.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.58.0...v1.58.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** ログイン後の確認で、走行結果を日時の新しい順に開く ([#370](https://github.com/uchi-stock/toio-Racing-Lab/issues/370)) ([0a5283c](https://github.com/uchi-stock/toio-Racing-Lab/commit/0a5283c638df4859a460c8d1c3387076d10742e4)), closes [#342](https://github.com/uchi-stock/toio-Racing-Lab/issues/342) [#369](https://github.com/uchi-stock/toio-Racing-Lab/issues/369)
+
 # [1.58.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.57.1...v1.58.0) (2026-12-24)
 
 
