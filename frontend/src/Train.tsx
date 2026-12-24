@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
+import { jobVersion } from './lib/cloudRuns'
 import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { ARCHIVE_VERSION, parseVersion, type Version } from './lib/query'
+import type { Version } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
   ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
@@ -14,6 +15,7 @@ import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
 import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
 import { ImportedNotice, useImportedSettings } from './TrainImport'
+import { SimilarRuns } from './TrainSimilar'
 
 const POLL_MS = 5000
 
@@ -37,9 +39,6 @@ export default function Train() {
     </Shell>
   )
 }
-
-/** その学習を計測した、固定コースの版。過去の学習は、前の版（教習所を含むv7など）で計測してある（#339）。版の記録が無いものは、v8より前の学習 */
-const jobVersion = (job: Job): Version => parseVersion(job.evaluation_result?.version ?? ARCHIVE_VERSION)
 
 type Catalogs = Partial<Record<Version, Catalog>>
 
@@ -182,6 +181,7 @@ function TrainBody() {
         </select>
         <WeightsPanel form={form} options={options} set={set} />
         <ReactionPanel form={form} options={options} set={set} />
+        <SimilarRuns form={form} options={options} jobs={jobs} />
         <div className="estimate" id="estimate">
           {estimate
             ? `概算 ${formatCost(estimate.estimated_cost)}・${formatSeconds(estimate.seconds)}（上限 ${formatCost(estimate.budget)}）`

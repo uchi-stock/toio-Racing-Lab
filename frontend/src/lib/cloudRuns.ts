@@ -1,5 +1,6 @@
 import { formatJst } from './format'
-import type { Version } from './query'
+import { ARCHIVE_VERSION, parseVersion, type Version } from './query'
+import { DEFAULT_HYPERPARAMETERS } from './runs'
 import { COURSE_CHOICES, OLD_COURSE_CHOICES, type Job } from './training'
 import type { Run } from './types'
 
@@ -13,6 +14,15 @@ const sameSet = (a: Record<string, unknown>, b: Record<string, unknown>): boolea
   const ka = Object.keys(a).sort((x, y) => x.localeCompare(y))
   const kb = Object.keys(b).sort((x, y) => x.localeCompare(y))
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k])
+}
+
+/** その学習を計測した、固定コースの版。過去の学習は、前の版（教習所を含むv7など）で計測してある（#339）。版の記録が無いものは、v8より前の学習 */
+export const jobVersion = (job: Job): Version => parseVersion(job.evaluation_result?.version ?? ARCHIVE_VERSION)
+
+/** 依頼で指定した学習のパラメータ（学習率など）。画面からの学習は指定しないので、無い */
+function hyperparametersOf(cfg: Job['training_config']): Record<string, number> | undefined {
+  const given = Object.keys(DEFAULT_HYPERPARAMETERS).filter((k) => typeof cfg[k] === 'number').map((k) => [k, cfg[k] as number])
+  return given.length > 0 ? Object.fromEntries(given) : undefined
 }
 
 /** 学習の依頼の「コースの条件」（track_set）から、学習画面の「コースの選び方」を探す。順序は問わない。以前の選択肢の学習は、そのときの名前で見せる（#338）。 */
@@ -47,6 +57,7 @@ export function jobToRun(job: Job, version: Version | null): Run | null {
     seed: cfg.seed,
     train_seconds: e.train_seconds,
     reward_config: job.reward_config,
+    hyperparameters: hyperparametersOf(cfg),
     course_choice: choice?.id,
     course_conditions: choice?.label,
     resume_from: job.parent_model_id ? `cloud/${job.parent_model_id}/model.zip` : undefined, // 続きの元は、名前の末尾（学習のid）で探す

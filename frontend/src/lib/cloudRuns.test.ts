@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLOUD_PREFIX, cloudRunsFor, isCloudId, jobToRun } from './cloudRuns'
+import { CLOUD_PREFIX, cloudRunsFor, isCloudId, jobToRun, jobVersion } from './cloudRuns'
 import type { Job } from './training'
 
 const job = (over: Partial<Job> = {}): Job => ({
@@ -24,6 +24,14 @@ describe('jobToRun（自分のクラウド学習を、表の行にする。#250�
       validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9.5 } },
     })
     expect(run?.resume_from).toBeUndefined()
+    expect(run?.hyperparameters).toBeUndefined() // 画面からの学習は、学習率などを指定しない
+  })
+
+  it('学習率などを指定した学習は、その値を持つ。計測した版は、記録が無ければ、v8より前（v7）とみなす（#335）', () => {
+    const cfg = { ...job().training_config, learning_rate: 0.001 }
+    expect(jobToRun(job({ training_config: cfg }), 'v5')?.hyperparameters).toEqual({ learning_rate: 0.001 })
+    expect(jobVersion(job())).toBe('v5')
+    expect(jobVersion(job({ evaluation_result: null }))).toBe('v7')
   })
 
   it('続きの学習は、元の学習のidを、保存先の形で持つ（続きの元を、名前の末尾で探せる）', () => {

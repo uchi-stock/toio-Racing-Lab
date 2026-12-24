@@ -145,6 +145,14 @@ td.sum { padding: 9px 4px; }
 .course-shape .road { fill: none; stroke: #5c6478; stroke-width: 7; stroke-linejoin: round; }
 .course-shape .line { fill: none; stroke: #e8eaf0; stroke-width: .8; stroke-dasharray: 2.5 2.5; stroke-linejoin: round; }
 .course-cards button.on .course-shape .road { stroke: #7b86a3; }
+/* 似た過去の結果（#335） */
+.same-setting { margin: 0 0 8px; padding: 10px 12px; border-radius: 8px; border: 1px solid #ffd479; color: #ffd479; font-size: 14px; line-height: 1.6; }
+.same-setting small { display: block; color: #c9ced9; }
+.similar-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.similar-list li { padding: 10px 12px; border-radius: 8px; border: 1px solid #353b47; background: #262a33; overflow-wrap: anywhere; }
+.similar-list small { display: block; font-size: 12px; color: #a6adbb; }
+.similar-links { display: flex; gap: 16px; }
+.similar-links a { display: flex; align-items: center; min-height: 44px; color: #8ab4f8; }
 .estimate { margin-top: 12px; font-size: 14px; }
 .start-button { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 12px; border: 0; background: #ffbe3c; color: #1e2128; font-weight: 700; }
 .start-button:disabled { opacity: .5; }
