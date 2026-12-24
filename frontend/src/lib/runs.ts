@@ -67,7 +67,7 @@ const isAllDone = (r: Run) => r.summary.completed === (r.summary.courses ?? r.su
 /** 並べ替えに使う値。タイムが無い（全コースを完走していない・計っていない）ときは null */
 function sortValue(r: Run, col: string): string | number | null {
   if (col === 'name') return r.name
-  if (col === 'created') return r.created // 日時（#341）。文字列のまま比べられるISO形式
+  if (col === 'created') return r.created || null // 日時（#341）。文字列のまま比べられるISO形式。空・無いときは null（#374。向きに関わらず末尾）
   if (col === 'total') return isAllDone(r) ? (r.summary.total_time as number) : null
   return r.summary.lap_times?.[col] ?? null
 }

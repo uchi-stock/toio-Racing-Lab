@@ -48,6 +48,12 @@ describe('sortTable（見出しでの並べ替え。#236）', () => {
     expect(sortTable([o, n], { col: 'created', dir: 'desc' }).map((r) => r.id)).toEqual(['n', 'o'])
     expect(sortTable([o, n], { col: 'created', dir: 'asc' }).map((r) => r.id)).toEqual(['o', 'n'])
   })
+  it('日時が空の結果は、日時の並べ替えで、どちらの向きでも、末尾（#374）', () => {
+    const o = lap('o', 9, 10, { created: '2026-12-20T00:00:00+00:00' }), n = lap('n', 9, 10, { created: '2026-12-22T09:00:00+00:00' })
+    const e = lap('e', 9, 10, { created: '' })
+    expect(sortTable([e, o, n], { col: 'created', dir: 'desc' }).map((r) => r.id)).toEqual(['n', 'o', 'e'])
+    expect(sortTable([e, o, n], { col: 'created', dir: 'asc' }).map((r) => r.id)).toEqual(['o', 'n', 'e'])
+  })
   it('nextSort: 同じ列は向きを逆に。違う列は、その列の昇順。日時は最新順から（#341）', () => {
     expect(nextSort({ col: 'total', dir: 'asc' }, 'total')).toEqual({ col: 'total', dir: 'desc' })
     expect(nextSort({ col: 'total', dir: 'desc' }, 'total')).toEqual({ col: 'total', dir: 'asc' })
