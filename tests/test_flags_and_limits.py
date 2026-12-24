@@ -97,3 +97,15 @@ def test_discrete_actions_flag_off_blocks_discrete_env(monkeypatch):
     with pytest.raises(RuntimeError):
         RacingEnv(seeds=[3], action_mode="discrete")
     RacingEnv(seeds=[3])  # 連続値は使える
+
+
+def test_counter_ignores_broken_saved_values(tmp_path):
+    path = tmp_path / "u.json"
+    clock = {"now": datetime(2026, 12, 21, 12, 0, tzinfo=JST)}
+    for broken in ('[]', '"x"', '{"training": []}', '{"training": {"2026-12-21": -5}}',
+                   '{"training": {"2026-12-21": "1"}}', '{"training": {"2026-12-21": true}}'):
+        path.write_text(broken, encoding="utf-8")
+        c = UsageCounter(1, path, now=lambda: clock["now"])
+        assert c.count_today() == 0
+        assert c.consume() == 0  # 上限1回ぶんだけ数え、保存値も直る
+        assert c.count_today() == 1

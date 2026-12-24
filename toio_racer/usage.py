@@ -41,12 +41,22 @@ class UsageCounter:
 
     def _read(self) -> dict:
         try:
-            return json.loads(self.path.read_text(encoding="utf-8"))
-        except (FileNotFoundError, json.JSONDecodeError):
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (FileNotFoundError, json.JSONDecodeError, UnicodeDecodeError):
             return {}
+        # 形の違う保存値（手編集・途中まで書かれた等）をそのまま使うと、
+        # .getで例外になるか、負の回数で上限を超えて使えてしまう
+        return data if isinstance(data, dict) else {}
 
     def count_today(self) -> int:
-        return int(self._read().get(self.key, {}).get(self._today(), 0))
+        per_key = self._read().get(self.key)
+        if not isinstance(per_key, dict):
+            return 0
+        count = per_key.get(self._today(), 0)
+        # boolはintのサブクラスなので除く。負・小数・文字列は0として扱う
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            return 0
+        return count
 
     def remaining(self) -> int:
         return max(self.limit - self.count_today(), 0)
