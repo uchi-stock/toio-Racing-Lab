@@ -1,3 +1,10 @@
+# [1.57.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.56.0...v1.57.0) (2026-12-24)
+
+
+### Features
+
+* **generator:** 学習用コース生成に鈴鹿風の形（suzuka_like）を足す ([#360](https://github.com/uchi-stock/toio-Racing-Lab/issues/360)) ([2033cb4](https://github.com/uchi-stock/toio-Racing-Lab/commit/2033cb4972bc001182c82b599cbb358da9846652)), closes [#357](https://github.com/uchi-stock/toio-Racing-Lab/issues/357)
+
 # [1.56.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.55.0...v1.56.0) (2026-12-24)
 
 
