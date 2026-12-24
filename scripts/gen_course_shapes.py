@@ -18,6 +18,7 @@ CHOICES = {
     "easy": CourseConditions.preset("easy"),
     "standard": CourseConditions.preset("standard"),
     "hard": CourseConditions.preset("hard"),
+    "expert": CourseConditions.preset("expert"),
     "a4-tight": CourseConditions.parse(["fit_a4=true", "min_radius_ratio=0.4"], CourseConditions.preset("standard")),
 }
 

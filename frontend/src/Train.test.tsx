@@ -227,7 +227,7 @@ describe('学習画面の設定（#170）', () => {
     render(<Train />)
     await screen.findByRole('button', { name: /学習を始める/ })
     const cards = document.querySelectorAll('#course-cards [role="radio"]')
-    expect(cards).toHaveLength(4)
+    expect(cards).toHaveLength(5)
     expect(q('#course-shape-note').textContent).toContain('見本の1例') // 絵は、1つのシードの見本（#232）
     cards.forEach((c) => expect(c.querySelector('svg.course-shape path.road')).toBeTruthy()) // 上から見た道の形
     expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('true')
@@ -238,6 +238,19 @@ describe('学習画面の設定（#170）', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
     const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
     expect(sent.track_set).toEqual({ difficulty: 'hard' })
+  })
+
+  it('「最難」を選ぶと、track_set に expert が入る', async () => {
+    const user = userEvent.setup()
+    render(<Train />)
+    await screen.findByRole('button', { name: /学習を始める/ })
+    expect(q('[data-course-choice="expert"]').textContent).toContain('最難')
+    await user.click(q('[data-course-choice="expert"]'))
+    expect(q('[data-course-choice="expert"]').getAttribute('aria-checked')).toBe('true')
+    await user.click(screen.getByRole('button', { name: /学習を始める/ }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
+    const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
+    expect(sent.track_set).toEqual({ difficulty: 'expert' })
   })
 
   it('報酬の重みは、初めは閉じていて、閉じたままでも、今の状態が分かる', async () => {
@@ -313,6 +326,7 @@ describe('formFromRun（結果の設定を、入力にする）', () => {
   it('難しいコース（tough）は、「難しい」に入る。報酬の重みの0も、そのまま入る', () => {
     const { form } = formFromRun(savedRun({ course_conditions: { shape: 'tough', fit_a4: true }, reward_config: { speed: 0 } }), OPTIONS)
     expect(form.course).toBe('hard')
+    expect(formFromRun(savedRun({ course_conditions: { shape: 'suzuka_like' } }), OPTIONS).form.course).toBe('expert') // 鈴鹿風は「最難」
     expect(form.weights.speed).toBe(0)
   })
 

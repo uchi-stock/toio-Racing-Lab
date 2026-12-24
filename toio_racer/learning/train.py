@@ -228,7 +228,7 @@ def main(argv=None):
                    help="コースアウトの扱い。respawn=スピンして中央へ戻り再開（時間のロスで損をする）/ gameover=その場で終了")
     p.add_argument("--train-offtrack", dest="train_offtrack_mode", choices=["respawn", "gameover"], default="gameover",
                    help="学習中のコースアウトの扱い。gameover=その場で終了（既定。#179）/ respawn=スピンして再開。計測は --offtrack のまま")
-    p.add_argument("--difficulty", choices=["easy", "standard", "hard"],
+    p.add_argument("--difficulty", choices=["easy", "standard", "hard", "expert"],
                    help="学習に使うコースの難易度（省略時は、全ての範囲からランダム）")
     p.add_argument("--course", action="append", default=[], metavar="KEY=MIN-MAX",
                    help="コース条件の範囲を上書きする。例: --course width=40-60（width / size / complexity / aspect）")

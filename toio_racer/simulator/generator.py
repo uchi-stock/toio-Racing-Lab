@@ -149,6 +149,11 @@ PRESETS = {
     "hard": CourseConditions(
         width=(14.0, 20.0), size=(90.0, 120.0), complexity=(0.7, 1.0), shape="tough", fit_a4=True, min_radius_ratio=0.4
     ),
+    # 最難（#359）: 鈴鹿風。長い直線とヘアピンの連続。A3（公式プレイマット）に収める。学習用の形で、
+    # コース集の鈴鹿（未知のコースとして評価に使う）とは別の形にする（SUZUKA_LIKE_MIN_GAP）
+    "expert": CourseConditions(
+        width=(14.0, 20.0), size=(90.0, 120.0), complexity=(0.7, 1.0), shape="suzuka_like", fit_mat=True, min_radius_ratio=0.4
+    ),
 }
 
 

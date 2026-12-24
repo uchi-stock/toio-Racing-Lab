@@ -202,3 +202,15 @@ def test_reference_pure_pursuit_completes_suzuka_like_discrete():
     # 選択式は、1コースに約3秒掛かる（20コースで約1分）ため、種0〜4だけにする
     for seed, t in list(zip(_SUZUKA_SEEDS, _suzuka_tracks()))[:5]:
         assert _completes(t, "discrete"), seed
+
+
+def test_expert_preset_makes_suzuka_like_training_course():
+    """最難（#359）: プリセット expert は鈴鹿風の学習用コースを作る。学習は動かさず、生成までを確かめる。"""
+    from toio_racer.jobs.runner import conditions_from_track_set
+    from toio_racer.simulator.generator import CourseConditions
+
+    cond = CourseConditions.preset("expert")
+    assert cond.shape == "suzuka_like"
+    t = generate_track(0, conditions=cond)
+    assert t.name == "suzuka_like 0" and t.closed
+    assert conditions_from_track_set({"difficulty": "expert"}) == cond  # ジョブの依頼（画面の「最難」）も受け付ける
