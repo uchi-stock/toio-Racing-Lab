@@ -73,6 +73,20 @@ def test_global_daily_limit_protects_the_total_cost(parts):
     assert status == 429 and "全体" in body["error"] and len(launcher.started) == 5
 
 
+@pytest.mark.parametrize("users, message", [(["a"] * 3, "上限（3回）"), (["a", "a", "b", "b", "c"], "全体")])
+def test_negative_saved_values_cannot_exceed_the_daily_limits(parts, users, message):
+    """上限は、保存した依頼の件数で数える。保存値の数が負でも、利用者ごと・全体の上限を超えられない（#382）。"""
+    store, launcher, svc = parts
+    for user in users:
+        assert svc.create(f"google:{user}", SMALL)[0] == 202
+    for job in store.list():
+        job.attempts, job.progress, job.actual_cost_estimate = -5, -5.0, -5.0
+        store.put(job)
+    status, body = svc.create("google:a", SMALL)
+    assert status == 429 and message in body["error"] and body["limits"]["remaining_today"] == 0
+    assert len(launcher.started) == len(users)  # 上限の後は、起動していない
+
+
 def test_day_boundary_is_japan_time_and_rejected_runs_are_not_counted(parts, tmp_path):
     assert jst_date("2026-12-22T14:59:59Z") == "2026-12-22" and jst_date("2026-12-22T15:00:00Z") == "2026-12-23"
     store, launcher, svc = parts

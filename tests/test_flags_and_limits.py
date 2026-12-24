@@ -102,10 +102,22 @@ def test_discrete_actions_flag_off_blocks_discrete_env(monkeypatch):
 def test_counter_ignores_broken_saved_values(tmp_path):
     path = tmp_path / "u.json"
     clock = {"now": datetime(2026, 12, 21, 12, 0, tzinfo=JST)}
-    for broken in ('[]', '"x"', '{"training": []}', '{"training": {"2026-12-21": -5}}',
+    for broken in ('', '{}', '[]', '"x"', 'null', '-5', '{"other": {"2026-12-21": 1}}',  # 空・欠けたキー・形の違うJSON
+                   '{"training": []}', '{"training": {}}', '{"training": null}', '{"training": -5}',
+                   '{"training": {"2026-12-21": -5}}', '{"training": {"2026-12-21": null}}',
                    '{"training": {"2026-12-21": "1"}}', '{"training": {"2026-12-21": true}}'):
         path.write_text(broken, encoding="utf-8")
         c = UsageCounter(1, path, now=lambda: clock["now"])
-        assert c.count_today() == 0
-        assert c.consume() == 0  # 上限1回ぶんだけ数え、保存値も直る
-        assert c.count_today() == 1
+        assert c.count_today() == 0, broken
+        assert c.consume() == 0, broken  # 上限1回ぶんだけ数え、保存値も直る
+        assert c.count_today() == 1, broken
+
+
+def test_negative_saved_count_cannot_exceed_the_limit(tmp_path):
+    path = tmp_path / "u.json"
+    path.write_text('{"training": {"2026-12-21": -5}}', encoding="utf-8")
+    c = UsageCounter(2, path, now=lambda: datetime(2026, 12, 21, 12, 0, tzinfo=JST))
+    assert c.remaining() == 2  # 負のぶんだけ、残りが増えない
+    assert c.consume() == 1 and c.consume() == 0
+    with pytest.raises(DailyLimitExceeded):
+        c.consume()
