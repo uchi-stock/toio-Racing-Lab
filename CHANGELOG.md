@@ -1,3 +1,10 @@
+## [1.59.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.1...v1.59.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **usage:** 利用回数の保存値が形の違うJSONでも例外や上限超過にならないようにする ([#383](https://github.com/uchi-stock/toio-Racing-Lab/issues/383)) ([2dabff0](https://github.com/uchi-stock/toio-Racing-Lab/commit/2dabff03e8b0c2bfa442a4de9bd5612ac8090d14)), closes [#382](https://github.com/uchi-stock/toio-Racing-Lab/issues/382)
+
 ## [1.59.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.0...v1.59.1) (2026-12-24)
 
 
