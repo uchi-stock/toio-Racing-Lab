@@ -1,3 +1,10 @@
+# [1.62.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.61.0...v1.62.0) (2026-12-24)
+
+
+### Features
+
+* **results:** 標準の固定コースを、オーバル・富士・鈴鹿サーキット風（v8）にする ([#391](https://github.com/uchi-stock/toio-Racing-Lab/issues/391)) ([dacfd92](https://github.com/uchi-stock/toio-Racing-Lab/commit/dacfd92b8e546f3a6166bab52da814b5544f0455)), closes [#339](https://github.com/uchi-stock/toio-Racing-Lab/issues/339)
+
 # [1.61.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.60.0...v1.61.0) (2026-12-24)
 
 
