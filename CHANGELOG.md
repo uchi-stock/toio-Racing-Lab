@@ -1,3 +1,10 @@
+# [1.66.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.65.1...v1.66.0) (2026-12-24)
+
+
+### Features
+
+* **train:** 学習画面の上の説明を、ℹ️から開くモーダルにする ([#410](https://github.com/uchi-stock/toio-Racing-Lab/issues/410)) ([591c064](https://github.com/uchi-stock/toio-Racing-Lab/commit/591c0642776c54f2d6071336e5a5a0f2ef34d22b)), closes [#337](https://github.com/uchi-stock/toio-Racing-Lab/issues/337)
+
 ## [1.65.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.65.0...v1.65.1) (2026-12-24)
 
 
