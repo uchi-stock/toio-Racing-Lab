@@ -86,7 +86,7 @@ describe('Preview', () => {
     expect(version).toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
   })
 
-  it('コース集（?v=k1）を開ける。固定コースとの行き来のリンクがある（#63）', async () => {
+  it('アーカイブ（コース集。?v=k1）を開ける。固定コースとの行き来のリンクが、コース選択のすぐ下にある（#63・#333）', async () => {
     history.replaceState(null, '', '/?v=k1')
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8'))
@@ -97,15 +97,46 @@ describe('Preview', () => {
     history.replaceState(null, '', '/')
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=k1'))
-    expect(document.querySelector('#archive-link')?.getAttribute('href')).toBe('?v=v7') // 教習所を含む3コースは、アーカイブ（#339）
+    expect(document.querySelector('#collection-link')?.textContent).toContain('アーカイブ')
+    expect(document.querySelector('#courses')?.nextElementSibling?.id).toBe('collection-link')
   })
 
-  it('アーカイブ（?v=v7）を開ける。固定コースに戻るリンクがある（#339）', async () => {
+  it('アーカイブでは、教習所（v7）も選べる。走行はv7のデータを読み、読み込む間、前のコースのタイムを出さない（#333）', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const old = { courses: [course('oval', 'オーバル'), course('driving-school', '教習所')], vehicle: { body: 23 } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap } }
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_v7')) body = old
+      else if (url.includes('benchmark_')) body = bench
+      else if (url.includes('laps_v7')) {
+        await gate
+        body = { dt: 0.05, laps: { 'driving-school': { ...lap, lap_time: 7.5 } } }
+      }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/?v=k1')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
+    const ids = [...document.querySelectorAll('#courses button')].map((b) => b.getAttribute('data-id'))
+    expect(ids, 'コース集のコースの後ろに、教習所だけが並ぶ').toEqual(['oval', 'fuji', 'driving-school'])
+
+    await userEvent.click(document.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
+    expect(document.querySelector('#sub')?.textContent).toBe('読み込み中…')
+    release()
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('PPO B ／ 教習所: 7.50 秒'))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-b/laps_v7.json')
+    expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe('?v=k1&course=driving-school&model=ppo-b')
+    expect(document.querySelector('#info-link')?.getAttribute('href')).toBe('info.html?v=v7&course=driving-school&model=ppo-b')
+    expect(document.querySelector('#verinfo')?.textContent).toContain('以前の標準のコース')
+  })
+
+  it('1つ前の版（?v=v7）を開ける。固定コースに戻るリンクがある（#339）', async () => {
     history.replaceState(null, '', '/?v=v7')
     render(<Preview />)
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-b/laps_v7.json'))
     expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8')
-    expect(document.querySelector('#archive-link')).toBeNull()
     expect(document.querySelector('#verinfo')?.textContent).toContain('教習所')
   })
 

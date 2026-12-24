@@ -1,5 +1,5 @@
 import type { Benchmark, Course, Run } from './types'
-import type { Version } from './query'
+import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
 
 export async function getJson<T>(url: string): Promise<T> {
@@ -25,6 +25,16 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
     body: v?.body ?? 18,
     vehicle: { wheelBase: v?.wheel_base ?? DEFAULT_VEHICLE.wheelBase, maxSpeed: v?.max_speed ?? DEFAULT_VEHICLE.maxSpeed, body: v?.body ?? DEFAULT_VEHICLE.body },
   }
+}
+
+/**
+ * プレビュー・手動運転で、選べるコースと結果の一覧を読む。アーカイブの画面（コース集）には、教習所（v7）も並べる（#333）。
+ * 走行結果の表・情報の画面は、版のコースだけの loadCatalog を使う（表の列は、変えない）。
+ */
+export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
+  if (version !== COLLECTION_VERSION) return loadCatalog(version)
+  const [catalog, old] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${ARCHIVE_VERSION}.json`)])
+  return { ...catalog, bench: [...catalog.bench, ...old.courses.filter((c) => c.id === ARCHIVED_COURSE)] }
 }
 
 /** 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）。 */

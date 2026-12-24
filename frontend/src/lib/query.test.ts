@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVE_LINK, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, VERSION_BUTTON_ORDER, VERSION_INFO, buildQuery, collectionSwitch, isA3Only, isRealScale, parseVersion, printDir } from './query'
+import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, VERSION_BUTTON_ORDER, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, isA3Only, isRealScale, parseVersion, printDir, sourceVersion } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -24,13 +24,19 @@ describe('版ごとの扱い', () => {
     expect(VERSION_BUTTON_ORDER.slice(0, 2)).toEqual(['v8', 'k1'])
     expect([...VERSION_BUTTON_ORDER].sort()).toEqual([...VERSIONS].sort()) // 版を足したとき、ボタンの並びに入れ忘れない
   })
-  it('固定コースとコース集の、行き来のリンクを作る', () => {
-    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'コースを見る →' })
+  it('固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンクを作る', () => {
+    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブ（教習所・鈴鹿南コース風）を見る →' })
     expect(collectionSwitch(COLLECTION_VERSION).href).toBe('?v=v8')
-    expect(collectionSwitch(ARCHIVE_VERSION).href, 'アーカイブからは、固定コースに戻る').toBe('?v=v8')
-    expect(ARCHIVE_LINK.href).toBe('?v=v7')
-    expect(ARCHIVE_LINK.label).toContain('教習所')
+    expect(collectionSwitch(ARCHIVE_VERSION).href, 'v7からも、固定コースに戻る').toBe('?v=v8')
     expect(collectionSwitch('v5').href).toBe('?v=k1')
+  })
+  it('アーカイブの画面の教習所だけは、v7のデータを読み、v7のコースだと説明する（#333）', () => {
+    expect(sourceVersion('k1', ARCHIVED_COURSE)).toBe('v7')
+    expect(sourceVersion('k1', 'suzuka-south')).toBe('k1')
+    expect(sourceVersion('v5', ARCHIVED_COURSE), 'ほかの版の教習所は、その版のまま').toBe('v5')
+    expect(courseInfo('k1', ARCHIVED_COURSE)).toContain('以前の標準のコース（v7）')
+    expect(courseInfo('k1', 'suzuka-south')).toBe(VERSION_INFO.k1)
+    expect(courseInfo('v5', ARCHIVED_COURSE)).toBe(VERSION_INFO.v5)
   })
   it('印刷PDFの置き場所は、v5・v6が版ごとのフォルダ。v7は、同じコースのv6のPDFを使う（#184）', () => {
     expect(printDir('v5')).toBe('print/v5/')

@@ -56,15 +56,34 @@ describe('Play（手動運転）', () => {
     history.replaceState(null, '', '/')
   })
 
-  it('標準の画面から、アーカイブ（教習所を含むv7）へ移れる。?v=v7 では、v7のデータを読む（#339）', async () => {
+  it('アーカイブ（?v=k1）では、教習所（v7）も選べ、ゴーストは、v7の走りを読む（#333）', async () => {
+    const base = vi.mocked(fetch).getMockImplementation() as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('benchmark_v7')
+      ? { ok: true, status: 200, json: async () => ({ courses: [course('oval', 'オーバル'), course('driving-school', '教習所')] }) } as Response
+      : base(url)))
+    history.replaceState(null, '', '/play.html?v=k1')
+    try {
+      const { container } = render(<Play />)
+      await waitFor(() => expect(container.querySelectorAll('#courses button')).toHaveLength(3))
+      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_v7'))).toBe(false)
+      fireEvent.click(container.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
+      await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/human/laps_v7.json'))
+      expect(hook().course()?.id).toBe('driving-school')
+    } finally {
+      history.replaceState(null, '', '/')
+    }
+  })
+
+  it('標準の画面から、アーカイブへ移れる（#333）。?v=v7 では、v7のデータを読む（#339）', async () => {
     const { container } = await loaded()
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_v8.json')
-    expect(container.querySelector('#archive-link')?.getAttribute('href')).toBe('play.html?v=v7')
+    expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=k1')
+    expect(container.querySelector('#collection-link')?.textContent).toContain('アーカイブ')
     cleanup()
     history.replaceState(null, '', '/play.html?v=v7')
     const old = await loaded()
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_v7.json')
-    expect(old.container.querySelector('#archive-link')).toBeNull()
+    expect(old.container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v8')
     history.replaceState(null, '', '/')
   })
 
