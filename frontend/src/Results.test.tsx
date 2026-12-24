@@ -44,13 +44,31 @@ describe('Results（走行結果: タイム表の部分）', () => {
     expect(link.getAttribute('href')).toBe('./?v=v5&course=fuji&model=pp')
   })
 
-  it('コース集（k1）のボタンは、現在の版（v7）の次に並び、押すと、コース集の結果を読む（#63）', async () => {
+  it('コース集（k1）のボタンは、現在の版（v8）の次に並び、押すと、コース集の結果を読む（#63）', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
-    expect([...container.querySelectorAll('#ver button')].slice(0, 2).map((b) => b.getAttribute('data-ver'))).toEqual(['v7', 'k1'])
+    expect([...container.querySelectorAll('#ver button')].slice(0, 2).map((b) => b.getAttribute('data-ver'))).toEqual(['v8', 'k1'])
     fireEvent.click(container.querySelector('#ver button[data-ver="k1"]') as HTMLElement)
     await waitFor(() => expect(location.search).toBe('?v=k1'))
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+  })
+
+  it('その版で計測していない結果は、「未完走」ではなく「未計測」と出し、計測した結果の後ろに並べる。詳細にも「未計測」と出す（#339）', async () => {
+    const none = { ...run('ai', '未計測のAI', {}), unmeasured: true, summary: { completed: 0, courses: 2, total_time: null, lap_times: {}, respawns: {} } }
+    RUNS.unshift(none)
+    try {
+      const { container } = render(<Results />)
+      await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(4))
+      expect(container.querySelector('#table tr[data-run-row]')?.getAttribute('data-run-row')).toBe('pp')
+      const cells = [...(container.querySelector('#table tr[data-run-row="ai"]') as HTMLElement).querySelectorAll('td')].map((c) => c.textContent)
+      expect(cells.slice(1, 4)).toEqual(['未計測', '未計測', '未計測'])
+      expect(container.querySelector('#table tr[data-run-row="ai"] .fail'), '未完走の赤にしない').toBeNull()
+      fireEvent.click(container.querySelector('a[data-open-run="ai"]') as HTMLElement)
+      expect(container.querySelector('.sheet .run-total')?.textContent).toContain('未計測')
+      expect(container.querySelector('.sheet .run-courses')?.textContent).not.toContain('未完走')
+    } finally {
+      RUNS.shift()
+    }
   })
 
   it('版を切り替えると、アドレスが変わる。説明は、画面の上には出さず、❓のモーダルに、その版のものが出る（#225）', async () => {

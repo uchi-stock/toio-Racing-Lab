@@ -130,7 +130,10 @@ def main_run_ids(runs: list[dict]) -> set[str]:
     - 先読みを動的に変えるPure Pursuit（``adaptive_pure_pursuit``。#171）: いちばん走れている1つ。
       3つ目の種別として、PPO・基準と並べて見られる（基準は、PPOのものを、共通で使う）
     PPOが無い（完走した結果が無い）ときは、先頭の1つだけ（先読み調整があれば、それも加える）。
+    未計測の結果（``unmeasured``。#339）は、再生できないため、選ばない。
     """
+    runs = [r for r in runs if not r.get("unmeasured")]
+
     def best(kind: str) -> list[dict]:
         return sorted(
             (r for r in runs if r["kind"] == kind and r["summary"]["total_time"] is not None),
@@ -156,7 +159,7 @@ def main_run_ids(runs: list[dict]) -> set[str]:
     base_id = baseline_of((ppo or adaptive)[0])
     if base_id:
         keep.add(base_id)
-    if not ppo and runs:
+    if not ppo and not base_id:
         keep.add(runs[0]["id"])
     return keep
 
@@ -183,17 +186,41 @@ def _register(results_dir: Path, version: str, entry: dict) -> None:
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *, revalidate: bool = True) -> list[dict]:
+def _unmeasured_entry(old: dict, version: str) -> dict:
+    """モデルが無く、``version`` を計測できない結果の登録内容（#339）。設定・検証は残し、タイムは空にする。画面は「未計測」と出す。"""
+    entry = {k: v for k, v in old.items() if k != "archived"}
+    entry["summary"] = {"completed": 0, "courses": len(benchmark.load(benchmark.path_for(version))), "total_time": None,
+                        "lap_times": {}, "respawns": {}}
+    entry["unmeasured"] = True
+    return entry
+
+
+def _registered(results_dir: Path, version: str) -> dict[str, dict]:
+    """その版に、すでに登録されている結果（id → 内容）。"""
+    path = results_dir / f"index_{version}.json"
+    return {r["id"]: r for r in json.loads(path.read_text(encoding="utf-8"))["runs"]} if path.exists() else {}
+
+
+def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *, revalidate: bool = True,
+            allow_missing_models: bool = False) -> list[dict]:
     """登録済みの全ての結果を、再学習せずに、``version`` のコースで計り直して登録する。
 
     ``revalidate=False`` のときは、検証（学習に使っていない、ランダムなコース）を、元の結果のまま引き継ぐ。
     検証は、固定コースの版に依らないため、コース集（k1。#63）では、計り直さない（時間の節約）。
+    ``allow_missing_models=True`` のときは、``model.zip`` が無いPPOの結果を、「未計測」として登録する（#339）。
+    すでに計測した結果があれば、消さずに残す。モデルを置いて、もう一度実行すると、その結果だけが、計測に変わる。
     """
     results_dir = Path(results_dir)
+    registered = _registered(results_dir, version)
     src = json.loads((results_dir / f"index_{source}.json").read_text(encoding="utf-8"))
     out = []
     for old in src["runs"]:
         run_dir = results_dir / old["id"]
+        if allow_missing_models and old["kind"] == "ppo" and not (run_dir / "model.zip").exists():
+            entry = registered.get(old["id"]) or _unmeasured_entry(old, version)
+            _register(results_dir, version, entry)
+            out.append(entry)
+            continue
         if old["kind"] == "pure_pursuit":
             factory = pure_pursuit_factory
         elif old["kind"] == "adaptive_pure_pursuit":
@@ -204,6 +231,7 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *
             factory = model_factory(PPO.load(run_dir / "model.zip", device="cpu"))
         result = _measure(factory, run_dir, version, old.get("action_mode", "continuous"), old.get("reaction", "none"))
         entry = {**old, "offtrack": benchmark.OFFTRACK_MODE, "summary": result["summary"]}
+        entry.pop("unmeasured", None)
         if revalidate or "validation" not in old:
             entry["validation"] = measure_validation(
                 factory, action_mode=old.get("action_mode", "continuous"), reaction=old.get("reaction", "none"),
@@ -234,10 +262,12 @@ def main(argv=None):
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
     p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")
     p.add_argument("--keep-validation", action="store_true", help="--rebuild のとき、検証（ランダムなコース）を計り直さず、元の結果を引き継ぐ")
+    p.add_argument("--allow-missing-models", action="store_true",
+                   help="--rebuild のとき、model.zip が無いPPOの結果を、「未計測」として登録する（計測済みなら、そのまま残す）")
     args = p.parse_args(argv)
     if args.rebuild:
-        for e in rebuild(args.rebuild, args.source, revalidate=not args.keep_validation):
-            print(e["id"], json.dumps(e["summary"], ensure_ascii=False))
+        for e in rebuild(args.rebuild, args.source, revalidate=not args.keep_validation, allow_missing_models=args.allow_missing_models):
+            print(e["id"], "未計測" if e.get("unmeasured") else json.dumps(e["summary"], ensure_ascii=False))
         return
     if args.adaptive:
         if args.action_mode != "continuous":

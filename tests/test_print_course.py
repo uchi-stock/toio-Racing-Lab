@@ -96,8 +96,9 @@ def test_fixed_courses_are_centered_on_the_mat_center():
     for course in benchmark.load():
         pts = np.asarray(course["track"].points)
         center = (pts.max(0) + pts.min(0)) / 2.0
-        # 生成のあと、最寄りの点に揃えるため、数分の1ユニットずれる。路面の幅（約30）に比べて十分に小さい
-        assert center == pytest.approx(mat.MAT_CENTER, abs=0.1), course["id"]
+        # 生成のあと、最寄りの点に揃えるため、数分の1ユニットずれる。路面の幅（約30）に比べて十分に小さい。
+        # 鈴鹿サーキット風（v8。コース集と同じ形）は、約0.14ユニット（約0.2mm）
+        assert center == pytest.approx(mat.MAT_CENTER, abs=0.2), course["id"]
 
 
 def test_fixed_course_roads_are_a_little_wider_than_toio():
@@ -119,11 +120,11 @@ def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
     assert not list(tmp_path.glob("*1page*")) and not list(tmp_path.glob("*a4-paper*"))  # 旧い複数枚版は出さない
 
 
-@pytest.mark.parametrize("version", ["v6", "v7"])
+@pytest.mark.parametrize("version", ["v6", "v7", "v8"])
 def test_build_all_for_a3_versions_makes_one_a3_pdf_per_course(tmp_path, version):
-    """v6・v7（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256・#184）。v7は、v6と同じコース。"""
+    """v6・v7（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256・#184）。v7は、v6と同じコース。v8は、教習所の代わりに鈴鹿（#339）。"""
     rows = pc.build_all(tmp_path, version)
-    assert benchmark.VERSION == "v7" and len(rows) == len(benchmark.COURSES)
+    assert [r["course"] for r in rows] == [c[0] for c in benchmark.COURSES_BY_VERSION[version]]
     assert {r["style"] for r in rows} == {"a3"}
     for r in rows:
         _, pages, boxes = media_boxes(tmp_path / r["file"])

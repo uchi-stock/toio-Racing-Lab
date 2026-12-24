@@ -109,12 +109,13 @@
 
 ## アプリでの見え方
 
-コース集は、固定コース（v1〜v7）と同じ「版」の仕組みで読む。版の名前は `k1` である。
+コース集は、固定コース（v1〜v8）と同じ「版」の仕組みで読む。版の名前は `k1` である。
 
 - コースは `app/results/benchmark_k1.json`、結果の一覧は `app/results/index_k1.json`、走行は各結果の `laps_k1.json`
 - プレビュー・手動運転・走行結果・情報の画面で、`?v=k1` として開く。プレビューと手動運転に、固定コースとの行き来のリンクがある。走行結果には、版のボタンがある
 - 印刷用のPDFは、`app/print/collection/<コースid>-a3.pdf`。情報の画面に、ボタンが出る
-- 固定コースのタイム表（v7）には、混ぜない。別の版として、別に数える
+- 鈴鹿サーキット風は、標準の固定コース（v8）にも、同じ形で入っている（#339）。鈴鹿南コース風は、コース集だけにある
+- 固定コースのタイム表には、混ぜない。別の版として、別に数える
 - 結果は、固定コース（v7）の学習・計測の結果を、**学習せずに**、コース集で計り直したもの。学習済みのモデルが、見たことのないコースで走れるかが分かる
 
 ## トレースの手順（再現用）
@@ -170,5 +171,6 @@ python scripts/trace_course_map.py map02.gif --check   # リポジトリの制�
 5. `python -m toio_racer.simulator.kart_courses` で、`app/results/benchmark_k1.json` を作り直す
 6. `python -m toio_racer.learning.results --rebuild k1 --from v7 --keep-validation` を実行する。全ての結果を、コース集で計り直す。学習はしない。検証は引き継ぐ。1分ほどで終わる
 7. `python -m toio_racer.print_course --collection` で、印刷用のPDFを作り直す
+   - 鈴鹿サーキット風の形を変えると、固定コースv8も変わる。結果が比べられなくなるため、変えずに、新しい版を作る
 8. テストを実行し、道の重なりと完走を確かめる。画像で、元の図と並べて、形を確かめる
 9. 公開後の確認（`scripts/e2e-hosting.js`・`hosting-deploy.yml`）の対象に、新しいコースのPDFを足す

@@ -1,6 +1,6 @@
 import { formatJst } from './lib/format'
 import type { Catalog } from './lib/data'
-import { formatTime, shortCourseLabel } from './lib/results'
+import { UNMEASURED, formatTime, lapTimeText, shortCourseLabel } from './lib/results'
 import {
   HYPER_LABELS, actionLabel, baselineFor, compareWithBaseline, comparisonClass, courseConditionText, durationText, formatComparison, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
 } from './lib/runs'
@@ -28,6 +28,12 @@ function RunHeading({ run, inModal }: { run: Run; inModal: boolean }) {
   return run.kind !== 'ppo' || run.archived || run.cloud ? <div className="run-tags">{tags}</div> : null
 }
 
+/** 固定コースの合計の文字 */
+function totalText(run: Run): string {
+  if (run.unmeasured) return UNMEASURED
+  return run.summary.total_time == null ? '未完走あり' : `${run.summary.total_time.toFixed(2)} 秒`
+}
+
 export function RunCard({ run, runs, catalog, version, inModal = false }: { run: Run; runs: Run[]; catalog: Catalog; version: Version; inModal?: boolean }) {
   const base = baselineFor(run, runs)
   const ratio = slowdown(run, base)
@@ -38,7 +44,7 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
     <article className="run-card" id={`run-${run.id}`} data-run={run.id}>
       <RunHeading run={run} inModal={inModal} />
       <div className="run-total">
-        固定コースの合計 <b>{run.summary.total_time == null ? '未完走あり' : `${run.summary.total_time.toFixed(2)} 秒`}</b>
+        固定コースの合計 <b>{totalText(run)}</b>
         {ratio != null && <span className="ratio">（基準の {ratio.toFixed(1)} 倍）</span>}
         {run.kind !== 'pure_pursuit' && ( // 基準そのものには、差は出さない
           <div className={`cmp${comparisonClass(cmp)}`}>基準との差 {formatComparison(cmp)}</div>
@@ -52,8 +58,8 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
             return (
               <tr key={c.id}>
                 <td>{shortCourseLabel(c.label)}</td>
-                <td className={t == null ? 'fail' : ''}>
-                  <a href={`./?${buildQuery(version, c.id, run.id)}`}>{formatTime(t)}</a>
+                <td className={t == null && !run.unmeasured ? 'fail' : ''}>
+                  <a href={`./?${buildQuery(version, c.id, run.id)}`}>{lapTimeText(run, c.id)}</a>
                 </td>
                 <td>{n == null ? '' : `コースアウト ${n}回`}</td>
               </tr>

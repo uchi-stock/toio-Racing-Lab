@@ -5,7 +5,7 @@ import {
   DEFAULT_VEHICLE, DT, createGame, ghostFrame, pickDefaultGhost, prepareTrack, resultLines, startGame, stepGame, timeText,
   type Game, type Ghost, type Line,
 } from './lib/play'
-import { COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, type Version } from './lib/query'
+import { ARCHIVE_LINK, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, type Version } from './lib/query'
 import type { Laps } from './lib/types'
 import RunPicker from './RunPicker'
 import { RequireLogin } from './LoginButton'
@@ -58,7 +58,7 @@ function Pad({ id, label, value, onChange }: { id: string; label: string; value:
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
 
-/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）か、コース集（?v=k1）。ログインが要る（#55）。 */
+/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）か、コース集（?v=k1）か、アーカイブ（?v=v7）。ログインが要る（#55）。 */
 export default function Play() {
   return (
     <Shell active="play">
@@ -73,8 +73,11 @@ type Vehicle = NonNullable<Catalog['vehicle']>
 type BenchCourse = Catalog['bench'][number]
 type Track = ReturnType<typeof prepareTrack>
 
-/** 手動運転で使う版。アドレスが ?v=k1 ならコース集、それ以外は、固定コースの現在の版 */
-const playVersion = (): Version => (new URLSearchParams(location.search).get('v') === COLLECTION_VERSION ? COLLECTION_VERSION : DEFAULT_VERSION)
+/** 手動運転で使う版。アドレスが ?v=k1 ならコース集、?v=v7 ならアーカイブ（教習所を含む3コース。#339）、それ以外は、固定コースの現在の版 */
+const playVersion = (): Version => {
+  const v = new URLSearchParams(location.search).get('v')
+  return [COLLECTION_VERSION, ARCHIVE_VERSION].find((x) => x === v) ?? DEFAULT_VERSION
+}
 
 /** データ（固定コースの現在の版か、コース集）を読む */
 function useCatalog() {
@@ -102,7 +105,7 @@ function useGhost(catalog: Catalog | null, courseId: string, ghostId: string, ve
     let alive = true
     const run = catalog.runs.find((r) => r.id === ghostId)
     ;(async () => {
-      if (!run) return null
+      if (!run || run.unmeasured) return null // 未計測（#339）は、走りのデータが無い
       let laps = lapsCache.current[run.id]
       if (!laps) {
         laps = await getJson<Laps>(`results/${run.id}/laps_${version}.json`)
@@ -239,13 +242,14 @@ function PlayPickers({ catalog, version, courseId, setCourseId, ghostId, setGhos
           ))}
         </div>
         <a id="collection-link" className="info-link" href={other.href.replace('?', 'play.html?')}>{other.label}</a>
+        {version === DEFAULT_VERSION && <a id="archive-link" className="info-link" href={ARCHIVE_LINK.href.replace('?', 'play.html?')}>{ARCHIVE_LINK.label}</a>}
         <h2>勝負するAI（ゴースト）</h2>
         <RunPicker
           id="ghost"
           runs={catalog?.runs ?? []}
           value={ghostId}
           none="なし（ひとりで走る）"
-          label={(r) => `${r.name}（合計 ${r.summary.total_time ?? '-'} 秒）`}
+          label={(r) => r.unmeasured ? r.name : `${r.name}（合計 ${r.summary.total_time ?? '-'} 秒）`}
           onChange={(id) => {
             setGhostId(id)
             onGhostChanged()

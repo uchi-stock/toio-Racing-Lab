@@ -57,7 +57,7 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info')?.textContent).toContain('426×303mm') // 塗り足し3mm込み（入稿テンプレートと同じ。#173）
     expect(document.querySelector('#info')?.textContent).toContain('Position ID')
     expect(document.querySelector('#print-template')?.getAttribute('href')).toBe('https://www.graphic.jp/download/templates/224')
-    expect(document.querySelector('#info a[href="toio.html"]')).not.toBeNull()
+    expect(document.querySelector('#info a[href="toio.html?v=v7"]')).not.toBeNull()
   })
 
   it('先読み方式の結果は、操作の欄に、AIが決めるものを出す（#287）', async () => {

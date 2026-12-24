@@ -32,7 +32,10 @@ export function pickDefaultRun(runs: Run[]): Run {
   const ppo = runs
     .filter((r) => r.kind === 'ppo' && r.summary.total_time != null)
     .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))
-  return ppo[0] ?? runs[0]
+  if (ppo[0]) return ppo[0]
+  // 計測したAIが無い版（v8。#339）では、再生できるもの（メインを先に）を見せる
+  const measured = runs.filter((r) => !r.unmeasured)
+  return measured.find((r) => !r.archived) ?? measured[0] ?? runs[0]
 }
 
 /** ボタンに出す名前。カッコ付きの補足（全角・半角）は、付けない（#228）。補足だけの名前は、そのまま出す。 */

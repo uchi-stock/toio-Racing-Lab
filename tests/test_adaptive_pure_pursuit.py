@@ -196,14 +196,14 @@ def test_negative_brake_window_is_rejected():
 
 
 def test_published_adaptive_settings_use_the_faster_speed_rule_and_still_finish_without_off_track():
-    """採用した速度のルールは、固定コース3本で、固定版より速く、コースアウト0で完走する（この条件の外は、docsの記録）。"""
+    """採用した速度のルールは、固定コース3本（v7。設定を探したコース）で、固定版より速く、コースアウト0で完走する（この条件の外は、docsの記録）。"""
     from toio_racer.learning import evaluate as ev
     from toio_racer.learning.replay import run_lap
 
     for key in ("speed_ratio", "curve_slowdown", "brake_window"):
         assert key in pp_module.ADAPTIVE_WIDE and key in pp_module.ADAPTIVE_NARROW
     total_fixed = total_adaptive = 0.0
-    for c in benchmark.load():
+    for c in benchmark.load(benchmark.path_for("v7")):
         fixed = run_lap(ev.pure_pursuit_factory, c["track"], "continuous", "none", "respawn", c.get("vehicle_params"))
         adaptive = run_lap(ev.adaptive_pure_pursuit_factory, c["track"], "continuous", "none", "respawn", c.get("vehicle_params"))
         assert adaptive["completed"] and adaptive["respawns"] == 0

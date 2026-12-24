@@ -45,7 +45,7 @@ frontend/
     ├── lib/format.ts     日時を日本時間（JST）に固定して表す
     ├── lib/version.ts    ビルド時に埋め込んだ、バージョンと更新日時
     ├── lib/course.ts     コースの描画（縁・路面・縁石・スタート線・マシン・軌跡）と、座標の変換
-    ├── lib/query.ts      アドレスの形・版（v1〜v6）の扱い
+    ├── lib/query.ts      アドレスの形・版（v1〜v8・k1）の扱い
     └── lib/types.ts      Pythonが書き出す結果データの型
 ```
 

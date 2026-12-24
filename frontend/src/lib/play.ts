@@ -242,10 +242,11 @@ export function resultLines(g: Game, ghost: Ghost | null, prevBest: number | nul
 }
 
 /** 勝負するAIの既定。人間並みの反応のものを、いちばんに（人間と勝負しやすい）。無ければ、連続値で合計が最短のPPO。 */
-export function pickDefaultGhost<R extends { id: string; kind: string; reaction?: string; action_mode?: string; summary: { total_time: number | null } }>(runs: R[]): R {
+export function pickDefaultGhost<R extends { id: string; kind: string; reaction?: string; action_mode?: string; unmeasured?: boolean; archived?: boolean; summary: { total_time: number | null } }>(all: R[]): R {
+  const runs = all.filter((r) => !r.unmeasured) // 未計測の結果（#339）は、走りが無く、勝負できない
   const human = runs.find((r) => r.reaction === 'human')
   const ppo = runs
     .filter((r) => r.kind === 'ppo' && r.summary.total_time != null && r.reaction !== 'human' && r.action_mode !== 'discrete')
     .sort((x, y) => (x.summary.total_time as number) - (y.summary.total_time as number))[0]
-  return human ?? ppo ?? runs[0]
+  return human ?? ppo ?? runs.find((r) => !r.archived) ?? runs[0] ?? all[0]
 }

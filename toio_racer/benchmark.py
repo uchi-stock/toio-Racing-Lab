@@ -16,9 +16,11 @@
 - v6: v5と同じ3本の形を、A3横（公式プレイマットと同じ用紙）に収まる最大の大きさにした（#256）。
   道幅も、A4版の約1.44倍（オーバル約52mm・富士約32mm・教習所約28mm）。車両は、v5と同じ実寸（相対的に、コースが広くなる）。
   印刷は、A3横1枚（``print/v6/<コース>-a3.pdf``。公式プレイマットの座標どおり。印刷サービスに入稿する）
-- v7: v6と同じ3本のコース（形・大きさ・道幅）で、車両に旋回の限界（横方向の加速度の上限。#184）を入れた。現在の版。
+- v7: v6と同じ3本のコース（形・大きさ・道幅）で、車両に旋回の限界（横方向の加速度の上限。#184）を入れた。
   速いまま急カーブに入ると、曲がりきれず、外へ膨らむ。v3〜v6は、旋回の限界が無い車両（``UNLIMITED_TURN_PARAMS``）で計測した。結果を混ぜない。
   コースは、v6と同じなので、印刷（``print/v6/``）は、そのまま使える
+- v8: v7の教習所を、鈴鹿サーキット風（コース集k1と同じ形。``simulator/kart_courses.py``）に入れ替えた（#339）。現在の版。
+  オーバル・富士は、v7と同じ形・大きさ・道幅。車両も、v7と同じ。教習所は、v7に残る
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
 学習には一度も使われない。
@@ -42,8 +44,8 @@ from .simulator.layouts import layout_track
 from .simulator.track import Track
 from .simulator.vehicle import LEGACY_PARAMS, UNLIMITED_TURN_PARAMS, VehicleParams
 
-VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7")
-VERSION = "v7"  # 現在の版
+VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8")
+VERSION = "v8"  # 現在の版
 # アプリに載る結果（計測・再生）の条件（#82）。学習（訓練）は、これと別で、今までどおり（ゲームオーバー・制限時間は既定）
 OFFTRACK_MODE = "respawn"  # コースアウトしたら、その場で1回転して再開する
 TIME_LIMIT_RATIO = 0.1 / 2.25  # 最高速度の約4.4%の平均速度で走れば間に合う長さ（#112で10%の1.5倍、#129でさらに1.5倍＝10%の2.25倍の長さ。環境の既定の25%の、約5.6倍）
@@ -98,6 +100,12 @@ COURSES_BY_VERSION = {
         ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
         ("driving-school", "教習所", "hard", None, "driving_school_svg"),
     ],
+    # v7の教習所を、鈴鹿サーキット風に入れ替えた（#339）。鈴鹿は、コース集（k1）の同じidのコースから作る
+    "v8": [
+        ("oval", "オーバル", "easy", None, "oval"),
+        ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
+        ("suzuka-circuit", "鈴鹿サーキット風", "hard", None, "suzuka-circuit"),
+    ],
     "v4": [
         ("oval", "オーバル", "easy", None, "oval"),
         ("fuji", "富士スピードウェイ", "standard", None, "fuji"),
@@ -122,6 +130,10 @@ V7_NOTES = {
     "fuji": "v6と同じ形・大きさです。車に、旋回の限界を入れました。急なカーブには、速度を落として入らないと、外へ膨らみます。",
     "driving-school": "v6と同じ形・大きさです。車に、旋回の限界を入れました。直角に近い角は、速度を落とさないと、曲がりきれません。",
 }
+V8_NOTES = {  # 鈴鹿サーキット風の説明は、コース集（k1）のものを使う
+    "oval": "v7と同じ形・大きさです。ゆるいカーブなら、最高速度のまま曲がれます。",
+    "fuji": "v7と同じ形・大きさです。急なカーブには、速度を落として入らないと、外へ膨らみます。",
+}
 V6_NOTES = {
     "oval": "v5と同じ楕円の形を、A3に収まる最大の大きさにしました（道幅は約52mm）。",
     "fuji": "v5と同じ、富士スピードウェイの図（SVG）の形を、A3に収まる最大の大きさにしました。道幅も、A4版の約1.44倍（約32mm）です。曲がりがきつすぎる所だけ、少し丸めています。",
@@ -145,10 +157,16 @@ def build(version: str = VERSION) -> dict:
     courses = []
     for entry in COURSES_BY_VERSION[version]:
         cid, label, level, seed = entry[:4]
+        if version == "v8" and cid not in V8_NOTES:  # コース集のコース（鈴鹿サーキット風）
+            from .simulator import kart_courses
+
+            source = next(c for c in kart_courses.KART_COURSES if c.id == entry[4])
+            courses.append({**kart_courses.course_dict(source, "a3"), "label": label, "difficulty": level})
+            continue
         if version == "v1":
             t = generate_track(seed)
-        elif version in ("v4", "v5", "v6", "v7"):
-            t = layout_track(entry[4], page="a3" if version in ("v6", "v7") else "a4")
+        elif version in ("v4", "v5", "v6", "v7", "v8"):
+            t = layout_track(entry[4], page="a3" if version in ("v6", "v7", "v8") else "a4")
         else:
             base = V3_CONDITIONS if version == "v3" else V2_CONDITIONS
             t = generate_track(seed, conditions=replace(base, shape=entry[4]))
@@ -165,13 +183,13 @@ def build(version: str = VERSION) -> dict:
         }
         if version != "v1":
             course["shape"] = entry[4]
-        if version in ("v4", "v5", "v6", "v7"):
-            course["note"] = {"v4": V4_NOTES, "v5": V5_NOTES, "v6": V6_NOTES, "v7": V7_NOTES}[version][cid]
-        if version in ("v6", "v7"):
+        if version in ("v4", "v5", "v6", "v7", "v8"):
+            course["note"] = {"v4": V4_NOTES, "v5": V5_NOTES, "v6": V6_NOTES, "v7": V7_NOTES, "v8": V8_NOTES}[version][cid]
+        if version in ("v6", "v7", "v8"):
             course["page"] = "a3"  # 用紙（A3横）。印刷の案内に使う
         courses.append(course)
     out = {"version": version, "courses": courses}
-    if version in ("v3", "v4", "v5", "v6", "v7"):  # アプリが、車の大きさ・速さを知るため
+    if version in ("v3", "v4", "v5", "v6", "v7", "v8"):  # アプリが、車の大きさ・速さを知るため
         p = vehicle_params_for(version)
         out["vehicle"] = {
             "wheel_base": round(p.wheel_base, 3),

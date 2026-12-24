@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { loadCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { DEFAULT_VERSION } from './lib/query'
+import { ARCHIVE_VERSION, parseVersion, type Version } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
   ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
@@ -38,19 +38,39 @@ export default function Train() {
   )
 }
 
-/** 学習画面の、通信と状態。初期値・一覧・固定コースの形を読み、終わっていない学習があるあいだ取り直し、設定が変わったら概算を取り直す */
+/** その学習を計測した、固定コースの版。過去の学習は、前の版（教習所を含むv7など）で計測してある（#339）。版の記録が無いものは、v8より前の学習 */
+const jobVersion = (job: Job): Version => parseVersion(job.evaluation_result?.version ?? ARCHIVE_VERSION)
+
+type Catalogs = Partial<Record<Version, Catalog>>
+
+/** 学習の結果の表示に使う、固定コースの形。計測した版ごとに読む */
+function useCatalogs(jobs: Job[]): Catalogs {
+  const [catalogs, setCatalogs] = useState<Catalogs>({})
+  const needed = [...new Set(jobs.filter((j) => j.evaluation_result).map(jobVersion))].join(',')
+  useEffect(() => {
+    let alive = true
+    for (const v of needed.split(',').filter(Boolean) as Version[]) {
+      loadCatalog(v).then((c) => alive && setCatalogs((m) => ({ ...m, [v]: c }))).catch(console.error)
+    }
+    return () => {
+      alive = false
+    }
+  }, [needed])
+  return catalogs
+}
+
+/** 学習画面の、通信と状態。初期値・一覧を読み、終わっていない学習があるあいだ取り直し、設定が変わったら概算を取り直す */
 function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: unknown) {
   const [options, setOptions] = useState<Options | null>(null)
   const [jobs, setJobs] = useState<Job[]>([])
   const [limits, setLimits] = useState<Limits | null>(null)
-  const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [form, setForm] = useState<Form | null>(null)
   const [estimate, setEstimate] = useState<Estimate | null>(null)
   const [message, setMessage] = useState('')
 
   const handleError = useCallback((e: unknown) => setMessage(e instanceof ApiError ? e.message : '学習の操作に失敗しました'), [])
 
-  // 画面の初期値（設定・今日の残り）と、自分の学習の一覧と、固定コースの形
+  // 画面の初期値（設定・今日の残り）と、自分の学習の一覧
   useEffect(() => {
     if (!api || !session) return
     let alive = true
@@ -63,7 +83,6 @@ function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: un
         setForm((f) => f ?? defaultForm(o))
       })
       .catch((e) => alive && handleError(e))
-    loadCatalog(DEFAULT_VERSION).then((c) => alive && setCatalog(c)).catch(console.error)
     return () => {
       alive = false
     }
@@ -93,7 +112,7 @@ function useTrainingData(api: ReturnType<typeof trainingApi> | null, session: un
     }
   }, [api, request])
 
-  return { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError }
+  return { options, jobs, setJobs, limits, setLimits, form, setForm, estimate, request, message, setMessage, handleError }
 }
 
 /**
@@ -120,7 +139,8 @@ function TrainBody() {
   const session = useSession()
   const apiUrl = cfg?.apiUrl
   const api = useMemo(() => (apiUrl ? trainingApi(apiUrl, sessionToken) : null), [apiUrl])
-  const { options, jobs, setJobs, limits, setLimits, catalog, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
+  const { options, jobs, setJobs, limits, setLimits, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
+  const catalogs = useCatalogs(jobs)
   const [starting, setStarting] = useState(false)
   const imported = useImportedSettings(options, setForm, jobs)
 
@@ -177,7 +197,7 @@ function TrainBody() {
       <h2>学習の結果</h2>
       <div id="jobs">
         {jobs.length === 0 && <div className="info">まだ学習していません。</div>}
-        {jobs.map((j) => <JobCard key={j.training_id} job={j} catalog={catalog} api={api} />)}
+        {jobs.map((j) => <JobCard key={j.training_id} job={j} catalog={catalogs[jobVersion(j)] ?? null} api={api} />)}
       </div>
     </>
   )

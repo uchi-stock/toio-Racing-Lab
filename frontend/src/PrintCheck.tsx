@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { loadCatalog } from './lib/data'
 import { compareToMark, startMark, POSITION_TOLERANCE_MM, ANGLE_TOLERANCE_DEG, type Comparison, type StartMark } from './lib/printCheck'
-import { DEFAULT_VERSION } from './lib/query'
+import { parseVersion } from './lib/query'
 import { toioToPageMm, type Pose } from './lib/toio'
 import type { Course } from './lib/types'
 
@@ -42,14 +42,14 @@ function Verdict({ cmp }: { cmp: Comparison | null }) {
   )
 }
 
-/** 印刷物の確認（#173）。印刷したコースのスタート位置にtoioを置いて、座標が期待どおりかを見る。 */
+/** 印刷物の確認（#173）。コースは、アドレスの版（?v=。情報の画面から引き継ぐ。#339）のもの。無ければ、現在の版。印刷したコースのスタート位置にtoioを置いて、座標が期待どおりかを見る。 */
 export default function PrintCheck({ pose }: { pose: Pose | null }) {
   const [courses, setCourses] = useState<Course[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState('')
   useEffect(() => {
     let alive = true
-    loadCatalog(DEFAULT_VERSION).then((c) => alive && (setCourses(c.bench), setSelected(c.bench[0]?.id ?? ''))).catch(() => alive && setFailed(true))
+    loadCatalog(parseVersion(new URLSearchParams(location.search).get('v'))).then((c) => alive && (setCourses(c.bench), setSelected(c.bench[0]?.id ?? ''))).catch(() => alive && setFailed(true))
     return () => { alive = false }
   }, [])
 
