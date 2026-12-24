@@ -11,7 +11,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 const LEVEL = 'error'
 
 export default tseslint.config(
-  { ignores: ['dist', 'coverage', 'playwright-report', 'test-results', 'e2e-screenshots'] },
+  { ignores: ['dist', 'dist-e2e', 'coverage', 'playwright-report', 'test-results', 'e2e-screenshots'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   sonarjs.configs.recommended,

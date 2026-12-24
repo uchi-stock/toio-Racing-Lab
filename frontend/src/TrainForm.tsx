@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
+import InfoButton from './InfoButton'
 import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type Options } from './lib/training'
+import { ACTION_HELP, MODE_HELP, REACTION_HELP, type HelpItem } from './lib/trainingHelp'
 import { COURSE_SHAPES } from './lib/course-shapes'
 
 /** 学習の設定を変える。変えたい項目だけを渡す（変えたあとの整合は、呼び出し側が取る） */
@@ -9,6 +12,22 @@ interface FormProps {
   set: SetForm
 }
 
+/** 選択肢のボタンと、その横のℹ️（解説のモーダル。#334）。解説の無い選択肢（サーバーにだけ足されたもの）は、ℹ️を出さない */
+function Choice({ group, name, help, children }: { group: string; name: string; help?: HelpItem[]; children: ReactNode }) {
+  return (
+    <div className="choice">
+      {children}
+      {help && (
+        <InfoButton label={`${group}「${name}」`} title={`${group}: ${name}`}>
+          <dl className="help-items">
+            {help.map((h) => <div key={h.heading}><dt>{h.heading}</dt><dd>{h.text}</dd></div>)}
+          </dl>
+        </InfoButton>
+      )}
+    </div>
+  )
+}
+
 /** 学習の量と、操作のしかた（どちらも、選んで押す） */
 export function ModePicker({ form, options, set }: FormProps) {
   return (
@@ -16,18 +35,22 @@ export function ModePicker({ form, options, set }: FormProps) {
     <div className="pick" id="modes-label">学習の量</div>
     <div className="ctl-row chips" id="modes" role="group" aria-labelledby="modes-label" style={{ marginTop: 0 }}>
       {Object.entries(options.modes).map(([m, steps]) => (
-        <button key={m} type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
-          {MODE_LABEL[m] ?? m}
-          <small>{steps.toLocaleString('ja-JP')}</small>
-        </button>
+        <Choice key={m} group="学習の量" name={MODE_LABEL[m] ?? m} help={MODE_HELP[m]}>
+          <button type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
+            {MODE_LABEL[m] ?? m}
+            <small>{steps.toLocaleString('ja-JP')}</small>
+          </button>
+        </Choice>
       ))}
     </div>
     <div className="pick" id="action-modes-label">操作のしかた</div>
     <div className="ctl-row chips" id="action-modes" role="group" aria-labelledby="action-modes-label" style={{ marginTop: 0 }}>
       {options.action_modes.map((a) => (
-        <button key={a} type="button" data-action={a} className={a === form.actionMode ? 'on' : ''} onClick={() => set({ actionMode: a })}>
-          {ACTION_LABEL[a] ?? a}
-        </button>
+        <Choice key={a} group="操作のしかた" name={ACTION_LABEL[a] ?? a} help={ACTION_HELP[a]}>
+          <button type="button" data-action={a} className={a === form.actionMode ? 'on' : ''} onClick={() => set({ actionMode: a })}>
+            {ACTION_LABEL[a] ?? a}
+          </button>
+        </Choice>
       ))}
     </div>
     </>
@@ -100,9 +123,11 @@ export function ReactionPanel({ form, options, set }: FormProps) {
       <summary>人間らしさ（反応の遅れ）<span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
       <div className="ctl-row chips" id="reactions">
         {options.reactions.map((r) => (
-          <button key={r} type="button" data-reaction={r} className={r === form.reaction ? 'on' : ''} disabled={locked && r !== 'none'} onClick={() => set({ reaction: r })}>
-            {REACTION_LABEL[r] ?? r}
-          </button>
+          <Choice key={r} group="人間らしさ" name={REACTION_LABEL[r] ?? r} help={REACTION_HELP[r]}>
+            <button type="button" data-reaction={r} className={r === form.reaction ? 'on' : ''} disabled={locked && r !== 'none'} onClick={() => set({ reaction: r })}>
+              {REACTION_LABEL[r] ?? r}
+            </button>
+          </Choice>
         ))}
       </div>
       <div className="hint" id="reaction-hint">{locked ? 'AIが先読み距離を決める方式では、反応の遅れは、まだ指定できません。' : (REACTION_HINT[form.reaction] ?? '')}</div>
