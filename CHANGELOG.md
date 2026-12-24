@@ -1,3 +1,10 @@
+# [1.61.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.60.0...v1.61.0) (2026-12-24)
+
+
+### Features
+
+* **train:** 学習の選択肢に、ℹ️の解説のモーダルを足す ([#387](https://github.com/uchi-stock/toio-Racing-Lab/issues/387)) ([b6d6bf9](https://github.com/uchi-stock/toio-Racing-Lab/commit/b6d6bf98f9bdf19e22b614157b90f8b31981daa2)), closes [#334](https://github.com/uchi-stock/toio-Racing-Lab/issues/334)
+
 # [1.60.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.2...v1.60.0) (2026-12-24)
 
 
