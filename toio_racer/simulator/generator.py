@@ -14,6 +14,7 @@ from functools import lru_cache
 import numpy as np
 
 from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y, a4_fit_area
+from .layouts import turtle_closed
 from .svg_layouts import FUJI_D, parse_path, resample
 from .track import Track
 
@@ -27,12 +28,13 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "tough", "any")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "driving_school_like", "tough", "any")
 # fuji_like は、富士スピードウェイの形を元に、一部を変えた形（#117）。「any」には混ぜない（既存のシードの結果を変えないため）
 # shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
 ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
-# 難しい用（#232）。富士のような、左右のカーブ・ヘアピン・切り返しだけを、シードごとに入れ替える
-TOUGH_SHAPES = ("fuji_like", "hairpin", "chicane")
+# 難しい用（#232）。富士のような、左右のカーブ・ヘアピン・切り返しだけを、シードごとに入れ替える。
+# 教習所風（直角に近い角の連続。#297）も混ぜる。固定の教習所そのものは、評価用のまま学習に出さない
+TOUGH_SHAPES = ("fuji_like", "hairpin", "chicane", "driving_school_like")
 
 
 @dataclass(frozen=True)
@@ -46,7 +48,7 @@ class CourseConditions:
     size: Range = (90.0, 150.0)  # コースの大きさ（基準の半径）
     complexity: Range = (0.1, 1.0)  # 複雑さ（大きいほど曲がりくねる）
     aspect: Range = (0.7, 1.4)  # 横長さ（横 / 縦）
-    shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane / fuji_like（富士を元に、一部を変えた形）
+    shape: str = "mixed"  # コースの型: mixed / oval / s_curve / hairpin / chicane / fuji_like（富士風）/ driving_school_like（教習所風）
     fit_mat: bool = False  # 公式プレイマットに収める（路面を含めて、縁から余白を残す）
     fit_a4: bool = False  # A4（横）1枚に、実寸で印刷できる大きさに収める（#47）。マットの中心に置く
     # 曲がりの下限（中心線の最小曲率半径 / コース幅）。小さいほど、急な曲がりのコースも作る。既定は、これまでと同じ（#99）。
@@ -266,12 +268,46 @@ def _fuji_like_points(rng: np.random.Generator) -> np.ndarray:
     return p - (p.max(axis=0) + p.min(axis=0)) / 2.0
 
 
+def _driving_school_like_points(rng: np.random.Generator, width: float, cond: CourseConditions) -> np.ndarray:
+    """教習所風の形（#297）。四角形に近い外周に、クランクとS字を入れる。
+
+    固定の教習所（評価用）そのものは使わず、直角に近い角が続く形の傾向だけを、
+    シードごとに角の半径・クランクとS字の位置・辺の長さ・左右反転・走行方向を変えて作る。
+    角の半径は、曲がりの下限（``min_radius_ratio``）を満たす範囲で、道幅に対して決める。
+    """
+    ratio = cond.min_radius_ratio
+    r = width * rng.uniform(max(0.55, ratio * 1.1), max(0.85, ratio * 1.4))
+    phi = rng.uniform(35.0, 60.0)  # S字の曲がり
+    cmds = [
+        ("S", width * rng.uniform(0.5, 2.5)),  # 上辺の前半
+        ("A", r, -90.0), ("A", r, 90.0),  # クランク（直角に曲がって、直角に戻る段差）
+        ("S", None),  # 上辺の続き（自動）
+        ("A", r, -90.0),  # 右上
+        ("S", None),  # 右辺（自動）
+        ("A", r, -90.0),  # 右下
+        ("S", width * rng.uniform(0.5, 2.5)),  # 下辺の前半
+        ("A", r, -phi), ("A", r, phi),  # S字
+        ("S", width * rng.uniform(2.0, 4.5)),  # 下辺の続き
+        ("A", r, -90.0),  # 左下
+        ("S", width * rng.uniform(1.5, 3.5)),  # 左辺
+        ("A", r, -90.0),  # 左上
+    ]
+    pts = turtle_closed(cmds, step=2.0)
+    if rng.random() < 0.5:  # 左右反転
+        pts[:, 0] *= -1.0
+    if rng.random() < 0.5:  # 走行方向の反転
+        pts = pts[::-1]
+    return pts
+
+
 def _shape_points(rng: np.random.Generator, cond: CourseConditions, width: float, base: float, aspect: float):
     """コースの型ごとの中心線（原点まわり）。"""
     shape = cond.shape
     t = np.linspace(0.0, 2.0 * np.pi, 720, endpoint=False)
     if shape == "fuji_like":
         return _fuji_like_points(rng)
+    if shape == "driving_school_like":
+        return _driving_school_like_points(rng, width, cond)
     if shape == "oval":  # 楕円
         return np.stack([base * aspect * np.cos(t), base * np.sin(t)], axis=1)
     if shape == "s_curve":  # 長い直線2本が、どちらもゆるいS字にうねる
