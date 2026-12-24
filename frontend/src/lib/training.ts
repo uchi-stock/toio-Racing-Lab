@@ -157,6 +157,7 @@ export const COURSE_CHOICES: { id: string; label: string; hint: string; track_se
   { id: 'standard', label: '標準', hint: 'ふつうのカーブ', track_set: { difficulty: 'standard' } },
   { id: 'easy', label: '易しい', hint: 'ゆるいカーブ', track_set: { difficulty: 'easy' } },
   { id: 'hard', label: '難しい', hint: '細い道・ヘアピン・左右カーブ', track_set: { difficulty: 'hard' } },
+  { id: 'expert', label: '最難', hint: '鈴鹿風・長い直線とヘアピンの連続', track_set: { difficulty: 'expert' } },
   { id: 'a4-tight', label: 'A4に収まる細い道', hint: '固定コースに近い。実機向き', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
 ]
 
@@ -193,6 +194,7 @@ export const defaultForm = (options: Options): Form => ({
 const courseChoiceFor = (cc: Run['course_conditions']): string | null => {
   if (!cc || typeof cc === 'string') return null
   if (cc.shape === 'tough') return 'hard'
+  if (cc.shape === 'suzuka_like') return 'expert'
   if (cc.shape === 'any' && cc.fit_a4 && cc.min_radius_ratio != null && Math.abs(cc.min_radius_ratio - 0.4) < 1e-6) return 'a4-tight'
   return null
 }
