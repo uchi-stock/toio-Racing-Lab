@@ -72,7 +72,10 @@ function expiresAtOf(token) {
   ok(!!card && card.total, "学習: 完了したカードに、固定コースのタイムが出る");
 
   // 4) 走行結果: 「自分の学習」として、結果の一覧に出る
-  await pg.goto(`${base}/results.html`);
+  // 一覧は、上位10件だけを出す（#342）。初期の並び（合計の昇順）では、直後の最小の学習は、遅くて10件に入らない。
+  // 日時の新しい順で開く（新しい学習が、先頭に並ぶ）。
+  const NEWEST = "sort=created&dir=desc";
+  await pg.goto(`${base}/results.html?${NEWEST}`);
   await pg.waitForSelector("#table", { timeout: 30000 }).catch(() => {});
   // 自分の学習は、固定コースの表ができたあとに、APIから読み込まれる。出るまで待つ（最大30秒）
   await pg.waitForSelector("#table .mine-tag", { timeout: 30000 }).catch(() => {});
@@ -82,7 +85,7 @@ function expiresAtOf(token) {
     // 出なかったときは、どの版になら出るかを調べて、理由が分かるようにする（版が違うと、既定の版には出ない）
     const found = [];
     for (const v of ["v6", "v5", "v4", "v3", "v2", "v1"]) {
-      await pg.goto(`${base}/results.html?v=${v}`);
+      await pg.goto(`${base}/results.html?v=${v}&${NEWEST}`);
       await pg.waitForSelector("#table .mine-tag", { timeout: 6000 }).catch(() => {});
       if ((await pg.locator("#table .mine-tag").count()) >= 1) found.push(v);
     }
