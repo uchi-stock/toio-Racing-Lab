@@ -73,7 +73,7 @@ def test_env_generates_courses_within_conditions():
 from toio_racer.simulator.generator import SHAPES  # noqa: E402
 
 
-@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "any", "fuji_like", "tough")])  # any は型を混ぜる指定、fuji_like は細い道の条件が必要（tests/test_fuji_like.py）
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "any", "fuji_like", "tough", "suzuka_like")])  # any は型を混ぜる指定、fuji_like・suzuka_like は細い道の条件が必要（tests/test_fuji_like.py）
 def test_each_shape_generates_valid_closed_courses(shape):
     cond = CourseConditions(shape=shape)
     for seed in range(20000, 20012):
@@ -83,7 +83,7 @@ def test_each_shape_generates_valid_closed_courses(shape):
         assert t.name.startswith(shape)
 
 
-@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "fuji_like", "tough")])
+@pytest.mark.parametrize("shape", [s for s in SHAPES if s not in ("mixed", "fuji_like", "tough", "suzuka_like")])
 def test_shape_is_reproducible(shape):
     cond = CourseConditions(shape=shape)
     assert np.array_equal(generate_track(7, conditions=cond).points, generate_track(7, conditions=cond).points)
