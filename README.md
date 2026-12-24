@@ -85,6 +85,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [ログイン後の自動確認](docs/login-verification.md) | 確認専用の系統と、ブラウザでの確認 |
 |  | [技術構成の判断](docs/tech-stack.md) | 標準構成との比較と、判断の記録 |
 |  | [テストとカバレッジ](docs/testing.md) | テストの種類と、品質の基準 |
+|  | [`@claude`で作業を頼む](docs/claude-mention.md) | スマホから、Issueのコメントで、Claudeに作業を頼む |
 | 実機のtoio | [実機toio連携の設計](docs/real-toio-design.md) | 共通インターフェース・実機制御・安全制御 |
 |  | [toioとのBLE接続](docs/toio-ble.md) | BLE接続と位置の取得 |
 |  | [toioの実寸・仕様](docs/toio-specs.md) | 本体の大きさ・位置情報・公式の仕様（出典つき） |
