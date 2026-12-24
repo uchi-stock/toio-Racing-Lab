@@ -32,7 +32,7 @@ jobs:
       AWS_DEFAULT_REGION: ap-northeast-1
       STACK: toio-lab-verify
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: アカウントIDをマスクする
         run: |
           ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
@@ -78,7 +78,7 @@ jobs:
       AWS_DEFAULT_REGION: ap-northeast-1
       STACK: toio-lab-verify-api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.15"
