@@ -1,3 +1,10 @@
+## [1.59.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.0...v1.59.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **frontend:** 日時が空の結果を、日時の並べ替えで末尾にする（[#374](https://github.com/uchi-stock/toio-Racing-Lab/issues/374)） ([#375](https://github.com/uchi-stock/toio-Racing-Lab/issues/375)) ([c6abf8d](https://github.com/uchi-stock/toio-Racing-Lab/commit/c6abf8d372ed0cd2be9fc60cf6a12e86f474c563))
+
 # [1.59.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.58.1...v1.59.0) (2026-12-24)
 
 
