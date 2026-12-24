@@ -11,15 +11,15 @@ export const VERSION_BUTTON_ORDER: Version[] = ['v7', 'k1', 'v6', 'v5', 'v4', 'v
 /** 固定コースとコース集の、行き来のリンク（プレビュー・手動運転に出す） */
 export function collectionSwitch(version: Version): { href: string; label: string } {
   return version === COLLECTION_VERSION
-    ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コース（オーバル・富士・教習所）に戻る' }
-    : { href: `?v=${COLLECTION_VERSION}`, label: 'コース集（鈴鹿サーキットなど）を見る →' }
+    ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コースに戻る' }
+    : { href: `?v=${COLLECTION_VERSION}`, label: 'コースを見る →' }
 }
 
 export const MM_PER_UNIT = 1.38 // 1ユニットあたりのmm（公式プレイマットの座標から導いた値）
 
 export const VERSION_INFO: Record<Version, string> = {
   v7: '',
-  k1: 'コース集です。国内のカートコースの公式の案内図から、A3に収まる形にしました。実際の全長・幅員は、コースの情報に出ます。道幅は、toioが通れる幅にしたため、実際より広くなっています。印刷用PDFがあります。',
+  k1: '国内のカートコースを、A3に収まる形にしたものです。実際の全長・幅員は、コースの情報に出ます。道幅は、実際より広くなっています。印刷用PDFがあります。',
   v6: '旧版（v6）を表示中です。v7と同じコースですが、車に旋回の限界が無い条件で計測しました（速いまま急カーブに入っても、曲がれます）。印刷用PDFがあります。',
   v5: '旧コース（v5）を表示中です。v6と同じ形で、A4に収まる大きさです（道幅は、オーバル約36mm・富士約22mm・教習所約19mm）。印刷用PDFがあります。',
   v4: '旧コース（v4）を表示中です。富士スピードウェイ・教習所の形が、v5・v6とは違います（道幅は26）。印刷用PDFがあります。',

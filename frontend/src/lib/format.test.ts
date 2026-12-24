@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatJst } from './format'
+import { formatJst, formatJstShort } from './format'
 
 describe('formatJst', () => {
   it('UTCの時刻に、9時間を足して、日本時間で表す', () => {
@@ -19,5 +19,9 @@ describe('formatJst', () => {
   })
   it('読めない値は、そのまま返す', () => {
     expect(formatJst('不明')).toBe('不明')
+  })
+  it('短い日時は、月-日 時:分（日本時間）。読めない値は、そのまま（#341）', () => {
+    expect(formatJstShort('2026-12-22T01:35:50+00:00')).toBe('12-22 10:35')
+    expect(formatJstShort('不明')).toBe('不明')
   })
 })

@@ -33,7 +33,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 0b) コース集（k1。国内のカートコース。#63）: プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
   await pg.goto(`${base}/?v=k1&course=suzuka-south`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
-  ok((await pg.locator("#courses button").count()) === 2, "コース集: 鈴鹿サーキット南コース風・鈴鹿サーキット（レーシングコース）風が出る");
+  ok((await pg.locator("#courses button").count()) === 2, "コース: 鈴鹿南コース風・鈴鹿サーキット風が出る");
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v7", "コース集: 固定コースに戻るリンクがある");
   await pg.goto(`${base}/info.html?v=k1&course=suzuka-south&model=pure-pursuit`);

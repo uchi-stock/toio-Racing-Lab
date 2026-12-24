@@ -20,12 +20,12 @@ describe('版ごとの扱い', () => {
   })
   it('コース集（k1。#63）: 印刷PDFは、print/collection/。版のボタンは、現在の版の次に並ぶ', () => {
     expect(printDir('k1')).toBe('print/collection/')
-    expect(VERSION_INFO.k1).toContain('コース集')
+    expect(VERSION_INFO.k1).toContain('カートコース')
     expect(VERSION_BUTTON_ORDER.slice(0, 2)).toEqual(['v7', 'k1'])
     expect([...VERSION_BUTTON_ORDER].sort()).toEqual([...VERSIONS].sort()) // 版を足したとき、ボタンの並びに入れ忘れない
   })
   it('固定コースとコース集の、行き来のリンクを作る', () => {
-    expect(collectionSwitch('v7')).toEqual({ href: '?v=k1', label: 'コース集（鈴鹿サーキットなど）を見る →' })
+    expect(collectionSwitch('v7')).toEqual({ href: '?v=k1', label: 'コースを見る →' })
     expect(collectionSwitch(COLLECTION_VERSION).href).toBe('?v=v7')
     expect(collectionSwitch('v5').href).toBe('?v=k1')
   })

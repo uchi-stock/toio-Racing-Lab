@@ -65,7 +65,7 @@ describe('走行結果: 自分のクラウド学習（#250）', () => {
     await waitFor(() => expect(rowIds(container)).toContain('cloud-t1'))
     fireEvent.click(container.querySelector('#kind-filter button[data-kind="mine"]') as HTMLElement)
     expect(rowIds(container).sort()).toEqual(['cloud-t1', 'cloud-t5'])
-    fireEvent.click(container.querySelector('#kind-filter button[data-kind="ppo"]') as HTMLElement) // AI（学習）には、自分の学習も含まれる
+    fireEvent.click(container.querySelector('#kind-filter button[data-kind="ppo"]') as HTMLElement) // AIには、自分の学習も含まれる
     expect(rowIds(container)).toContain('cloud-t1')
     openDetail(container, 'cloud-t1')
     expect(modal(container)?.textContent).toContain('基準との差') // 基準は、絞る前の全体から選ぶ

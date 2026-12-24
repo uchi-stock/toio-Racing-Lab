@@ -43,15 +43,22 @@ describe('sortTable（見出しでの並べ替え。#236）', () => {
     const o = lap('o', 9, 10, { created: '2026-12-20T00:00:00+00:00' }), n = lap('n', 9, 10, { created: '2026-12-22T09:00:00+00:00' })
     expect(sortTable([o, n], { col: 'fuji', dir: 'asc' }).map((r) => r.id)).toEqual(['n', 'o'])
   })
-  it('nextSort: 同じ列は向きを逆に。違う列は、その列の昇順', () => {
+  it('日時: 最新順（降順）・古い順（昇順）で並べ替えられる（#341）', () => {
+    const o = lap('o', 9, 10, { created: '2026-12-20T00:00:00+00:00' }), n = lap('n', 9, 10, { created: '2026-12-22T09:00:00+00:00' })
+    expect(sortTable([o, n], { col: 'created', dir: 'desc' }).map((r) => r.id)).toEqual(['n', 'o'])
+    expect(sortTable([o, n], { col: 'created', dir: 'asc' }).map((r) => r.id)).toEqual(['o', 'n'])
+  })
+  it('nextSort: 同じ列は向きを逆に。違う列は、その列の昇順。日時は最新順から（#341）', () => {
     expect(nextSort({ col: 'total', dir: 'asc' }, 'total')).toEqual({ col: 'total', dir: 'desc' })
     expect(nextSort({ col: 'total', dir: 'desc' }, 'total')).toEqual({ col: 'total', dir: 'asc' })
     expect(nextSort({ col: 'total', dir: 'desc' }, 'fuji')).toEqual({ col: 'fuji', dir: 'asc' })
+    expect(nextSort({ col: 'total', dir: 'asc' }, 'created')).toEqual({ col: 'created', dir: 'desc' })
   })
   it('アドレス: 読み取り（無効な列・向きは既定）と、書き出し（既定のときは何も足さない）', () => {
     const p = (q: string) => new URLSearchParams(q)
     expect(parseSort(p('sort=fuji&dir=desc'), ['oval', 'fuji'])).toEqual({ col: 'fuji', dir: 'desc' })
     expect(parseSort(p('sort=name'), ['fuji'])).toEqual({ col: 'name', dir: 'asc' })
+    expect(parseSort(p('sort=created&dir=desc'), ['fuji'])).toEqual({ col: 'created', dir: 'desc' })
     expect(parseSort(p('sort=zzz&dir=desc'), ['fuji'])).toEqual(DEFAULT_SORT)
     expect(parseSort(p(''), ['fuji'])).toEqual(DEFAULT_SORT)
     expect(sortQuery(DEFAULT_SORT)).toBe('')
@@ -96,7 +103,7 @@ describe('結果の種別（第三の種別: 先読み調整。#171）', () => {
   const run = (kind: string) => ({ id: 'x', name: 'x', kind, created: '', summary: { completed: 0, total_time: null } }) as Run
 
   it('3つの種別に、表示名がある。知らない種別は、そのまま出す', () => {
-    expect(kindLabel(run('ppo'))).toBe('AI（学習）')
+    expect(kindLabel(run('ppo'))).toBe('AI')
     expect(kindLabel(run('pure_pursuit'))).toBe('基準')
     expect(kindLabel(run('adaptive_pure_pursuit'))).toBe('先読み調整')
     expect(kindLabel(run('other'))).toBe('other')

@@ -87,7 +87,7 @@ describe('Preview', () => {
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v7'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
     expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
-    expect(document.querySelector('#verinfo')?.textContent).toContain('コース集')
+    expect(document.querySelector('#verinfo')?.textContent).toContain('カートコース')
     cleanup()
     history.replaceState(null, '', '/')
     render(<Preview />)
