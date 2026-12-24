@@ -170,6 +170,7 @@ def test_laps_only_for_own_completed_trainings(parts):
 def test_options_and_estimate_give_the_screen_its_defaults(parts):
     _, _, svc = parts
     status, opt = svc.options("google:1")
+    assert opt["courses"] == ["normal", "hard", "expert"]  # 学習に使うコースの三択（#338）
     assert status == 200 and opt["modes"]["standard"] == 200_000 and opt["reward_defaults"]["progress"] == 1.0
     assert opt["budget"] == 0.10 and opt["limits"]["remaining_today"] == 3 and "discrete" in opt["action_modes"] and {"lookahead", "lookahead_speed"} <= set(opt["action_modes"])
     status, est = svc.estimate({"training_config": {"mode": "quick", "action_mode": "discrete"}})

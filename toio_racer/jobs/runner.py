@@ -20,6 +20,9 @@ ACTION_MODES = ("continuous", "discrete", "lookahead", "lookahead_speed", "looka
 # 先読み方式（AIが先読み距離、または先読み距離と目標速度を決める。#171・#287）。反応の遅れ（人間らしさ）は、まだ対応していない
 LOOKAHEAD_MODES = ("lookahead", "lookahead_speed", "lookahead_speed_residual")
 REACTIONS = ("none", "fast", "human")
+# 学習画面で選べるコース（#338。画面の COURSE_CHOICES の id と同じ。tests/test_course_choices.py で一致を確認）。track_set の difficulty に入れる
+# 以前の選択肢（easy・standard など）の依頼も、これまでどおり受け付ける
+COURSES = ("normal", "hard", "expert")
 HYPERPARAMETERS = ("learning_rate", "batch_size", "n_steps", "gamma", "ent_coef")
 # 画面で変えられる報酬の重みの範囲（最小, 最大）。画面のスライダー（frontend/src/lib/training.ts の REWARD_FIELDS）と同じ（#170。tests/test_reward_ranges.py で一致を確認）
 # 範囲の外（極端な値）は、学習が壊れるため、サーバー側でも断る。ここに無い項目（コースアウトの減点など）は、画面から変えられない

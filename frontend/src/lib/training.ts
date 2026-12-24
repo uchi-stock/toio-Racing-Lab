@@ -152,14 +152,25 @@ export const REWARD_FIELDS: RewardField[] = [
   { key: 'inner_proximity', label: 'カーブの内側に寄りすぎる損', hint: '大きいほど、カーブで内側に巻き込むことを嫌う', min: 0, max: 1, step: 0.05 },
 ]
 
-/** コースの選び方（学習に使うコースの条件）。 */
+/** コースの選び方（学習に使うコースの条件）。track_set は、サーバー側が受け付ける形（tests/test_course_choices.py で確認）。 */
 export const COURSE_CHOICES: { id: string; label: string; hint: string; track_set: Record<string, unknown> }[] = [
-  { id: 'standard', label: '標準', hint: 'ふつうのカーブ', track_set: { difficulty: 'standard' } },
-  { id: 'easy', label: '易しい', hint: 'ゆるいカーブ', track_set: { difficulty: 'easy' } },
+  { id: 'normal', label: 'ふつう', hint: 'ゆるいカーブから、A4に収まるきついカーブまで', track_set: { difficulty: 'normal' } },
   { id: 'hard', label: '難しい', hint: '細い道・ヘアピン・左右カーブ', track_set: { difficulty: 'hard' } },
   { id: 'expert', label: '最難', hint: '鈴鹿風・長い直線とヘアピンの連続', track_set: { difficulty: 'expert' } },
-  { id: 'a4-tight', label: 'A4に収まる細い道', hint: '固定コースに近い。実機向き', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
 ]
+
+/** 以前の選択肢（#338で「ふつう」にまとめた）。過去の学習の条件を、名前で見せるために残す。新しくは選べない。 */
+export const OLD_COURSE_CHOICES: { id: string; label: string; track_set: Record<string, unknown> }[] = [
+  { id: 'standard', label: '標準', track_set: { difficulty: 'standard' } },
+  { id: 'easy', label: '易しい', track_set: { difficulty: 'easy' } },
+  { id: 'a4-tight', label: 'A4に収まる細い道', track_set: { difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 } },
+]
+
+/** 選び方のidを、今の選択肢のidにそろえる。以前の選択肢（易しい・標準・A4に収まる細い道）は、「ふつう」。知らないidは null。 */
+export const currentCourseChoice = (id: string | undefined): string | null => {
+  if (OLD_COURSE_CHOICES.some((c) => c.id === id)) return 'normal'
+  return COURSE_CHOICES.find((c) => c.id === id)?.id ?? null
+}
 
 /** 既定と違う重み（画面で変えた項目）の数。数でない値（空欄など）は、数えない。 */
 export const changedWeightCount = (weights: Record<string, number>, defaults: Record<string, number>): number =>
@@ -184,20 +195,25 @@ export interface Form {
 
 /** 学習画面の、初めの設定（設定の初期値を読んだあと） */
 export const defaultForm = (options: Options): Form => ({
-  mode: 'quick', actionMode: 'discrete', reaction: 'none', weights: { ...options.reward_defaults }, course: 'a4-tight', parent: '',
+  mode: 'quick', actionMode: 'discrete', reaction: 'none', weights: { ...options.reward_defaults }, course: 'normal', parent: '',
 })
 
 /**
  * 結果の「学習のコースの条件」から、この画面の「コースの選び方」を探す。合うものが無ければ null。
- * 画面で選べるのは、学習の依頼で作れる4種類だけ。コマンドで学習した結果の条件（富士風など）は、合わない。
+ * 画面で選べるのは、学習の依頼で作れる3種類だけ。コマンドで学習した結果の条件（富士風など）は、合わない。
  */
 const courseChoiceFor = (cc: Run['course_conditions']): string | null => {
   if (!cc || typeof cc === 'string') return null
+  if (cc.shape === 'normal') return 'normal'
   if (cc.shape === 'tough') return 'hard'
   if (cc.shape === 'suzuka_like') return 'expert'
-  if (cc.shape === 'any' && cc.fit_a4 && cc.min_radius_ratio != null && Math.abs(cc.min_radius_ratio - 0.4) < 1e-6) return 'a4-tight'
+  if (cc.shape === 'any' && cc.fit_a4 && cc.min_radius_ratio != null && Math.abs(cc.min_radius_ratio - 0.4) < 1e-6) return 'normal'
   return null
 }
+
+/** 結果の「コースの選び方」（今の選択肢のid）。設定の引き継ぎと、結果どうしの比較（#335）で、同じ扱いにする。分からなければ null。 */
+export const courseChoiceOfRun = (run: Run): string | null =>
+  currentCourseChoice(run.course_choice) ?? courseChoiceFor(run.course_conditions) // クラウド学習の結果は、選んだidを持っている
 
 /** 学習の量（ステップ数）に合う「量」の種類。ぴったり無ければ、いちばん近いもの（近似したかも返す）。 */
 function modeFor(steps: number | undefined, modes: Record<string, number>, fallback: string): { mode: string; approx: boolean } {
@@ -242,8 +258,7 @@ function applyWeights(form: Form, run: Run): string | null {
 }
 
 function applyCourse(form: Form, run: Run): string | null {
-  const known = COURSE_CHOICES.some((c) => c.id === run.course_choice) // クラウド学習の結果は、選んだidを持っている
-  const choice = known ? run.course_choice : courseChoiceFor(run.course_conditions)
+  const choice = courseChoiceOfRun(run)
   if (choice) {
     form.course = choice
     return null

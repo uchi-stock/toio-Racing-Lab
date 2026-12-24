@@ -68,13 +68,13 @@ export function CourseCards({ form, set }: Pick<FormProps, 'form' | 'set'>) {
           key={c.id} type="button" role="radio" aria-checked={c.id === form.course} data-course-choice={c.id}
           className={c.id === form.course ? 'on' : ''} onClick={() => set({ course: c.id })}
         >
-          <CourseShape id={c.id} />
+          <CourseShapes id={c.id} />
           <b>{c.label}</b>
           <small>{c.hint}</small>
         </button>
       ))}
     </div>
-    <p className="hint" id="course-shape-note">絵は見本の1例です。学習のたびに、コースの形は変わります。</p>
+    <p className="hint" id="course-shape-note">絵は見本の例です。学習のたびに、コースの形は変わります。</p>
     </>
   )
 }
@@ -135,10 +135,17 @@ export function ReactionPanel({ form, options, set }: FormProps) {
   )
 }
 
-/** コースのカードの絵。上から見た道の形（実際のコース生成の形。scripts/gen_course_shapes.py）。 */
-export function CourseShape({ id }: { id: string }) {
-  const pts = COURSE_SHAPES[id]
-  if (!pts) return <svg viewBox="0 0 100 70" className="course-shape" aria-hidden="true" />
+/** コースのカードの絵。「ふつう」は、幅のある4つを、小さく並べる（#338）。ほかは1つ */
+function CourseShapes({ id }: { id: string }) {
+  return (
+    <span className="course-shapes">
+      {COURSE_SHAPES[id].map((pts) => <CourseShape key={pts.join(' ')} pts={pts} />)}
+    </span>
+  )
+}
+
+/** 上から見た道の形（実際のコース生成の形。scripts/gen_course_shapes.py）。 */
+function CourseShape({ pts }: { pts: [number, number][] }) {
   const d = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ') + ' Z'
   return (
     <svg viewBox="0 0 100 70" className="course-shape" aria-hidden="true">

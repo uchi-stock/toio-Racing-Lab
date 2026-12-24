@@ -1,6 +1,6 @@
 import { formatJst } from './format'
 import type { Version } from './query'
-import { COURSE_CHOICES, type Job } from './training'
+import { COURSE_CHOICES, OLD_COURSE_CHOICES, type Job } from './training'
 import type { Run } from './types'
 
 // 自分のクラウド学習（学習画面の「学習の結果」）を、走行結果の表の行（Run）に変える（#250）。
@@ -15,8 +15,8 @@ const sameSet = (a: Record<string, unknown>, b: Record<string, unknown>): boolea
   return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k])
 }
 
-/** 学習の依頼の「コースの条件」（track_set）から、学習画面の「コースの選び方」を探す。順序は問わない。 */
-const courseChoiceOf = (trackSet: Record<string, unknown>) => COURSE_CHOICES.find((c) => sameSet(c.track_set, trackSet))
+/** 学習の依頼の「コースの条件」（track_set）から、学習画面の「コースの選び方」を探す。順序は問わない。以前の選択肢の学習は、そのときの名前で見せる（#338）。 */
+const courseChoiceOf = (trackSet: Record<string, unknown>) => [...COURSE_CHOICES, ...OLD_COURSE_CHOICES].find((c) => sameSet(c.track_set, trackSet))
 
 /** 表に出す名前。例: 「自分の学習 12-22 21:48」（日本時間。年と「(JST)」は、省く） */
 const nameOf = (job: Job): string => `自分の学習 ${formatJst(job.created_at, false).replace(' (JST)', '').slice(5)}`

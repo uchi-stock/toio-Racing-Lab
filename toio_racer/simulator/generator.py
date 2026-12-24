@@ -29,13 +29,14 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "driving_school_like", "tough", "suzuka_like", "any")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "driving_school_like", "tough", "suzuka_like", "any", "normal")
 # fuji_like は、富士スピードウェイの形を元に、一部を変えた形（#117）。「any」には混ぜない（既存のシードの結果を変えないため）
 # shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
 ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
 # 難しい用（#232）。富士のような、左右のカーブ・ヘアピン・切り返しだけを、シードごとに入れ替える。
 # 教習所風（直角に近い角の連続。#297）も混ぜる。固定の教習所そのものは、評価用のまま学習に出さない
 TOUGH_SHAPES = ("fuji_like", "hairpin", "chicane", "driving_school_like")
+# normal は、学習画面の「ふつう」（#338）。型ではなく、3つの条件（NORMAL_MIX）を、シードごとに入れ替える
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,11 @@ class CourseConditions:
                     f"fuji_like は、細い道向けです。曲がりの下限（幅 × min_radius_ratio = {radius:.1f}）が大きすぎます。"
                     "幅を狭くするか、min_radius_ratio を下げてください（例: width=12-20 min_radius_ratio=0.4 fit_a4=true）"
                 )
+        if self.shape == "normal" and self != PRESETS["normal"]:  # 混ぜる3つの条件は決まっている。黙って無視せず、断る
+            raise ValueError(
+                "ふつう（normal）は、決まった3つの条件を混ぜるため、幅などの細かい条件は、一緒に指定できません。"
+                "細かく決めるときは、易しい（easy）か標準（standard）を元にしてください"
+            )
         if not 0.2 <= self.min_radius_ratio <= 3.0:
             raise ValueError(f"曲がりの下限（min_radius_ratio）は 0.2〜3.0 で指定してください: {self.min_radius_ratio}")
         longest = self.size[1] * max(1.0, self.aspect[1])
@@ -155,6 +161,14 @@ PRESETS = {
         width=(14.0, 20.0), size=(90.0, 120.0), complexity=(0.7, 1.0), shape="suzuka_like", fit_mat=True, min_radius_ratio=0.4
     ),
 }
+# A4に収まる細い道（学習画面の、以前の選択肢）。標準を、A4に収め、曲がりの下限を固定コースと同じ0.4にしたもの
+A4_TIGHT = replace(PRESETS["standard"], fit_a4=True, min_radius_ratio=0.4)
+# ふつう（#338）: 易しい・標準・A4に収まる細い道を、シードごとに入れ替えて混ぜる（3分の1ずつ）
+NORMAL_MIX = (PRESETS["easy"], PRESETS["standard"], A4_TIGHT)
+# 範囲は、3つの条件を合わせた広さ（記録・表示用）。コースは、NORMAL_MIX のどれか1つの条件で作る
+PRESETS["normal"] = CourseConditions(
+    width=(48.0, 70.0), size=(100.0, 150.0), complexity=(0.05, 0.6), shape="normal", min_radius_ratio=0.4
+)
 
 
 def _fit_area(cond: "CourseConditions") -> tuple[float, float, float]:
@@ -455,7 +469,9 @@ def generate_track(
 ) -> Track:
     """シードからコースを生成する。同じ条件とシードなら、同じコースを返す。"""
     cond = (conditions or CourseConditions()).validate()
-    if cond.shape == "any":
+    if cond.shape == "normal":
+        cond = NORMAL_MIX[seed % len(NORMAL_MIX)]
+    elif cond.shape == "any":
         cond = replace(cond, shape=ANY_SHAPES[seed % len(ANY_SHAPES)])
     elif cond.shape == "tough":
         cond = replace(cond, shape=TOUGH_SHAPES[seed % len(TOUGH_SHAPES)])
