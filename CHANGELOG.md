@@ -1,3 +1,10 @@
+## [1.65.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.65.0...v1.65.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **train:** 「難しい」のカードの絵を、ヘアピンと左右カーブが見える形に作り直す ([#408](https://github.com/uchi-stock/toio-Racing-Lab/issues/408)) ([15005c3](https://github.com/uchi-stock/toio-Racing-Lab/commit/15005c3f8b68799ea7404cfc8ba9ae43e21d5e31))
+
 # [1.65.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.64.0...v1.65.0) (2026-12-24)
 
 
