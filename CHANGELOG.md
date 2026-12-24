@@ -1,3 +1,10 @@
+# [1.60.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.2...v1.60.0) (2026-12-24)
+
+
+### Features
+
+* **urban:** 公道モード第2弾（十字路1つと、進路の選択） ([#381](https://github.com/uchi-stock/toio-Racing-Lab/issues/381)) ([ea9d825](https://github.com/uchi-stock/toio-Racing-Lab/commit/ea9d8251a3771f7b1e506addde3c24d54e726c96))
+
 ## [1.59.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.59.1...v1.59.2) (2026-12-24)
 
 
