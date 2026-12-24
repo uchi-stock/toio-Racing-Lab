@@ -110,7 +110,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   await page.keyboard.press('Escape')
   await expect(help, 'Escで閉じる').toBeHidden()
   await expect(page.locator('#help'), '閉じたら、❓へフォーカスが戻る').toBeFocused()
-  expect(await page.locator('#table th button[data-sort-col]').count(), '見出しは、並べ替えのボタン（モデル・3コース・合計）').toBe(5)
+  expect(await page.locator('#table th button[data-sort-col]').count(), '見出しは、並べ替えのボタン（モデル・3コース・合計・日時）').toBe(6)
   expect(await page.locator('#runs').count(), '表の下の「詳細」の一覧は無い（#227）').toBe(0)
   const rows = () => page.locator('#table tr[data-run-row]').evaluateAll((els) => els.map((e) => e.getAttribute('data-run-row')).join(','))
   const before = await rows()
