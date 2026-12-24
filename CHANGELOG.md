@@ -1,3 +1,10 @@
+# [1.54.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.53.0...v1.54.0) (2026-12-24)
+
+
+### Features
+
+* **generator:** 学習用コース生成に教習所風（driving_school_like）を追加し、難易度「難しい」に混ぜる ([#309](https://github.com/uchi-stock/toio-Racing-Lab/issues/309)) ([3a7cbf9](https://github.com/uchi-stock/toio-Racing-Lab/commit/3a7cbf92bf669371f655aaf221439aea5b4cd003)), closes [#297](https://github.com/uchi-stock/toio-Racing-Lab/issues/297)
+
 # [1.53.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.52.0...v1.53.0) (2026-12-23)
 
 
