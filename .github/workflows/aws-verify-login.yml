@@ -67,7 +67,7 @@ jobs:
           CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer ${TOKEN}x" "$URL/me")
           echo "GET /me（壊した券）: $CODE（401が正しい）"
           test "$CODE" = "401"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
