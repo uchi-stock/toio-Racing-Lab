@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import InfoButton from './InfoButton'
 import { isCloudId, jobToRun } from './lib/cloudRuns'
 import { loadCatalog } from './lib/data'
 import { parseVersion } from './lib/query'
 import { formFromRun, type Form, type Job, type Options } from './lib/training'
 import type { Run } from './lib/types'
+import { TrainSteps } from './TrainGuide'
 
 /** 結果の設定を入れた（または、入れられなかった）ことの案内（#234） */
 export interface Imported {
@@ -58,15 +60,28 @@ async function findRun(id: string, version: string | null, jobs: Job[]): Promise
   return catalog.runs.find((r) => r.id === id)
 }
 
+/**
+ * 引き継ぎの案内。画面の上は、短い1行とℹ️だけ。細かい注意は、ℹ️のモーダルに入れる（#337）。
+ * 行は、自動では消さない。読み込めなかったときの理由は、大事なので、モーダルに隠さず、そのまま出す。
+ */
 export function ImportedNotice({ imported }: { imported: Imported | null }) {
   if (!imported) return null
   if (imported.error) return <div className="info" id="imported" role="status">{imported.error}</div>
   return (
-    <div className="info imported" id="imported" role="status">
-      <b>「{imported.name}」の設定を入れました。</b>変えてから「学習を始める」を押してください（学習は、自動では始まりません）。
-      {imported.notes.length > 0 && (
-        <ul>{imported.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-      )}
+    <div className="info imported" id="imported">
+      <b role="status">「{imported.name}」の設定を入れました。</b>
+      <InfoButton label="引き継いだ設定">
+        <div className="help-body">
+          <p>「{imported.name}」の設定を入れました。変えてから「学習を始める」を押してください（学習は、自動では始まりません）。</p>
+          {imported.notes.length > 0 && (
+            <>
+              <h3>元の結果と違うところ</h3>
+              <ul>{imported.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            </>
+          )}
+          <TrainSteps />
+        </div>
+      </InfoButton>
     </div>
   )
 }
