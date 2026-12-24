@@ -18,6 +18,7 @@ export function formatJst(iso: string, withSeconds = true): string {
 
 /** 表の列に収まる短い日時（月-日 時:分、日本時間）。例: 12-22 10:35（#341） */
 export function formatJstShort(iso: string): string {
+  if (!iso) return '—' // 日時が空のときは、空の表示（#374）
   const text = formatJst(iso, false)
   return text === iso ? iso : text.slice(5, 16)
 }
