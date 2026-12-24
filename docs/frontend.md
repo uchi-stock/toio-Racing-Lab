@@ -39,6 +39,7 @@ frontend/
     ├── Play.tsx          手動運転。lib/play.ts に、走行・コースアウト・ゴール・結果の文面の計算（画面に依存しない）
     ├── Train.tsx         学習画面。lib/training.ts に、APIの呼び出し・設定から依頼への変換・表示の整形・結果から入力を作る formFromRun
     ├── TrainImport.tsx   アドレスの ?from=<結果のid>&v=<版> の設定を、入力に入れる（#234）
+    ├── TrainSimilar.tsx  似た過去の結果と、同じ設定の注意（#335）。近さの計算は lib/similarRuns.ts
     ├── ReplayPlayer.tsx  走行の再生（キャンバス・再生位置・速さ・再生ボタン）。プレビューと学習画面で共用する
     ├── Shell.tsx         見出しとタブ（画面共通）
     ├── lib/data.ts       結果とコースの読み込み、アドレスから選択を決める

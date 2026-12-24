@@ -216,6 +216,15 @@ export function durationText(seconds?: number): string {
   return `${Math.floor(seconds / 60)}分${Math.round(seconds % 60)}秒`
 }
 
+// 学習のパラメータの既定値。画面では変えられない。toio_racer/learning/train.py の train と同じ（tests/test_frontend_defaults.py が、ずれを見張る）
+export const DEFAULT_HYPERPARAMETERS: Record<string, number> = {
+  learning_rate: 0.0003,
+  batch_size: 256,
+  n_steps: 512,
+  gamma: 0.99,
+  ent_coef: 0.0,
+}
+
 export const HYPER_LABELS: Record<string, string> = {
   learning_rate: '学習率',
   batch_size: 'バッチの大きさ',
