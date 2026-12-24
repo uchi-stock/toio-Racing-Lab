@@ -1,3 +1,10 @@
+## [1.57.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.57.0...v1.57.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ci:** 公開後の確認で、並べ替えボタンの数を決め打ちしない ([#363](https://github.com/uchi-stock/toio-Racing-Lab/issues/363)) ([fa8f5e2](https://github.com/uchi-stock/toio-Racing-Lab/commit/fa8f5e2ef30c579036c7b01c52a9b225f7d9de97)), closes [#342](https://github.com/uchi-stock/toio-Racing-Lab/issues/342) [#362](https://github.com/uchi-stock/toio-Racing-Lab/issues/362)
+
 # [1.57.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.56.0...v1.57.0) (2026-12-24)
 
 
