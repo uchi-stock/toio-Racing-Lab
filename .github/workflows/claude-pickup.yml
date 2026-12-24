@@ -1,0 +1,28 @@
+# ラベル ready-for-auto が付いたイシューへ、自動で着手し、PRまで作る（#351）。
+# 中身は、dev-standardsの共通workflow（reusable-claude-pickup.yml）である。
+# 着手してよい条件と、上限（同時に1件・1日10件）は、共通版が見る。
+# 認証情報（CLAUDE_CODE_OAUTH_TOKEN）が未登録のときは、着手せず、理由を実行の記録に残す。
+name: Claude Pickup
+
+on:
+  issues: # zizmor: ignore[dangerous-triggers] 着手してよい人は、共通版が、書き込み権限で絞る
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+  actions: read
+
+jobs:
+  pickup:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.233.0
+    with:
+      # PRの前に、Claudeが検査を動かせるようにする。学習（PPO）は、動かさない（費用がかかるため）
+      node_version: "26"
+      setup_command: npm --prefix frontend ci && python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+      check_tools: Bash(python3 -m pytest:*),Bash(npm --prefix frontend run lint:*),Bash(npm --prefix frontend run test:*),Bash(npm --prefix frontend run build:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
