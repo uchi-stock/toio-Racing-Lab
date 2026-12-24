@@ -35,7 +35,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -119,7 +119,7 @@ jobs:
           echo "存在しないパス: $(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/nothing")"
           echo "書き込み（POST）: $(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$DOMAIN/")"
           echo "ヘッダー: $(curl -sI "https://$DOMAIN/" | grep -i -E '^(strict-transport-security|x-content-type-options|x-frame-options)' | tr -d '\r' | tr '\n' ' ')"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: ブラウザで3画面の動作確認
