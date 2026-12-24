@@ -128,4 +128,4 @@ Pure Pursuitで、道の中心線を追う。そこに、次の処理を足し�
 - 道・ルート・走行: `toio_racer/urban/network.py`・`crossroad.py`
 - 再生用のデータ: `app/results/urban_x1.json`（`python -m toio_racer.urban`で、第1弾のデータと一緒に書き出す）
 - 画面: 「公道」タブの下の、十字路の欄（`frontend/src/CrossRoad.tsx`・`frontend/src/lib/crossroad.ts`）。目的地（直進・左・右）を切り替えると、そのルートの走りを再生する
-- 確認: `tests/test_urban_crossroad.py`・`frontend/src/CrossRoad.test.tsx`・E2E（`frontend/e2e/app.spec.ts`）・公開後の確認（`scripts/e2e-hosting.js`）
+- 確認: `tests/test_urban_crossroad.py`・`frontend/src/CrossRoad.test.tsx`。E2E（`frontend/e2e/app.spec.ts`）・公開後の確認（`scripts/e2e-hosting.js`）も、同じく行う
