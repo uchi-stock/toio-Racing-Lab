@@ -1,3 +1,10 @@
+# [1.56.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.55.0...v1.56.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** ラベルを付けたイシューへ、Claudeが自動で着手する仕組みを入れる ([#354](https://github.com/uchi-stock/toio-Racing-Lab/issues/354)) ([ff7653e](https://github.com/uchi-stock/toio-Racing-Lab/commit/ff7653e827dcb44e72e2c1a760e1f281e5a4d0c3)), closes [#351](https://github.com/uchi-stock/toio-Racing-Lab/issues/351)
+
 # [1.55.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.54.0...v1.55.0) (2026-12-24)
 
 
