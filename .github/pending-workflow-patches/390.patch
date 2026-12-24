@@ -1,0 +1,42 @@
+diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
+index c8cacfa..7524892 100644
+--- a/.github/workflows/cd.yml
++++ b/.github/workflows/cd.yml
+@@ -47,3 +47,37 @@ jobs:
+     if: needs.release.outputs.new_release_published == 'true'
+     uses: ./.github/workflows/aws-verify-login.yml
+     secrets: inherit
++
++  notify-failure:
++    name: "失敗の通知"
++    # CDのどれかのjobが失敗したら、イシュー「CD失敗」で知らせる（#390）。開いているものがあれば、コメントを足す（重複して起票しない）。
++    # needs には、CDの全jobを書く。jobを足したら、下の notify-recovered と合わせて、ここにも足す
++    needs: [release, deploy, verify-login]
++    if: failure()
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    permissions:
++      issues: write
++      actions: read # 失敗した工程の名前と、直前に成功した実行のリンクを、本文に書くため
++    steps:
++      - name: イシューで知らせる
++        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.250.1
++        with:
++          github-token: ${{ secrets.GITHUB_TOKEN }}
++
++  notify-recovered:
++    name: "成功に戻った記録"
++    # 開いているイシュー「CD失敗」があれば、成功に戻ったことをコメントする。起票も、クローズもしない（#390）。
++    # success() は使わない。リリースの無いマージでは、verify-login がskippedになり、success() が成り立たず、記録されないため
++    needs: [release, deploy, verify-login]
++    if: ${{ !failure() && !cancelled() }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    permissions:
++      issues: write
++    steps:
++      - name: 成功に戻ったことをコメントする
++        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.250.1
++        with:
++          github-token: ${{ secrets.GITHUB_TOKEN }}
++          status: success
