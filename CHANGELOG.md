@@ -1,3 +1,10 @@
+# [1.65.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.64.0...v1.65.0) (2026-12-24)
+
+
+### Features
+
+* **train:** 学習を始める前に、似た過去の結果と、同じ設定の注意を出す ([#403](https://github.com/uchi-stock/toio-Racing-Lab/issues/403)) ([1bc8e07](https://github.com/uchi-stock/toio-Racing-Lab/commit/1bc8e07f408d1153f900da64c4096c823e9bf569)), closes [#335](https://github.com/uchi-stock/toio-Racing-Lab/issues/335)
+
 # [1.64.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.63.0...v1.64.0) (2026-12-24)
 
 
