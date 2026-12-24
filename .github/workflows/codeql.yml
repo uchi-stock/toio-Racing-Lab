@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   codeql:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.250.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-codeql.yml@v2.251.0
     with:
       # 画面（TypeScript）と、API・シミュレーター（Python）
       languages: '["javascript-typescript","python"]'
