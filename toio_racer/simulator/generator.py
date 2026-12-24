@@ -306,6 +306,13 @@ SUZUKA_LIKE_ROUNDS = 2  # 押し広げ・丸めの繰り返し回数（本コー
 SUZUKA_LIKE_DEFORM = (0.02, 0.06)  # なめらかなゆがみの大きさ（コースの対角線に対する割合）
 SUZUKA_LIKE_STRETCH = (0.85, 1.2)  # 縦・横を、別々に伸ばす倍率
 SUZUKA_LIKE_TILT_DEG = 10.0  # 向きの小さな傾き（±）
+# 合格の基準（#358）。基準を満たさない形は、捨てて作り直す
+SUZUKA_LIKE_MIN_GAP = 0.01
+SUZUKA_LIKE_MIN_ATTEMPTS = 3000  # 作り直しの回数の下限
+# 評価の公平さ: コース集の「鈴鹿サーキット」の最終の形との、形の違い（svg_layouts.shape_gap。対角線に対する割合）の下限。
+# 学習用の形が、評価で見るコース集の形と、ほぼ同じになると、学習で見たコースで評価することになり、公平でなくなる。
+# 種0〜19の実測は0.018〜0.025（コース集の形に対する、乱れ・伸び縮み・傾きの結果）。下限は、その最小の約半分にした。
+# 小さすぎると、点の間隔のゆらぎ（約0.005。富士風の下限と同じ値）と区別できなくなるため、その2倍を下回らない値にした
 
 
 @lru_cache(maxsize=1)
@@ -407,12 +414,31 @@ def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions)
     if track.min_radius() < cond.min_radius_ratio * width:
         return None
     # 鈴鹿風は、立体交差が、平面では1か所の交差点になる。交差点は除いて、並走する道の間隔だけを見る
-    separation = (
-        kart_courses.parallel_gap(track.points, width, crossings=1) if cond.shape == "suzuka_like" else track.min_separation()
-    )
-    if separation < MIN_SEPARATION_RATIO * width:
+    if cond.shape == "suzuka_like":
+        return track if _suzuka_like_ok(track, cond) else None
+    if track.min_separation() < MIN_SEPARATION_RATIO * width:
         return None
     return track
+
+
+@lru_cache(maxsize=1)
+def _suzuka_final() -> np.ndarray:
+    """コース集の「鈴鹿サーキット」の最終の形（評価で見る形）。公平さの検証用。"""
+    points = kart_courses.build_points(next(c for c in kart_courses.KART_COURSES if c.id == "suzuka-circuit"))
+    points.setflags(write=False)
+    return points
+
+
+def _suzuka_like_ok(track: Track, cond: CourseConditions) -> bool:
+    """鈴鹿風の合格の基準: A3（公式プレイマット）に路面ごと収まる・並走する道の間隔が ``GAP_TARGET`` 以上・
+    曲がりの半径が条件の下限以上（呼び出し側で確認済み）・コース集の鈴鹿とは別の形。立体交差の交差点は除いて、間隔を見る。"""
+    area_w, area_h, margin = _fit_area(CourseConditions(fit_mat=True))
+    size = track.points.max(axis=0) - track.points.min(axis=0)
+    if size[0] + track.width > area_w - 2 * margin + 1e-6 or size[1] + track.width > area_h - 2 * margin + 1e-6:
+        return False
+    if kart_courses.parallel_gap(track.points, track.width, crossings=1) < kart_courses.GAP_TARGET * track.width:
+        return False
+    return svg_layouts.shape_gap(track.points, _suzuka_final()) >= SUZUKA_LIKE_MIN_GAP
 
 
 def generate_track(
@@ -429,6 +455,8 @@ def generate_track(
     elif cond.shape == "tough":
         cond = replace(cond, shape=TOUGH_SHAPES[seed % len(TOUGH_SHAPES)])
     rng = np.random.default_rng(seed)
+    if cond.shape == "suzuka_like":  # 基準が厳しく、合格するのは約0.2〜10%（種0〜19の実測。最大で約700回）。余裕を持って増やす
+        max_attempts = max(max_attempts, SUZUKA_LIKE_MIN_ATTEMPTS)
     for _ in range(max_attempts):
         track = (_try_generate if cond.shape == "mixed" else _try_shape)(rng, spacing, cond)
         if track is not None:
