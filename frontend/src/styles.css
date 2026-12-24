@@ -139,7 +139,9 @@ td.sum { padding: 9px 4px; }
 .course-cards button.on { background: #2a3040; color: inherit; border-color: #ffbe3c; font-weight: normal; }
 .course-cards b { font-size: .9rem; }
 .course-cards small { font-size: .7rem; color: #a6adbb; }
-.course-shape { width: 100%; max-width: 160px; height: auto; }
+.course-cards button:first-child { grid-column: 1 / -1; }
+.course-shapes { display: flex; justify-content: center; gap: 6px; width: 100%; }
+.course-shape { flex: 1 1 0; min-width: 0; max-width: 160px; height: auto; }
 .course-shape .road { fill: none; stroke: #5c6478; stroke-width: 7; stroke-linejoin: round; }
 .course-shape .line { fill: none; stroke: #e8eaf0; stroke-width: .8; stroke-dasharray: 2.5 2.5; stroke-linejoin: round; }
 .course-cards button.on .course-shape .road { stroke: #7b86a3; }

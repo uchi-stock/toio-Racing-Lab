@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ACTION_LABEL, ApiError, buildRequest, formatCost, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi } from './training'
+import { ACTION_LABEL, ApiError, buildRequest, courseChoiceOfRun, currentCourseChoice, defaultForm, formatCost, formFromRun, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Options } from './training'
+import type { Run } from './types'
 
 const REWARD_DEFAULTS = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 }
 
@@ -12,7 +13,7 @@ describe('lib/training', () => {
       reward_config: { speed: 0.3 }, // 空欄（NaN）は、送らない
       track_set: { difficulty: 'hard' }, parent_model_id: 'p1',
     })
-    expect(buildRequest({ ...form, parent: '', course: 'unknown' }, d).track_set).toEqual({ difficulty: 'standard' })
+    expect(buildRequest({ ...form, parent: '', course: 'unknown' }, d).track_set).toEqual({ difficulty: 'normal' })
   })
 
   it('表示の整形・状態', () => {
@@ -34,6 +35,41 @@ describe('lib/training', () => {
     await expect(mk(vi.fn(async () => ({ ok: false, status: 422, json: async () => ({ error: '予算を超えます' }) }) as Response)).list()).rejects.toThrow('予算を超えます')
     await expect(mk(vi.fn(async () => ({ ok: false, status: 500, json: async () => { throw new Error('x') } }) as unknown as Response)).list()).rejects.toThrow('しばらくしてから')
     expect(new ApiError('x', 1).status).toBe(1)
+  })
+})
+
+describe('コースの選び方を、今の三択にそろえる（#338）', () => {
+  const run = (over: Partial<Run>): Run => ({ id: 'r', name: 'r', kind: 'ppo', created: '', summary: { completed: 0, total_time: null }, ...over })
+
+  it('以前の選択肢のidは「ふつう」。今のidは、そのまま。知らないid・無いときは null', () => {
+    expect(['easy', 'standard', 'a4-tight', 'normal', 'hard', 'expert'].map(currentCourseChoice)).toEqual(['normal', 'normal', 'normal', 'normal', 'hard', 'expert'])
+    expect(currentCourseChoice('unknown')).toBeNull()
+    expect(currentCourseChoice(undefined)).toBeNull()
+  })
+
+  it('結果から設定を引き継ぐとき、以前の選択肢は「ふつう」に入る。コースについての注意は、出ない', () => {
+    const options: Options = {
+      modes: { quick: 50000 }, max_timesteps: 1000000, budget: 0.1, action_modes: ['discrete'], reactions: ['none'], hyperparameters: [],
+      reward_defaults: REWARD_DEFAULTS, limits: { per_user_daily: 50, used_today: 0, remaining_today: 50 },
+    }
+    expect(defaultForm(options).course).toBe('normal')
+    const imported = (course_choice: string) => formFromRun(run({ course_choice, course_conditions: '当時の名前' }), options)
+    for (const id of ['easy', 'standard', 'a4-tight']) {
+      expect(imported(id).form.course, id).toBe('normal')
+      expect(imported(id).notes.filter((n) => n.startsWith('コース')), id).toEqual([])
+    }
+    expect(imported('expert').form.course).toBe('expert') // 今の選択肢は、そのまま
+  })
+
+  it('結果どうしを比べるとき、以前の「易しい・標準・A4」と、今の「ふつう」は、同じ選び方になる。難しい・最難とは、別になる', () => {
+    const now = courseChoiceOfRun(run({ course_choice: 'normal' }))
+    for (const id of ['easy', 'standard', 'a4-tight']) expect(courseChoiceOfRun(run({ course_choice: id })), id).toBe(now)
+    expect(courseChoiceOfRun(run({ course_choice: 'hard' }))).not.toBe(now)
+    // 公開している結果は、idが無い。保存された条件から探す
+    expect(courseChoiceOfRun(run({ course_conditions: { shape: 'any', fit_a4: true, min_radius_ratio: 0.4 } }))).toBe(now)
+    expect(courseChoiceOfRun(run({ course_conditions: { shape: 'normal' } }))).toBe(now)
+    expect(courseChoiceOfRun(run({ course_conditions: { shape: 'fuji_like' } }))).toBeNull()
+    expect(courseChoiceOfRun(run({}))).toBeNull()
   })
 })
 

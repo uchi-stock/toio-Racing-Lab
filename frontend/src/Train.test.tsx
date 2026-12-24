@@ -90,7 +90,7 @@ describe('学習画面', () => {
     const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
     expect(sent.training_config).toEqual({ mode: 'standard', action_mode: 'continuous', reaction: 'none' })
     expect(sent.reward_config).toEqual({ speed: 0.3 }) // 変えた重みだけ
-    expect(sent.track_set).toEqual({ difficulty: 'standard', fit_a4: true, min_radius_ratio: 0.4 })
+    expect(sent.track_set).toEqual({ difficulty: 'normal' })
     await waitFor(() => expect(document.querySelector('[data-job="new1"]')).toBeTruthy())
     expect(screen.getByRole('button', { name: /今日の残り 46回/ })).toBeTruthy()
     expect(screen.getByRole('status').textContent).toContain('アプリを閉じても')
@@ -227,13 +227,13 @@ describe('学習画面の設定（#170）', () => {
     render(<Train />)
     await screen.findByRole('button', { name: /学習を始める/ })
     const cards = document.querySelectorAll('#course-cards [role="radio"]')
-    expect(cards).toHaveLength(5)
-    expect(q('#course-shape-note').textContent).toContain('見本の1例') // 絵は、1つのシードの見本（#232）
-    cards.forEach((c) => expect(c.querySelector('svg.course-shape path.road')).toBeTruthy()) // 上から見た道の形
-    expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('true')
+    expect([...cards].map((c) => c.querySelector('b')?.textContent)).toEqual(['ふつう', '難しい', '最難']) // 三択（#338）
+    expect(q('#course-shape-note').textContent).toContain('見本の例') // 絵は、決まったシードの見本（#232）
+    expect([...cards].map((c) => c.querySelectorAll('svg.course-shape path.road').length)).toEqual([4, 1, 1]) // 上から見た道の形。「ふつう」は、幅のある4つ
+    expect(q('[data-course-choice="normal"]').getAttribute('aria-checked')).toBe('true')
     await user.click(q('[data-course-choice="hard"]'))
     expect(q('[data-course-choice="hard"]').getAttribute('aria-checked')).toBe('true')
-    expect(q('[data-course-choice="a4-tight"]').getAttribute('aria-checked')).toBe('false')
+    expect(q('[data-course-choice="normal"]').getAttribute('aria-checked')).toBe('false')
     await user.click(screen.getByRole('button', { name: /学習を始める/ }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(true))
     const sent = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/trainings')).at(-1)!.body as Record<string, unknown>
@@ -317,7 +317,7 @@ const savedRun = (over: Record<string, unknown> = {}) => ({
 describe('formFromRun（結果の設定を、入力にする）', () => {
   it('全て保存されている結果: 同じ設定が入る。続きの学習は、選ばない。入れられない項目が無ければ、注意は出ない', () => {
     const { form, notes } = formFromRun(savedRun(), OPTIONS)
-    expect(form).toMatchObject({ mode: 'standard', actionMode: 'continuous', reaction: 'fast', course: 'a4-tight', parent: '' })
+    expect(form).toMatchObject({ mode: 'standard', actionMode: 'continuous', reaction: 'fast', course: 'normal', parent: '' })
     expect(form.weights).toEqual({ ...OPTIONS.reward_defaults, speed: 0.3, inner_proximity: 0.8 })
     expect(notes).toEqual([])
     expect(OPTIONS.reward_defaults.speed).toBeCloseTo(0.1) // 既定の値の元は、書き換えない
@@ -333,7 +333,7 @@ describe('formFromRun（結果の設定を、入力にする）', () => {
   it('昔の結果（条件が足りない）: 入れられない項目は、既定のまま。保存されていない旨が、項目ごとに出る', () => {
     const old = savedRun({ timesteps: undefined, action_mode: undefined, reaction: undefined, reward_config: undefined, course_conditions: null })
     const { form, notes } = formFromRun(old, OPTIONS)
-    expect(form).toMatchObject({ mode: 'quick', actionMode: 'discrete', reaction: 'none', course: 'a4-tight' })
+    expect(form).toMatchObject({ mode: 'quick', actionMode: 'discrete', reaction: 'none', course: 'normal' })
     expect(form.weights).toEqual(OPTIONS.reward_defaults)
     expect(notes).toEqual([
       '学習の量: 保存されていないため、既定の値です', '操作のしかた: 保存されていないため、既定の値です',
@@ -347,10 +347,10 @@ describe('formFromRun（結果の設定を、入力にする）', () => {
       timesteps: 70000, course_conditions: { shape: 'fuji_like', fit_a4: true, width: [14, 20] }, hyperparameters: { learning_rate: 0.0003 },
     }), OPTIONS)
     expect(form.mode).toBe('quick') // 70,000 に近いのは、50,000
-    expect(form.course).toBe('a4-tight')
+    expect(form.course).toBe('normal')
     expect(notes).toEqual([
       '学習の量: 元は 70,000 ステップ。近い「クイック」にしました',
-      'コースの選び方: 元の条件（富士風、道幅 14〜20、A4に収める）は、この画面で選べないため、既定の「A4に収まる細い道」にしました',
+      'コースの選び方: 元の条件（富士風、道幅 14〜20、A4に収める）は、この画面で選べないため、既定の「ふつう」にしました',
       '学習率などの細かい設定: この画面では変えられないため、既定の値で学習します',
     ])
   })

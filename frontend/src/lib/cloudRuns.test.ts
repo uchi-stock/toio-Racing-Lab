@@ -41,6 +41,10 @@ describe('jobToRun（自分のクラウド学習を、表の行にする。#250�
     expect(jobToRun(v4, null)?.id).toBe('cloud-t1')
   })
 
+  it('今の選択肢（ふつう）の学習は、そのidと名前を持つ（#338）', () => {
+    expect(jobToRun(job({ track_set: { difficulty: 'normal' } }), 'v5')).toMatchObject({ course_choice: 'normal', course_conditions: 'ふつう' })
+  })
+
   it('画面に無いコースの条件は、選び方のidを持たない', () => {
     const run = jobToRun(job({ track_set: { difficulty: 'unknown' } }), 'v5')
     expect(run?.course_choice).toBeUndefined()

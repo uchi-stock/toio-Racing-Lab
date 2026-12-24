@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 from toio_racer.environment.reward import RewardConfig
 from toio_racer.jobs import cost
 from toio_racer.jobs.model import JobStatus, TrainingJob, utcnow
-from toio_racer.jobs.runner import ACTION_MODES, HYPERPARAMETERS, REACTIONS, JobRequestError, submit_job, validate_request
+from toio_racer.jobs.runner import ACTION_MODES, COURSES, HYPERPARAMETERS, REACTIONS, JobRequestError, submit_job, validate_request
 from toio_racer.jobs.store import JobNotFound, JobStore
 
 JST = timezone(timedelta(hours=9))
@@ -73,6 +73,7 @@ class TrainingService:
         return 200, {
             "modes": cost.MODES, "max_timesteps": cost.MAX_TIMESTEPS, "budget": self.budget,
             "action_modes": list(ACTION_MODES), "reactions": list(REACTIONS), "hyperparameters": list(HYPERPARAMETERS),
+            "courses": list(COURSES),
             "reward_defaults": asdict(RewardConfig()), "limits": self._limits_info(used_user, used_all),
         }
 
