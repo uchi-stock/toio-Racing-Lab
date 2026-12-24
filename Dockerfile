@@ -3,7 +3,7 @@
 #   docker run --rm toio-racer-train estimate --mode standard
 #   docker run --rm -v "$PWD/work:/work" toio-racer-train run --request /work/request.json --store-dir /work/jobs --out-dir /work/models
 # クラウド（ECS Fargate）では、`worker --training-id <ID>` で起動する（環境変数 JOB_TABLE・MODEL_BUCKET。#142）
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 WORKDIR /app
