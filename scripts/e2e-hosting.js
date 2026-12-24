@@ -89,7 +89,11 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 2b) 走行結果（#175）: 旧「学習結果」の、モデルごとのカード・成績・パラメータ・並べ替えが、同じ画面にある
   await pg.goto(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr[data-run-row]").length > 2, null, { timeout: 20000 });
-  ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter").count() === 0 && await pg.locator("#table th button[data-sort-col]").count() === 5, "走行結果: 種類の絞り込みがあり、コースの選択ボタンは無く、見出しが並べ替えのボタン");
+  // 見出しの数は、決め打ちしない（日時の列を足した #342 で、5個から6個になり、この確認だけが落ち続けた #362）。
+  // すべての見出しが並べ替えのボタンで、モデル・コース・合計の5個以上あることを確かめる
+  const heads = await pg.locator("#table th").count();
+  const sortHeads = await pg.locator("#table th button[data-sort-col]").count();
+  ok(await pg.locator("#kind-filter button").count() >= 2 && await pg.locator("#course-filter").count() === 0 && sortHeads >= 5 && sortHeads === heads, `走行結果: 種類の絞り込みがあり、コースの選択ボタンは無く、見出しが並べ替えのボタン（見出し ${heads} 個、ボタン ${sortHeads} 個）`);
   ok((await pg.locator("#kind-filter button[data-kind=mine]").count()) === 0, "走行結果: ログイン前は、「自分の学習」の絞り込みが出ない");
   ok((await pg.locator("#verinfo, #howto").count()) === 0, "走行結果: 説明の文章は、画面の上に常には出ない（❓のモーダルへ）");
   await pg.locator("#help").click();
