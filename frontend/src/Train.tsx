@@ -14,6 +14,7 @@ import { RequireLogin, useSession } from './LoginButton'
 import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
 import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
+import { TrainGuide } from './TrainGuide'
 import { ImportedNotice, useImportedSettings } from './TrainImport'
 import { SimilarRuns } from './TrainSimilar'
 
@@ -30,9 +31,13 @@ const simLabel = (open: boolean, loading: boolean) => {
 }
 
 export default function Train() {
+  const session = useSession()
   return (
     <Shell active="train">
-      <h2>学習</h2>
+      <div className="title-row" id="train-guide">
+        <h2>学習</h2>
+        {session && <TrainGuide />}
+      </div>
       <RequireLogin what="学習">
         <TrainBody />
       </RequireLogin>
@@ -167,7 +172,6 @@ function TrainBody() {
 
   return (
     <>
-      <div className="info">設定を決めて「学習を始める」を押します。結果が出るまで、数分かかります。</div>
       <ImportedNotice imported={imported} />
       <section className="train-form" id="train-form">
         <ModePicker form={form} options={options} set={set} />

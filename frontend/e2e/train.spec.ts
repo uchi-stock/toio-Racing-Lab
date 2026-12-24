@@ -94,6 +94,37 @@ test('学習の設定: 全ての選択肢に、ℹ️の解説がある。開い
   expect(errors, 'エラーが無い').toEqual([])
 })
 
+test('学習の手順: 画面の上は短い1行だけ。ℹ️で説明が開き、閉じるボタン・Escで閉じても、設定は変わらない（#337）', async ({ page }, testInfo) => {
+  const started = await openTrain(page)
+  await expect(page.getByText('結果が出るまで、数分かかります'), '長い説明は、画面の上に出さない').toHaveCount(0)
+  await page.locator('[data-mode=standard]').click()
+  await page.locator('[data-course-choice=hard]').click()
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await captureScreenshot(page, testInfo, 'train-guide-line', '学習画面の上（短い1行とℹ️）', { fullPage: false })
+
+  expect((await page.locator('#train-guide').boundingBox())?.height ?? 0, '見出し・短い1行・ℹ️が、1行に収まる').toBeLessThan(60)
+  const info = page.locator('#train-guide .help-btn')
+  const box = await info.boundingBox()
+  expect(Math.min(box?.width ?? 0, box?.height ?? 0), 'ℹ️は、押しやすい大きさ').toBeGreaterThanOrEqual(44)
+  const dialog = page.locator('.sheet[role=dialog]')
+  for (const way of ['閉じるボタン', 'Esc']) {
+    await info.click()
+    await expect(dialog).toContainText('結果が出るまで、数分かかります')
+    await expect(dialog, '開くと、モーダルへフォーカスが移る').toBeFocused()
+    if (way === 'Esc') {
+      await page.keyboard.press('Escape')
+    } else {
+      await captureScreenshot(page, testInfo, 'train-guide', '学習の手順（ℹ️のモーダル）', { fullPage: false })
+      await dialog.getByRole('button', { name: '閉じる' }).click()
+    }
+    await expect(dialog, `${way}で閉じる`).toBeHidden()
+    await expect(page.locator('[data-mode=standard]'), '設定は、変わらない').toHaveClass('on')
+    await expect(page.locator('[data-course-choice=hard]'), '設定は、変わらない').toHaveAttribute('aria-checked', 'true')
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横に、はみ出さない').toBe(true)
+  expect(started, '学習は、始まらない').toEqual([])
+})
+
 test('学習に使うコース: ふつう・難しい・最難の三択。「ふつう」には、4つの絵が並ぶ（#338）', async ({ page }, testInfo) => {
   const started = await openTrain(page)
   const cards = page.locator('#course-cards [role=radio]')
@@ -157,7 +188,16 @@ test('似た過去の結果: 近い順に最大3件。全く同じ設定には�
 
   // 引き継ぎと、結果の詳細
   await items.first().getByRole('link', { name: 'この設定を引き継ぐ' }).click()
-  await expect(page.locator('#imported')).toContainText('の設定を入れました')
+  const notice = page.locator('#imported')
+  await expect(notice).toContainText('の設定を入れました')
+  await expect(notice, '長い説明は、画面の上に出さない（#337）').not.toContainText('自動では始まりません')
+  await expect(page.locator('.sheet[role=dialog]'), 'モーダルは、自動では開かない').toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横に、はみ出さない').toBe(true)
+  await notice.locator('.help-btn').click()
+  await expect(page.locator('.sheet[role=dialog]')).toContainText('自動では始まりません')
+  await captureScreenshot(page, testInfo, 'train-imported', '引き継いだ設定の説明（ℹ️のモーダル）', { fullPage: false })
+  await page.locator('.sheet[role=dialog]').getByRole('button', { name: '閉じる' }).click()
+  await expect(notice, '案内の行は、閉じたあとも残る').toContainText('の設定を入れました')
   await expect(page.locator('[data-course-choice=hard]')).toHaveAttribute('aria-checked', 'true')
   await items.first().getByRole('link', { name: 'この結果を見る' }).click()
   await expect(page.locator('.sheet[role=dialog]')).toContainText('自分の学習')

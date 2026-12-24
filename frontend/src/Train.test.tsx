@@ -71,6 +71,7 @@ describe('学習画面', () => {
     localStorage.clear()
     render(<Train />)
     expect(await screen.findByText('ログインが必要です')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '学習の手順の解説を開く' })).toBeNull()
     expect(calls.filter((c) => c.url.includes('/trainings'))).toHaveLength(0)
   })
 
@@ -364,7 +365,8 @@ describe('学習画面: 結果の設定を入れる（?from=）', () => {
     await waitFor(() => expect(document.querySelector('#imported')).toBeTruthy())
     const notice = document.querySelector('#imported') as HTMLElement
     expect(notice.textContent).toContain('「PPO 速い」の設定を入れました')
-    expect(notice.textContent).toContain('自動では始まりません')
+    expect(notice.textContent).not.toContain('自動では始まりません') // 長い説明は、ℹ️のモーダルに入れる（#337）
+    expect(screen.queryByRole('dialog'), 'モーダルは、自動では開かない').toBeNull()
     expect(document.querySelector('[data-mode="standard"]')?.className).toBe('on')
     expect(document.querySelector('[data-action="continuous"]')?.className).toBe('on')
     expect((document.querySelector('#parent') as HTMLSelectElement).value).toBe('') // 続きではなく、最初から
@@ -386,12 +388,12 @@ describe('学習画面: 結果の設定を入れる（?from=）', () => {
     expect(sent.reward_config).toEqual({ speed: 0.3, inner_proximity: 0.8 })
   })
 
-  it('入れられない項目は、案内に出る', async () => {
+  it('入れられない項目は、案内のℹ️のモーダルに出る（#337）', async () => {
     indexRuns = [savedRun({ reaction: undefined })]
     history.replaceState(null, '', '/train.html?from=ppo1')
     render(<Train />)
-    await waitFor(() => expect(document.querySelector('#imported li')).toBeTruthy())
-    expect(document.querySelector('#imported')?.textContent).toContain('人間並みの反応: 保存されていないため、既定の値です')
+    await userEvent.setup().click(await screen.findByRole('button', { name: '引き継いだ設定の解説を開く' }))
+    expect(screen.getByRole('dialog').textContent).toContain('人間並みの反応: 保存されていないため、既定の値です')
   })
 
   it('結果が見つからないとき・学習したモデルでないときは、既定のまま、その旨を出す', async () => {
