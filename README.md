@@ -2,6 +2,8 @@
 
 toioを使った自律走行AIの開発・学習・競技プラットフォーム。
 
+他のアプリは、[ハブページ](https://bamiyanapp.github.io/dev-standards/)から見られる。
+
 > 自分で作ったAIが、現実の世界で走る。
 
 ## なぜ作るのか
