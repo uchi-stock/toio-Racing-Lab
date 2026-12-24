@@ -1,3 +1,10 @@
+# [1.58.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.57.1...v1.58.0) (2026-12-24)
+
+
+### Features
+
+* **generator:** 鈴鹿風の形に、合格の基準と、評価の公平さの検証を足す ([#365](https://github.com/uchi-stock/toio-Racing-Lab/issues/365)) ([f8e4a1c](https://github.com/uchi-stock/toio-Racing-Lab/commit/f8e4a1cee265ef214d954ac8a7d58a1e327f16df))
+
 ## [1.57.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.57.0...v1.57.1) (2026-12-24)
 
 
