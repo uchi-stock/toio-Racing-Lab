@@ -14,7 +14,8 @@ from functools import lru_cache
 import numpy as np
 
 from ..mat import MAT_CENTER, MAT_MARGIN, MAT_X, MAT_Y, a4_fit_area
-from .layouts import turtle_closed
+from .layouts import catmull_rom_closed, turtle_closed
+from . import kart_courses, svg_layouts
 from .svg_layouts import FUJI_D, parse_path, resample
 from .track import Track
 
@@ -28,7 +29,7 @@ MIN_SEPARATION_RATIO = 1.15  # 離れた区間どうしの中心線間距離 / �
 
 
 Range = tuple[float, float]
-SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "driving_school_like", "tough", "any")
+SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane", "fuji_like", "driving_school_like", "tough", "suzuka_like", "any")
 # fuji_like は、富士スピードウェイの形を元に、一部を変えた形（#117）。「any」には混ぜない（既存のシードの結果を変えないため）
 # shape="any" は、シードごとに、次の型のどれかにする（型を混ぜて学習するため。#99）。急な曲がりは、ヘアピン・シケイン・S字で出る
 ANY_SHAPES = ("mixed", "oval", "s_curve", "hairpin", "chicane")
@@ -300,6 +301,61 @@ def _driving_school_like_points(rng: np.random.Generator, width: float, cond: Co
     return pts
 
 
+# 鈴鹿風の形（suzuka_like）の、変え方（#357）。鈴鹿サーキットの、押し広げ・丸めの途中の形に、種ごとの乱れを加える
+SUZUKA_LIKE_ROUNDS = 2  # 押し広げ・丸めの繰り返し回数（本コースは8回。途中で止める）
+SUZUKA_LIKE_DEFORM = (0.02, 0.06)  # なめらかなゆがみの大きさ（コースの対角線に対する割合）
+SUZUKA_LIKE_STRETCH = (0.85, 1.2)  # 縦・横を、別々に伸ばす倍率
+SUZUKA_LIKE_TILT_DEG = 10.0  # 向きの小さな傾き（±）
+
+
+@lru_cache(maxsize=1)
+def _suzuka_base() -> np.ndarray:
+    """鈴鹿サーキットの、押し広げ・丸めの途中の形（道幅を1とした単位）。最終の形（コース集）は使わない。読み込みは1回だけ。"""
+    c = next(c for c in kart_courses.KART_COURSES if c.id == "suzuka-circuit")
+    raw = catmull_rom_closed(np.array(c.points, dtype=float), 16)
+    raw[:, 1] *= -1.0
+    aw, ah, margin = _fit_area(CourseConditions(fit_mat=True))
+    box_w, box_h = aw - 2 * margin - c.width, ah - 2 * margin - c.width
+    bb = raw.max(axis=0) - raw.min(axis=0)
+    sx = box_w / bb[0]
+    sy = min(box_h / bb[1], c.stretch * sx)
+    p0 = svg_layouts.resample(raw * np.array([sx, sy]), 2.0)
+    center = (p0.max(axis=0) + p0.min(axis=0)) / 2.0
+    half = np.array([box_w, box_h]) / 2.0
+    box = (center[0] - half[0], center[1] - half[1], center[0] + half[0], center[1] + half[1])
+    p = svg_layouts.relax(p0, c.ratio * c.width)
+    for _ in range(SUZUKA_LIKE_ROUNDS):
+        p = kart_courses._spread_anchored(p, p0, c, box, iters=60)
+        p = svg_layouts.relax(svg_layouts.resample(p, 2.0), c.ratio * c.width)
+    base = (p - (p.max(axis=0) + p.min(axis=0)) / 2.0) / c.width
+    base.setflags(write=False)
+    return base
+
+
+def _suzuka_like_points(rng: np.random.Generator, width: float) -> np.ndarray:
+    """鈴鹿サーキットの途中の形を元に、シードごとに少しずつ変えた形（大きさは、このあと、収める）。
+
+    なめらかなゆがみ（法線方向の低い周波数の波）、縦横の別々の伸び縮み、小さな傾き、左右反転、走行方向の反転を入れる。
+    """
+    p = _suzuka_base() * width
+    diag = float(np.linalg.norm(p.max(axis=0) - p.min(axis=0)))
+    tangent = np.roll(p, -1, axis=0) - np.roll(p, 1, axis=0)
+    tangent /= np.linalg.norm(tangent, axis=1, keepdims=True)
+    normal = np.stack([-tangent[:, 1], tangent[:, 0]], axis=1)
+    u = np.linspace(0.0, 2.0 * np.pi, len(p), endpoint=False)
+    wave = sum(rng.normal() / k * np.cos(k * u + rng.uniform(0.0, 2.0 * np.pi)) for k in range(1, 5))
+    wave = wave / max(float(np.abs(wave).max()), 1e-9) * rng.uniform(*SUZUKA_LIKE_DEFORM) * diag
+    p = p + normal * wave[:, None]
+    p = p * np.array([rng.uniform(*SUZUKA_LIKE_STRETCH), rng.uniform(*SUZUKA_LIKE_STRETCH)])
+    t = np.radians(rng.uniform(-SUZUKA_LIKE_TILT_DEG, SUZUKA_LIKE_TILT_DEG))
+    p = p @ np.array([[np.cos(t), -np.sin(t)], [np.sin(t), np.cos(t)]]).T
+    if rng.random() < 0.5:
+        p[:, 0] *= -1.0
+    if rng.random() < 0.5:
+        p = p[::-1]
+    return p - (p.max(axis=0) + p.min(axis=0)) / 2.0
+
+
 def _shape_points(rng: np.random.Generator, cond: CourseConditions, width: float, base: float, aspect: float):
     """コースの型ごとの中心線（原点まわり）。"""
     shape = cond.shape
@@ -308,6 +364,8 @@ def _shape_points(rng: np.random.Generator, cond: CourseConditions, width: float
         return _fuji_like_points(rng)
     if shape == "driving_school_like":
         return _driving_school_like_points(rng, width, cond)
+    if shape == "suzuka_like":
+        return _suzuka_like_points(rng, width)
     if shape == "oval":  # 楕円
         return np.stack([base * aspect * np.cos(t), base * np.sin(t)], axis=1)
     if shape == "s_curve":  # 長い直線2本が、どちらもゆるいS字にうねる
@@ -348,7 +406,11 @@ def _try_shape(rng: np.random.Generator, spacing: float, cond: CourseConditions)
     track = Track(pts, width, closed=True, spacing=spacing)
     if track.min_radius() < cond.min_radius_ratio * width:
         return None
-    if track.min_separation() < MIN_SEPARATION_RATIO * width:
+    # 鈴鹿風は、立体交差が、平面では1か所の交差点になる。交差点は除いて、並走する道の間隔だけを見る
+    separation = (
+        kart_courses.parallel_gap(track.points, width, crossings=1) if cond.shape == "suzuka_like" else track.min_separation()
+    )
+    if separation < MIN_SEPARATION_RATIO * width:
         return None
     return track
 
