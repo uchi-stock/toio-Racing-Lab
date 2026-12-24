@@ -1,3 +1,10 @@
+# [1.55.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.54.0...v1.55.0) (2026-12-24)
+
+
+### Features
+
+* **ci:** 開発共通の [@claude](https://github.com/claude) 応答を導入する ([#345](https://github.com/uchi-stock/toio-Racing-Lab/issues/345)) ([447b3f4](https://github.com/uchi-stock/toio-Racing-Lab/commit/447b3f4f935a160d589fc92567c67252ab8394ae)), closes [#344](https://github.com/uchi-stock/toio-Racing-Lab/issues/344) [#344](https://github.com/uchi-stock/toio-Racing-Lab/issues/344)
+
 # [1.54.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.53.0...v1.54.0) (2026-12-24)
 
 
