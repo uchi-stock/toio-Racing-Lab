@@ -37,6 +37,6 @@ jobs:
       enable_text_lint: true
       text_lint_paths: "docs/*.md\nREADME.md\nCLAUDE.md"
       # GITHUB_TOKENによるマージではpushイベントが起動しないため、配信workflowを明示的に呼ぶ
-      post_merge_workflows: "pages.yml"
+      post_merge_workflows: "pages.yml,claude-repick.yml"
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
