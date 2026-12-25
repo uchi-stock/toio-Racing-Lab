@@ -1,3 +1,10 @@
+## [1.67.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.67.0...v1.67.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **cd:** 公開後の確認で、Googleログインの部品の外部通信の打ち切りを許し、アイコンの公開も確かめる ([4786036](https://github.com/uchi-stock/toio-Racing-Lab/commit/4786036e408376cf82d753a8b9ef15cb60ae4cdf)), closes [#424](https://github.com/uchi-stock/toio-Racing-Lab/issues/424)
+
 # [1.67.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.66.0...v1.67.0) (2026-12-25)
 
 
