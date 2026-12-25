@@ -204,3 +204,23 @@ a.name-link { color: inherit; text-decoration: none; }
 .help-items dt { margin-top: 12px; font-size: .85rem; font-weight: 700; color: #a6adbb; }
 .help-items dd { margin: 0; }
 .mine-tag { color: #8ab4f8; border-color: #3b5a8a; }
+
+/* 迷路モード（#429） */
+.maze-sheet { background: #ffffff; color: #1e2128; border-radius: 12px; padding: 10px; margin-top: 10px; }
+.maze-grid { display: grid; gap: 1px; }
+.maze-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: .55rem; line-height: 1.1; text-align: center; overflow: hidden; }
+.maze-stop { background: #1e2128; color: #ffffff; }
+.maze-straight { background: #eef3ff; color: #3c7bff; }
+.maze-start { background: #ffe9a8; color: #1e2128; font-weight: 700; }
+.maze-goal { background: #b8f0c0; color: #1e2128; font-weight: 700; }
+.maze-agent { color: #e03131; font-size: 1rem; font-weight: 700; }
+.maze-legend { color: #444c5c; margin: 8px 0 0; }
+#maze-play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
+#maze-result { font-size: 1rem; line-height: 1.8; margin-top: 10px; }
+@media print {
+  body { background: #ffffff; max-width: none; }
+  body * { visibility: hidden; }
+  .maze-sheet, .maze-sheet * { visibility: visible; }
+  .maze-sheet { position: absolute; inset: 0; border-radius: 0; }
+  .maze-agent { visibility: hidden; }
+}

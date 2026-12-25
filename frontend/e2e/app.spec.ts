@@ -279,6 +279,18 @@ test('公道モード 第2弾: 十字路で、目的地を切り替えられ、�
   await captureScreenshot(page, testInfo, 'urban-cross', '公道モード（十字路）')
 })
 
+test('迷路モード: ログインなしで開け、条件プログラムで自動走行してゴールに着く（#429）', async ({ page }, testInfo) => {
+  await page.goto('/maze.html')
+  await page.waitForSelector('.maze-grid')
+  expect(((await page.locator('nav.tabs a.on').textContent()) ?? '').trim()).toBe('迷路')
+  await expect(page.locator('[data-pattern="stop"]').first()).toBeVisible() // 壁は止まるパターン
+  await expect(page.locator('[data-pattern="straight"]').first()).toBeVisible() // 通路はまっすぐ進むパターン
+  await expect(page.locator('[data-pattern="goal"]')).toHaveCount(1)
+  await page.locator('#maze-play').click()
+  await expect(page.locator('#maze-result')).toContainText('ゴールに着きました', { timeout: 30_000 })
+  await captureScreenshot(page, testInfo, 'maze', '迷路モード（ゴールに着いたところ）')
+})
+
 test('学習: ログイン前は、学習を始めるボタンが出ない', async ({ page }, testInfo) => {
   await page.goto('/train.html')
   await page.waitForFunction(() => document.querySelector('#login-required') || document.querySelector('#train-unavailable') || document.querySelector('#start'))
