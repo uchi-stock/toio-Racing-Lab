@@ -14,6 +14,7 @@ import Shell from './Shell'
 import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Partial<Record<Version, string>> = {
+  v8: '現在のコース（v8）',
   v7: 'A3の3コース（v7）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
@@ -27,12 +28,12 @@ const VERSION_LABELS: Partial<Record<Version, string>> = {
 export const DISPLAY_LIMIT = 10
 
 /**
- * 走行結果の画面（#175）。旧「タイム表」と旧「学習結果」を、1つにまとめた。
+ * 走行履歴の画面（#175・#439）。旧「タイム表」と旧「学習結果」を、1つにまとめた。過去コースも同じ履歴として、最下部の版のボタンで切り替える（#439）。
  * 上: 固定コースのタイム表（種類・コースで絞り、並べ替え、基準との差を出す）。名前をタップすると、詳細（モーダル）（成績・検証・学習のパラメータ）。
  * 版を切り替えると、アドレスも変わる。数字を押すと、そのコース・モデルのプレビューを開く。
  */
 
-/** 走行結果のアドレス（版・並べ替え・開いている詳細） */
+/** 走行履歴のアドレス（版・並べ替え・開いている詳細） */
 function resultsQuery(version: Version, sort: TableSort, run: string | null): string {
   const runPart = run ? '&run=' + encodeURIComponent(run) : ''
   return `?v=${version}${sortQuery(sort)}${runPart}`
@@ -69,14 +70,14 @@ function useOpenRun(version: Version, sort: TableSort) {
   return { openId, runHref, openRun, closeRun, stepRun }
 }
 
-/** 最初の版。メインはv8とコース集（k1）の統合表で、旧アドレスの ?v=k1 もメインとして開く（#431） */
+/** 最初の版。現在はv8とコース集（k1）の統合表で、旧アドレスの ?v=k1 も現在として開く（#431） */
 function initialVersion(): Version {
   const v = parseVersion(new URLSearchParams(location.search).get('v'))
   return isArchiveVersion(v) ? v : DEFAULT_VERSION
 }
 
 export default function Results() {
-  // メインはv8とコース集（k1）の統合表。旧アドレスの ?v=k1 も、メインとして開く（#431）
+  // 現在はv8とコース集（k1）の統合表。旧アドレスの ?v=k1 も、現在として開く（#431）
   const [version, setVersion] = useState<Version>(initialVersion)
   const archive = isArchiveVersion(version)
   const [loaded, setLoaded] = useState<Catalog | null>(null)
@@ -128,10 +129,9 @@ export default function Results() {
   return (
     <Shell active="results">
       <div className="results-title">
-        <h2>走行結果（固定コース・秒）</h2>
+        <h2>走行履歴（固定コース・秒）</h2>
         <ResultsHelp version={version} />
       </div>
-      {archive && <ArchiveButtons version={version} setVersion={setVersion} />}
 
       {catalog && (
         <ResultFilters
@@ -144,7 +144,7 @@ export default function Results() {
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
       {cloud.error && <div className="info" id="cloud-error">自分の学習の結果を読み込めませんでした。固定コースの結果だけを出しています。</div>}
-      <ArchiveLink archive={archive} />
+      <VersionButtons version={version} setVersion={setVersion} />
 
       {catalog && opened && <RunModal catalog={catalog} opened={opened} version={version} shown={shown} at={at} onClose={closeRun} onStep={stepRun} />}
     </Shell>
@@ -167,7 +167,7 @@ function RunModal({ catalog, opened, version, shown, at, onClose, onStep }: {
   )
 }
 
-/** 自分のクラウド学習を表に並べる。メインでは、計測していないコースを「未計測」にする（#431） */
+/** 自分のクラウド学習を表に並べる。現在の版では、計測していないコースを「未計測」にする（#431） */
 function withCloudRuns(loaded: Catalog | null, cloudRuns: Catalog['runs'], archive: boolean): Catalog | null {
   if (!loaded) return null
   const mine = archive ? cloudRuns : cloudRuns.map((r) => ({
@@ -178,26 +178,15 @@ function withCloudRuns(loaded: Catalog | null, cloudRuns: Catalog['runs'], archi
   return { ...loaded, runs: [...loaded.runs, ...mine] }
 }
 
-/** アーカイブ（過去コース）の版の切り替え。メイン画面には出さない（#431） */
-function ArchiveButtons({ version, setVersion }: { version: Version; setVersion: (v: Version) => void }) {
+/** 版の切り替え。アーカイブリンクがあった最下部の位置に置く（#439）。現在のv8と、v7〜旧v1の過去コース */
+function VersionButtons({ version, setVersion }: { version: Version; setVersion: (v: Version) => void }) {
   return (
     <div className="ctl-row" id="ver">
-      {ARCHIVE_VERSIONS.map((v) => (
+      {[DEFAULT_VERSION, ...ARCHIVE_VERSIONS].map((v) => (
         <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
           {VERSION_LABELS[v]}
         </button>
       ))}
-    </div>
-  )
-}
-
-/** 最下部のリンク。メインからはアーカイブへ、アーカイブからはメインへ（#431） */
-function ArchiveLink({ archive }: { archive: boolean }) {
-  return (
-    <div className="archive-link">
-      {archive
-        ? <a id="main-link" href="?v=v8">← メイン（v8）に戻る</a>
-        : <a id="archive-link" href="?v=v7">アーカイブ（v7〜旧v1の過去コース）を見る →</a>}
     </div>
   )
 }

@@ -124,16 +124,17 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await page.waitForLoadState('networkidle')
 })
 
-test('走行結果のメイン: v8とコース集の統合表で選択ボタンが無く、最下部のアーカイブから過去コースが見られる（#431）。❓はタイトルの右隣（#432）', async ({ page }, testInfo) => {
+test('走行履歴: v8とコース集の統合表で、最下部の版のボタンから過去コースが見られる（#431・#439）。❓はタイトルの右隣（#432）', async ({ page }, testInfo) => {
   await page.goto('/results.html')
   await page.waitForFunction(() => document.querySelectorAll('#table tr').length > 2)
-  await expect(page.locator('#ver')).toHaveCount(0) // コース選択ボタンは廃止
+  await expect(page.locator('#ver button[data-ver="v8"]')).toHaveClass(/on/) // 版のボタンは最下部（#439）
+  await expect(page.locator('#archive-link')).toHaveCount(0) // アーカイブ欄は削除（#439）
   await expect(page.locator('#table th button[data-sort-col="suzuka-circuit"]')).toHaveCount(1)
   await expect(page.locator('#table th button[data-sort-col="suzuka-south"]')).toHaveCount(1) // コース集も同じ表に
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(0)
   await expect(page.locator('.results-title #help')).toHaveCount(1)
-  await captureScreenshot(page, testInfo, 'results-v8', '走行結果（メインの統合表）', { fullPage: false })
-  await page.click('#archive-link')
+  await captureScreenshot(page, testInfo, 'results-v8', '走行履歴（現在の統合表）', { fullPage: false })
+  await page.click('#ver button[data-ver="v7"]')
   await page.waitForFunction(() => /v=v7/.test(location.search))
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(1)
   await page.waitForLoadState('networkidle') // アイコンなどの読み込み中に移ると、打ち切られて、取得失敗になる
@@ -159,7 +160,7 @@ test('情報: 選んだコース・モデルを引き継ぎ、印刷リンクと
   await page.waitForFunction(() => document.querySelector('#courses button'))
 })
 
-test('走行結果: 表・絞り込み・並べ替え・版の切り替え', async ({ page }, testInfo) => {
+test('走行履歴: 表・絞り込み・並べ替え・版の切り替え', async ({ page }, testInfo) => {
   await page.goto('/results.html?v=v5')
   await page.waitForFunction(() => document.querySelectorAll('#table tr').length > 2)
   expect(await page.locator('#table tr').count(), '表に行がある').toBeGreaterThanOrEqual(3)
@@ -173,7 +174,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   await expect(help, '❓で、説明のモーダルが開く').toBeVisible()
   await expect(help).toContainText('この版（v5）のコース')
   await expect(help.locator('.verinfo-text'), 'この版のコースの説明が読める').toContainText('オーバル')
-  await captureScreenshot(page, testInfo, 'results-help', '走行結果（❓の説明のモーダル）', { fullPage: false })
+  await captureScreenshot(page, testInfo, 'results-help', '走行履歴（❓の説明のモーダル）', { fullPage: false })
   await expect(help, '開くと、モーダルへフォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
   await expect(help, 'Escで閉じる').toBeHidden()
@@ -196,7 +197,7 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   expect(text).toMatch(/コースアウト \d+回/)
   expect(text, '学習のパラメータが見られる').toContain('学習の回数')
   expect(page.url(), '開いている詳細が、アドレスに入る').toMatch(/run=/)
-  await captureScreenshot(page, testInfo, 'results-detail', '走行結果（詳細のモーダル）', { fullPage: false })
+  await captureScreenshot(page, testInfo, 'results-detail', '走行履歴（詳細のモーダル）', { fullPage: false })
   expect(text, '基準との差が、モーダルの中に出る').toMatch(/基準との差|基準の \d/)
   await expect(dialog, '開くと、モーダルへフォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
@@ -213,18 +214,18 @@ test('走行結果: 表・絞り込み・並べ替え・版の切り替え', asy
   await trainLink.click()
   await page.waitForURL(/train\.html\?from=.+&v=v5/)
   expect(page.url(), '結果のidが、学習画面へ渡る').toContain(`from=${encodeURIComponent(ppo)}`)
-  await page.goBack() // 「戻る」で、走行結果へ戻れる。開いていた詳細も、また開く
+  await page.goBack() // 「戻る」で、走行履歴へ戻れる。開いていた詳細も、また開く
   await expect(dialog, '戻ると、開いていた詳細が、また開く').toBeVisible()
   await expect(dialog, '開き直したモーダルへ、フォーカスが移る（このあと、Escを受け付ける）').toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await captureScreenshot(page, testInfo, 'results', '走行結果（表。画面の上部）', { fullPage: false })
+  await captureScreenshot(page, testInfo, 'results', '走行履歴（表。画面の上部）', { fullPage: false })
   await page.locator('#ver button[data-ver=v2]').click()
   await page.waitForFunction(() => /v=v2/.test(location.search))
   expect(page.url(), '版を切り替えると、アドレスが変わる').toMatch(/v=v2/)
 })
 
-test('走行結果: 旧「学習結果」のアドレスは、走行結果へ移る', async ({ page }) => {
+test('走行履歴: 旧「学習結果」のアドレスは、走行履歴へ移る', async ({ page }) => {
   await page.goto('/runs.html')
   await page.waitForURL(/results\.html/)
   expect(page.url()).toMatch(/results\.html/)

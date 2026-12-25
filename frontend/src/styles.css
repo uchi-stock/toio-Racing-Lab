@@ -195,7 +195,6 @@ a.name-link { color: inherit; text-decoration: none; }
 
 .results-title { display: flex; align-items: center; gap: 4px; }
 .results-title h2 { margin: 0; }
-.archive-link { margin: 16px 0 8px; }
 .help-btn { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.2rem; }
 #help-body h3, .help-body h3 { margin: 14px 0 6px; font-size: .95rem; font-weight: 700; }
 #help-body ul, .help-body ul, .help-body ol { margin: 0; padding-left: 1.2em; line-height: 1.7; }
