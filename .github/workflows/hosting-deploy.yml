@@ -107,7 +107,7 @@ jobs:
         run: |
           # 反映には少し時間がかかる。最大2分、待ちながら確かめる
           check() {
-            for p in "" results.html play.html urban.html results/urban_u1.json results/benchmark_v7.json results/index_v7.json results/benchmark_k1.json results/index_k1.json print/collection/suzuka-south-a3.pdf print/collection/suzuka-circuit-a3.pdf results/benchmark_v6.json results/index_v6.json print/v6/fuji-a3.pdf results/benchmark_v5.json results/index_v5.json print/v5/fuji-a4.pdf print/v5/fuji-a3-mat.pdf manifest.webmanifest sw.js sw-config.js info.html; do
+            for p in "" results.html play.html urban.html results/urban_u1.json results/benchmark_v7.json results/index_v7.json results/benchmark_k1.json results/index_k1.json print/collection/suzuka-south-a3.pdf print/collection/suzuka-circuit-a3.pdf results/benchmark_v6.json results/index_v6.json print/v6/fuji-a3.pdf results/benchmark_v5.json results/index_v5.json print/v5/fuji-a4.pdf print/v5/fuji-a3-mat.pdf manifest.webmanifest sw.js sw-config.js info.html favicon.ico icons/favicon-32.png icons/icon-192.png icons/apple-touch-icon.png; do
               code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/$p")
               echo "$code /$p"
               [ "$code" = "200" ] || return 1
