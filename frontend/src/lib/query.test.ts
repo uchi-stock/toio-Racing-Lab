@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, VERSION_BUTTON_ORDER, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, isA3Only, isRealScale, parseVersion, printDir, sourceVersion } from './query'
+import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, courseVersion, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -18,11 +18,15 @@ describe('版ごとの扱い', () => {
     expect(VERSIONS.filter(isA3Only)).toEqual(['v6', 'v7', 'v8', 'k1']) // 用紙がA3だけの版（#256）。コース集（k1）も、A3だけ
     expect(isRealScale('k1')).toBe(true)
   })
-  it('コース集（k1。#63）: 印刷PDFは、print/collection/。版のボタンは、現在の版の次に並ぶ', () => {
+  it('コース集（k1。#63）: 印刷PDFは、print/collection/。アーカイブはv7〜旧v1だけ（#431）', () => {
     expect(printDir('k1')).toBe('print/collection/')
     expect(VERSION_INFO.k1).toContain('カートコース')
-    expect(VERSION_BUTTON_ORDER.slice(0, 2)).toEqual(['v8', 'k1'])
-    expect([...VERSION_BUTTON_ORDER].sort()).toEqual([...VERSIONS].sort()) // 版を足したとき、ボタンの並びに入れ忘れない
+    expect(ARCHIVE_VERSIONS).toEqual(['v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1'])
+    expect(isArchiveVersion('v8')).toBe(false)
+    expect(isArchiveVersion('k1')).toBe(false)
+    expect(courseVersion('v8', 'suzuka-south')).toBe('k1') // 統合表から、コース集のコースを開く
+    expect(courseVersion('v8', 'oval')).toBe('v8')
+    expect(courseVersion('v5', 'suzuka-south')).toBe('v5')
   })
   it('固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンクを作る', () => {
     expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブ（教習所・鈴鹿南コース風）を見る →' })

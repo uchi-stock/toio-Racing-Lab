@@ -182,12 +182,14 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => document.querySelector("#login-required") || (window.__play && window.__play.course()), null, { timeout: 20000 });
   if (await pg.locator("#login-required").count()) {
     ok((await pg.locator("#login-required").textContent()).includes("手動運転は、ログイン後に使えます"), "ログイン: ログイン前の手動運転は、案内が出る");
-    ok((await pg.locator("#google-button").count()) === 1, "ログイン: Googleのログインのボタンが、1つ出る");
+    ok((await pg.locator("#account-icon").count()) === 1, "ログイン: ログイン前も、人アイコンが出る（#430）");
+    await pg.locator("#account-icon").click();
+    ok((await pg.locator("#google-button").count()) === 1, "ログイン: 人アイコンを押すと、Googleのログインのボタンが、1つ出る（#430）");
     ok((await pg.locator("#cv, #padL").count()) === 0, "ログイン: ログイン前は、ゲームの操作が出ない");
     // ログイン済みの状態にする（画面の見た目の確認。サーバー側の確認は、APIの動作確認で行う）
     await pg.evaluate(() => localStorage.setItem("toio-session", JSON.stringify({ token: "e2e", expiresAt: Math.floor(Date.now() / 1000) + 3600, userId: "google:e2e" })));
     await pg.reload();
-    ok((await pg.locator("#account-icon").count()) === 1 && (await pg.locator("#login-area").count()) === 0, "ログイン: ログイン済みは、見出しの行にアカウントのアイコンが出る（#169）");
+    ok((await pg.locator("#account-icon").count()) === 1 && (await pg.locator("#google-button").count()) === 0, "ログイン: ログイン済みは、見出しの行にアカウントのアイコンが出る（#169）");
     ok((await pg.locator("#logout").count()) === 0, "ログイン: ログアウトは、アイコンを押すまで出ない");
     await pg.locator("#account-icon").click();
     ok(await pg.locator("#logout").isVisible(), "ログイン: アイコンを押すと、ログアウトが出る");

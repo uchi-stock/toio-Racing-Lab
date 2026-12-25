@@ -4,7 +4,7 @@ import { UNMEASURED, formatTime, lapTimeText, shortCourseLabel } from './lib/res
 import {
   HYPER_LABELS, actionLabel, baselineFor, compareWithBaseline, comparisonClass, courseConditionText, durationText, formatComparison, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
 } from './lib/runs'
-import { buildQuery, type Version } from './lib/query'
+import { buildQuery, courseVersion, type Version } from './lib/query'
 import type { Run, Validation } from './lib/types'
 
 /** 走行結果の詳細カード（成績・検証・学習のパラメータ・走行の再生への入口）。走行結果の画面（Results）が使う。 */
@@ -31,7 +31,8 @@ function RunHeading({ run, inModal }: { run: Run; inModal: boolean }) {
 /** 固定コースの合計の文字 */
 function totalText(run: Run): string {
   if (run.unmeasured) return UNMEASURED
-  return run.summary.total_time == null ? '未完走あり' : `${run.summary.total_time.toFixed(2)} 秒`
+  if (run.summary.total_time == null) return '未完走あり'
+  return `${run.summary.total_time.toFixed(2)} 秒${run.unmeasuredCourses?.length ? '（未計測のコースあり）' : ''}`
 }
 
 export function RunCard({ run, runs, catalog, version, inModal = false }: { run: Run; runs: Run[]; catalog: Catalog; version: Version; inModal?: boolean }) {
@@ -58,8 +59,8 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
             return (
               <tr key={c.id}>
                 <td>{shortCourseLabel(c.label)}</td>
-                <td className={t == null && !run.unmeasured ? 'fail' : ''}>
-                  <a href={`./?${buildQuery(version, c.id, run.id)}`}>{lapTimeText(run, c.id)}</a>
+                <td className={t == null && !run.unmeasured && !run.unmeasuredCourses?.includes(c.id) ? 'fail' : ''}>
+                  <a href={`./?${buildQuery(courseVersion(version, c.id), c.id, run.id)}`}>{lapTimeText(run, c.id)}</a>
                 </td>
                 <td>{n == null ? '' : `コースアウト ${n}回`}</td>
               </tr>

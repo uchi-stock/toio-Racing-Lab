@@ -1,5 +1,5 @@
 import type { Benchmark, Course, Run } from './types'
-import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, type Version } from './query'
+import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
 
 export async function getJson<T>(url: string): Promise<T> {
@@ -25,6 +25,53 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
     body: v?.body ?? 18,
     vehicle: { wheelBase: v?.wheel_base ?? DEFAULT_VEHICLE.wheelBase, maxSpeed: v?.max_speed ?? DEFAULT_VEHICLE.maxSpeed, body: v?.body ?? DEFAULT_VEHICLE.body },
   }
+}
+
+/**
+ * メイン画面の走行結果（#431）。v8とコース集（k1）を、1つの表に統合する。
+ * コースは重ならない全パターン（鈴鹿サーキット風は共通なので1列）。結果は同じidを1行にまとめ、
+ * タイムはコースごとに合わせる。片方で計測していないコースは「未計測」にする。
+ */
+export function mergeCatalogs(main: Catalog, collection: Catalog): Catalog {
+  const bench = [...main.bench, ...collection.bench.filter((c) => !main.bench.some((m) => m.id === c.id))]
+  const byId = new Map(collection.runs.map((r) => [r.id, r]))
+  const runs = main.runs.map((r) => mergeRun(bench, main, r, byId.get(r.id)))
+  for (const r of collection.runs) if (!main.runs.some((m) => m.id === r.id)) runs.push(mergeRun(bench, main, r, r))
+  return { ...main, bench, runs }
+}
+
+/** 同じidの結果を、コースごとに合わせて1行にする */
+function mergeRun(bench: Course[], main: Catalog, a: Run, b?: Run): Run {
+  const lap: Record<string, number | null> = {}
+  const respawns: Record<string, number> = {}
+  const unmeasuredCourses: string[] = []
+  for (const c of bench) {
+    const inMain = main.bench.some((m) => m.id === c.id)
+    const cell = courseCell(c.id, inMain ? a : b, inMain ? b : a)
+    lap[c.id] = cell.time
+    if (cell.respawns != null) respawns[c.id] = cell.respawns
+    if (cell.unmeasured) unmeasuredCourses.push(c.id)
+  }
+  const done = Object.values(lap).filter((x): x is number => x != null)
+  return {
+    ...a, unmeasured: unmeasuredCourses.length === bench.length, unmeasuredCourses,
+    summary: { completed: done.length, courses: bench.length, total_time: done.length ? done.reduce((x, y) => x + y, 0) : null, lap_times: lap, respawns },
+  }
+}
+
+/** 1コース分のタイム。共通コースは、片方で計測していれば未完走（未計測ではない） */
+function courseCell(courseId: string, src?: Run, other?: Run) {
+  const laps = [src?.summary.lap_times, other?.summary.lap_times]
+  const time = laps.map((l) => l?.[courseId]).find((x) => x != null) ?? null
+  const measured = laps.some((l) => l && courseId in l)
+  const respawns = [src, other].map((r) => r?.summary.respawns?.[courseId]).find((x) => x != null)
+  return { time, respawns, unmeasured: time == null && !measured }
+}
+
+/** メイン画面の走行結果を読む（v8＋コース集の統合。#431） */
+export async function loadMergedCatalog(): Promise<Catalog> {
+  const [main, collection] = await Promise.all([loadCatalog(DEFAULT_VERSION), loadCatalog(COLLECTION_VERSION)])
+  return mergeCatalogs(main, collection)
 }
 
 /**

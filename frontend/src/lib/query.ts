@@ -9,8 +9,13 @@ export const ARCHIVE_VERSION: Version = 'v7'
 /** アーカイブの画面（?v=k1）に、コース集と並べて出す、以前の固定コース（#333）。データは、ARCHIVE_VERSION のものを読む */
 export const ARCHIVED_COURSE = 'driving-school'
 
-/** 走行結果の版のボタンの並び（現在の固定コース、コース集、旧版の順） */
-export const VERSION_BUTTON_ORDER: Version[] = ['v8', 'k1', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
+/** 走行結果のアーカイブ（過去コース）の版の並び。メイン画面はv8とコース集（k1）を統合した1つの表で、選択ボタンは無い（#431） */
+export const ARCHIVE_VERSIONS: Version[] = ['v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
+export const isArchiveVersion = (v: Version): boolean => ARCHIVE_VERSIONS.includes(v)
+/** コース集（k1）にだけあるコース。統合した表からプレビューを開くときは、k1のデータを読む（#431） */
+const COLLECTION_ONLY_COURSES = ['suzuka-south']
+export const courseVersion = (version: Version, courseId: string): Version =>
+  version === DEFAULT_VERSION && COLLECTION_ONLY_COURSES.includes(courseId) ? COLLECTION_VERSION : version
 
 /** 固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンク（プレビュー・手動運転に出す）。v7からも、固定コースに戻る */
 export function collectionSwitch(version: Version): { href: string; label: string } {
