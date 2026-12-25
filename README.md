@@ -75,6 +75,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [先読み減速が効くコースの形](docs/brake-window-exploration.md) | 先読み減速（`brake_window`）が、どんな形・車で効くかの調査 |
 |  | [国内のカートコース集](docs/kart-courses.md) | 実在のカートコースの形と作り方 |
 |  | [公道モード](docs/urban-mode.md) | 信号機のある道を、交通ルールを守って走る（第1弾: 信号機1つの一本道。第2弾: 十字路1つと、進路の選択） |
+|  | [迷路モード](docs/maze-mode.md) | 印刷した迷路の上を、条件プログラムで自動走行する（壁は止まるパターン、通路はまっすぐ進むパターン） |
 |  | [コースの印刷](docs/simulator-print.md) | A3での印刷と確認 |
 |  | [Phase 1 ベンチマーク](docs/benchmark-phase1.md) | 計算時間と費用の見積もり |
 | ユーザーの機能 | [ユーザーカスタマイズ](docs/customization.md) | 報酬の重み・学習パラメータ・モデルの管理 |

@@ -10,6 +10,7 @@ const ENTRIES = [
   { entry: './main-train', screen: './Train', text: '学習の画面' },
   { entry: './main-toio', screen: './Toio', text: 'toioの確認の画面' },
   { entry: './main-urban', screen: './Urban', text: '公道モードの画面' },
+  { entry: './main-maze', screen: './Maze', text: '迷路モードの画面' },
 ]
 
 describe('画面の入口', () => {

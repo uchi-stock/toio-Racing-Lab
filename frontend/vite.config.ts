@@ -25,11 +25,11 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(rootPackage.version ?? '0.0.0'),
     __BUILD_TIME__: JSON.stringify(buildTime),
   },
-  // 画面は8つ（プレビュー・コースとモデルの情報・タイム表・学習結果・手動運転・学習・toio接続・公道）。画面ごとに入口のHTMLを持つ
+  // 画面は9つ（プレビュー・コースとモデルの情報・タイム表・学習結果・手動運転・学習・toio接続・公道・迷路）。画面ごとに入口のHTMLを持つ
   build: {
     sourcemap: true,
     rollupOptions: {
-      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html'), runs: resolve(__dirname, 'runs.html'), play: resolve(__dirname, 'play.html'), train: resolve(__dirname, 'train.html'), toio: resolve(__dirname, 'toio.html'), urban: resolve(__dirname, 'urban.html') },
+      input: { main: resolve(__dirname, 'index.html'), info: resolve(__dirname, 'info.html'), results: resolve(__dirname, 'results.html'), runs: resolve(__dirname, 'runs.html'), play: resolve(__dirname, 'play.html'), train: resolve(__dirname, 'train.html'), toio: resolve(__dirname, 'toio.html'), urban: resolve(__dirname, 'urban.html'), maze: resolve(__dirname, 'maze.html') },
     },
   },
   test: {
