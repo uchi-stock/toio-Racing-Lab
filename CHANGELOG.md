@@ -1,3 +1,10 @@
+# [1.67.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.66.0...v1.67.0) (2026-12-25)
+
+
+### Features
+
+* **frontend:** アプリアイコンとファビコンを、toioの走行写真に差し替える ([#422](https://github.com/uchi-stock/toio-Racing-Lab/issues/422)) ([b292a06](https://github.com/uchi-stock/toio-Racing-Lab/commit/b292a06c4ed3a9e8eefffde0f719097f4dfc79ae)), closes [#1e2128](https://github.com/uchi-stock/toio-Racing-Lab/issues/1e2128) [#421](https://github.com/uchi-stock/toio-Racing-Lab/issues/421)
+
 # [1.66.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.65.1...v1.66.0) (2026-12-24)
 
 
