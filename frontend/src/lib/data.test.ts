@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickDefaultRun, resolveSelection, type Catalog } from './data'
+import { mergeCatalogs, pickDefaultRun, resolveSelection, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -27,5 +27,36 @@ describe('resolveSelection', () => {
   it('指定が無い・無効なときは、最初のコースと、既定のAI', () => {
     expect(resolveSelection(new URLSearchParams(''), catalog)).toEqual({ courseId: 'oval', runId: 'b' })
     expect(resolveSelection(new URLSearchParams('course=x&model=y'), catalog)).toEqual({ courseId: 'oval', runId: 'b' })
+  })
+})
+
+describe('mergeCatalogs（v8とコース集の統合。#431）', () => {
+  const course = (id: string) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] as [number, number][] })
+  const main: Catalog = {
+    bench: [course('oval'), course('suzuka-circuit')], body: 23,
+    runs: [
+      { id: 'ai', name: 'AI', kind: 'ppo', created: '2026-12-22T00:00:00+00:00', unmeasured: true, summary: { completed: 0, courses: 2, total_time: null, lap_times: {} } },
+      { id: 'pp', name: 'PP', kind: 'pure_pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 15, lap_times: { oval: 5, 'suzuka-circuit': 10 } } },
+    ],
+  }
+  const collection: Catalog = {
+    bench: [course('suzuka-south'), course('suzuka-circuit')], body: 23,
+    runs: [
+      { id: 'ai', name: 'AI', kind: 'ppo', created: '2026-12-22T00:00:00+00:00', summary: { completed: 1, courses: 2, total_time: 8, lap_times: { 'suzuka-south': 8, 'suzuka-circuit': null } } },
+      { id: 'pp', name: 'PP', kind: 'pure_pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 19, lap_times: { 'suzuka-south': 9, 'suzuka-circuit': 10 } } },
+    ],
+  }
+  it('コースは重ならない全パターン、結果は同じidを1行にまとめ、未計測のコースを分ける', () => {
+    const merged = mergeCatalogs(main, collection)
+    expect(merged.bench.map((c) => c.id)).toEqual(['oval', 'suzuka-circuit', 'suzuka-south'])
+    expect(merged.runs).toHaveLength(2)
+    const ai = merged.runs[0]
+    expect(ai.unmeasured).toBe(false)
+    expect(ai.unmeasuredCourses).toEqual(['oval'])
+    expect(ai.summary).toMatchObject({ completed: 1, courses: 3, total_time: 8 })
+    expect(ai.summary.lap_times).toEqual({ oval: null, 'suzuka-circuit': null, 'suzuka-south': 8 })
+    const pp = merged.runs[1]
+    expect(pp.unmeasuredCourses).toEqual([])
+    expect(pp.summary).toMatchObject({ completed: 3, courses: 3, total_time: 24 })
   })
 })

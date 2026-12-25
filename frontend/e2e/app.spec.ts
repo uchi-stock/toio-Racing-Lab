@@ -124,17 +124,17 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await page.waitForLoadState('networkidle')
 })
 
-test('走行結果の標準（v8）: 鈴鹿の列があり、AIは「未計測」。v7のボタンで、教習所のタイムが見られる（#339）', async ({ page }, testInfo) => {
+test('走行結果のメイン: v8とコース集の統合表で選択ボタンが無く、最下部のアーカイブから過去コースが見られる（#431）。❓はタイトルの右隣（#432）', async ({ page }, testInfo) => {
   await page.goto('/results.html')
   await page.waitForFunction(() => document.querySelectorAll('#table tr').length > 2)
-  await expect(page.locator('#ver button.on')).toHaveAttribute('data-ver', 'v8')
+  await expect(page.locator('#ver')).toHaveCount(0) // コース選択ボタンは廃止
   await expect(page.locator('#table th button[data-sort-col="suzuka-circuit"]')).toHaveCount(1)
+  await expect(page.locator('#table th button[data-sort-col="suzuka-south"]')).toHaveCount(1) // コース集も同じ表に
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(0)
-  await expect(page.locator('#table tr[data-run-row="pure-pursuit"] td').nth(3)).toHaveText(/^\d+\.\d\d$/)
-  await captureScreenshot(page, testInfo, 'results-v8', '走行結果（標準のv8。AIは未計測）', { fullPage: false })
-  await page.click('#kind-filter button[data-kind=ppo]')
-  await expect(page.locator('#table tr[data-run-row] td:nth-child(4)').first()).toHaveText('未計測')
-  await page.click('#ver button[data-ver=v7]')
+  await expect(page.locator('.results-title #help')).toHaveCount(1)
+  await captureScreenshot(page, testInfo, 'results-v8', '走行結果（メインの統合表）', { fullPage: false })
+  await page.click('#archive-link')
+  await page.waitForFunction(() => /v=v7/.test(location.search))
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(1)
   await page.waitForLoadState('networkidle') // アイコンなどの読み込み中に移ると、打ち切られて、取得失敗になる
   await page.goto('/info.html?v=v8&course=suzuka-circuit&model=pure-pursuit')

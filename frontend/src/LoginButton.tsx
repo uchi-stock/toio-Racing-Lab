@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AUTH_EVENT, authConfig, clearSession, exchangeGoogleToken, loadGoogleId, readSession, saveSession, type Session } from './lib/auth'
 
 // 同じ内容を返すように、文字で比べる（readSession は毎回、新しい物を返すため）
@@ -73,8 +73,9 @@ function PersonIcon() {
 }
 
 /**
- * ログイン中のアカウント。見出しと同じ行の左に、アイコンを出す。押すと、ログアウトが開く（#169）。
- * 枠の外を押す・Escape・ログアウトで、閉じる。外を押す判定は、iOS Safariでも届く pointerdown を使う。
+ * アカウント。見出しと同じ行の左に、アイコンを出す。ログイン後は写真（無ければ人型）で、押すとログアウトが開く（#169）。
+ * ログイン前も同じデザインの人アイコンで、押すとログインが開く（#430）。
+ * 枠の外を押す・Escape・ログイン・ログアウトで、閉じる。外を押す判定は、iOS Safariでも届く pointerdown を使う。
  */
 /** アイコンの中身。Googleの写真があれば写真、無い・読めないときは、汎用の人型（#273） */
 function AccountImage({ picture }: { picture?: string }) {
@@ -85,7 +86,9 @@ function AccountImage({ picture }: { picture?: string }) {
 
 export function AccountMenu() {
   const session = useSession()
-  const [open, setOpen] = useState(false)
+  const [openFor, setOpenFor] = useState<string | null>(null) // 開いたときのセッション。ログイン・ログアウトしたら、枠は閉じる
+  const open = openFor !== null && openFor === (session?.token ?? '')
+  const setOpen = useCallback((v: boolean) => setOpenFor(v ? (session?.token ?? '') : null), [session?.token])
   const root = useRef<HTMLDivElement>(null)
   const icon = useRef<HTMLButtonElement>(null)
 
@@ -105,38 +108,29 @@ export function AccountMenu() {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [open])
+  }, [open, setOpen])
 
-  if (!authConfig() || !session) return null
+  if (!authConfig()) return null
+  // ログイン前も、ログイン後のアバターと同じ位置・大きさ・形で、人アイコンを出す（#430）。タップで、ログインが開く
   return (
     <div className="account" id="account" ref={root}>
       <button
         type="button" id="account-icon" className="account-icon" ref={icon}
-        aria-label="アカウント（ログイン中）" aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu"
-        onClick={() => setOpen((o) => !o)}
+        aria-label={session ? 'アカウント（ログイン中）' : 'ログイン'} aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu"
+        onClick={() => setOpen(!open)}
       >
-        <AccountImage picture={session.picture} />
+        {session ? <AccountImage picture={session.picture} /> : <PersonIcon />}
       </button>
-      {open && (
+      {open && (session ? (
         <div className="account-menu" id="account-menu" role="menu">
           <button type="button" id="logout" role="menuitem" onClick={() => { setOpen(false); clearSession() }}>ログアウト</button>
         </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * 見出しの下の、ログイン前の入口（案内とGoogleのボタン）。全ての画面にある。設定が無いとき（ローカル開発など）は、何も出さない。
- * ログイン後は、何も出さない（アカウントは、見出しの行の AccountMenu。ヘッダーを大きくしない。#169）。
- */
-export function LoginArea() {
-  const session = useSession()
-  if (!authConfig() || session) return null
-  return (
-    <div id="login-area" className="login-area">
-      <span className="login-state">ログインすると、手動運転と学習ができます</span>
-      <GoogleLoginButton />
+      ) : (
+        <div className="account-menu login-menu" id="account-menu" role="menu">
+          <span className="login-state">ログインすると、手動運転と学習ができます</span>
+          <GoogleLoginButton />
+        </div>
+      ))}
     </div>
   )
 }
@@ -148,7 +142,7 @@ export function RequireLogin({ what, children }: { what: string; children: React
   return (
     <div id="login-required" className="login-required">
       <h2>ログインが必要です</h2>
-      <div className="info">{what}は、ログイン後に使えます。上の「Googleでログイン」を押してください。ログイン前は、学習済みモデルの再生と、結果の閲覧ができます。</div>
+      <div className="info">{what}は、ログイン後に使えます。左上の人アイコンを押して、ログインしてください。ログイン前は、学習済みモデルの再生と、結果の閲覧ができます。</div>
     </div>
   )
 }

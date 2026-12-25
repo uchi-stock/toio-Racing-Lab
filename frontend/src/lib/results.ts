@@ -4,7 +4,7 @@ import type { Run } from './types'
 // タイム表の、版ごとの説明（以前の app/results.html と同じ文面）
 export const RESULTS_VERSION_INFO: Record<Version, string> = {
   k1: '国内のカートコースを、A3に収まる形にしたものです。固定コースの結果を、同じ条件で計り直したもので、固定コースとは別に数えます。',
-  v8: 'オーバル・富士スピードウェイ・鈴鹿サーキット風の3コースです。オーバルと富士は、v7と同じです。教習所の代わりに、鈴鹿サーキット風を入れました（教習所の結果は、v7で見られます）。「未計測」は、モデルのファイルが手元に無く、このコースで走らせ直していない結果です。これまでのタイムは、v7で見られます。',
+  v8: 'オーバル・富士スピードウェイ・鈴鹿サーキット風・鈴鹿南コース風の4コースです（v8とコース集を統合した表）。「未計測」は、モデルのファイルが手元に無く、そのコースで走らせ直していない結果です。v7〜旧v1の過去コースは、画面の最下部のアーカイブから見られます。',
   v7: 'オーバル・富士スピードウェイ・教習所の3コースです。形・大きさ・道幅は、v6と同じです。違うのは、車に旋回の限界（速さと曲がりの強さの積の上限）を入れたことです。速いまま急カーブに入ると、曲がりきれず、外へ膨らみます。v6以前の結果とは、比べられません。',
   v6: 'オーバル・富士スピードウェイ・教習所の3コースです。v5と同じ形を、A3横（公式プレイマットと同じ用紙）に収まる最大の大きさにしました。道幅も、A4版の約1.44倍です（約52mm・約32mm・約28mm）。選択式の前進は、1回20ユニット（約28mm）までです。',
   v5: 'オーバル・富士スピードウェイ・教習所の3コースです。富士と教習所は、利用者が提供した図（SVG）の形を、A4に収まるよう縮小して作りました（道幅は、約22mmと約19mm）。選択式の前進は、1回20ユニット（約28mm）までです。',
@@ -19,8 +19,8 @@ export const formatTime = (t: number | null | undefined): string => (t == null ?
 export const UNMEASURED = '未計測'
 
 /** 結果の、そのコースのタイムの文字。その版で計測していない結果は「未計測」（未完走とは、分ける。#339） */
-export const lapTimeText = (run: Pick<Run, 'summary' | 'unmeasured'>, courseId: string): string =>
-  run.unmeasured ? UNMEASURED : formatTime(run.summary.lap_times?.[courseId])
+export const lapTimeText = (run: Pick<Run, 'summary' | 'unmeasured' | 'unmeasuredCourses'>, courseId: string): string =>
+  run.unmeasured || run.unmeasuredCourses?.includes(courseId) ? UNMEASURED : formatTime(run.summary.lap_times?.[courseId])
 
 export const shortCourseLabel = (label: string): string => label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
 

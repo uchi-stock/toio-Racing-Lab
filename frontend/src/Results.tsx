@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Modal from './Modal'
 import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
-import { loadCatalog, type Catalog } from './lib/data'
-import { VERSION_BUTTON_ORDER, buildQuery, parseVersion, type Version } from './lib/query'
+import { loadCatalog, loadMergedCatalog, type Catalog } from './lib/data'
+import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, courseVersion, isArchiveVersion, parseVersion, type Version } from './lib/query'
 import { formatJstShort } from './lib/format'
 import { UNMEASURED, bestTimes, lapTimeText, shortCourseLabel } from './lib/results'
 import {
@@ -13,9 +13,7 @@ import {
 import Shell from './Shell'
 import { useCloudRuns } from './useCloudRuns'
 
-const VERSION_LABELS: Record<Version, string> = {
-  v8: 'A3の3コース（v8）',
-  k1: 'コース',
+const VERSION_LABELS: Partial<Record<Version, string>> = {
   v7: 'A3の3コース（v7）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
@@ -71,8 +69,16 @@ function useOpenRun(version: Version, sort: TableSort) {
   return { openId, runHref, openRun, closeRun, stepRun }
 }
 
+/** 最初の版。メインはv8とコース集（k1）の統合表で、旧アドレスの ?v=k1 もメインとして開く（#431） */
+function initialVersion(): Version {
+  const v = parseVersion(new URLSearchParams(location.search).get('v'))
+  return isArchiveVersion(v) ? v : DEFAULT_VERSION
+}
+
 export default function Results() {
-  const [version, setVersion] = useState<Version>(() => parseVersion(new URLSearchParams(location.search).get('v')))
+  // メインはv8とコース集（k1）の統合表。旧アドレスの ?v=k1 も、メインとして開く（#431）
+  const [version, setVersion] = useState<Version>(initialVersion)
+  const archive = isArchiveVersion(version)
   const [loaded, setLoaded] = useState<Catalog | null>(null)
   // 読み込みに失敗した版。いまの版と同じときだけ、エラーを出す（版を切り替えたら、effectで戻さなくても、消える）
   const [failedVersion, setFailedVersion] = useState<Version | null>(null)
@@ -82,7 +88,8 @@ export default function Results() {
 
   useEffect(() => {
     let alive = true
-    loadCatalog(version)
+    const loading = archive ? loadCatalog(version) : loadMergedCatalog()
+    loading
       .then((c) => {
         if (!alive) return
         setLoaded(c)
@@ -96,11 +103,11 @@ export default function Results() {
     return () => {
       alive = false
     }
-  }, [version])
+  }, [version, archive])
 
   // 自分のクラウド学習の結果（ログイン中だけ）を、同じ版の表に並べる（#250）
   const cloud = useCloudRuns(version)
-  const catalog = useMemo(() => (loaded ? { ...loaded, runs: [...loaded.runs, ...cloud.runs] } : null), [loaded, cloud.runs])
+  const catalog = useMemo(() => withCloudRuns(loaded, cloud.runs, archive), [loaded, cloud.runs, archive])
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
   // その版にないコースの列を指定されていたら、既定に戻す（アドレスに古い値が残っていても、壊れない）
   const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
@@ -120,17 +127,11 @@ export default function Results() {
 
   return (
     <Shell active="results">
-      <h2>走行結果（固定コース・秒）</h2>
-      <div className="ver-row">
-        <div className="ctl-row" id="ver">
-          {VERSION_BUTTON_ORDER.map((v) => (
-            <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
-              {VERSION_LABELS[v]}
-            </button>
-          ))}
-        </div>
+      <div className="results-title">
+        <h2>走行結果（固定コース・秒）</h2>
         <ResultsHelp version={version} />
       </div>
+      {archive && <ArchiveButtons version={version} setVersion={setVersion} />}
 
       {catalog && (
         <ResultFilters
@@ -143,17 +144,61 @@ export default function Results() {
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
       {cloud.error && <div className="info" id="cloud-error">自分の学習の結果を読み込めませんでした。固定コースの結果だけを出しています。</div>}
+      <ArchiveLink archive={archive} />
 
-      {catalog && opened && (
-        <Modal title={opened.name} onClose={closeRun}>
-          <RunCard run={opened} runs={catalog.runs} catalog={catalog} version={version} inModal />
-          <div className="sheet-nav">
-            <button type="button" id="run-prev" disabled={at <= 0} onClick={() => stepRun(shown[at - 1].id)}>← 前へ</button>
-            <button type="button" id="run-next" disabled={at < 0 || at >= shown.length - 1} onClick={() => stepRun(shown[at + 1].id)}>次へ →</button>
-          </div>
-        </Modal>
-      )}
+      {catalog && opened && <RunModal catalog={catalog} opened={opened} version={version} shown={shown} at={at} onClose={closeRun} onStep={stepRun} />}
     </Shell>
+  )
+}
+
+/** 詳細のモーダル（前へ・次へ付き） */
+function RunModal({ catalog, opened, version, shown, at, onClose, onStep }: {
+  catalog: Catalog; opened: Catalog['runs'][number]; version: Version; shown: Catalog['runs']; at: number
+  onClose: () => void; onStep: (id: string) => void
+}) {
+  return (
+    <Modal title={opened.name} onClose={onClose}>
+      <RunCard run={opened} runs={catalog.runs} catalog={catalog} version={version} inModal />
+      <div className="sheet-nav">
+        <button type="button" id="run-prev" disabled={at <= 0} onClick={() => onStep(shown[at - 1].id)}>← 前へ</button>
+        <button type="button" id="run-next" disabled={at < 0 || at >= shown.length - 1} onClick={() => onStep(shown[at + 1].id)}>次へ →</button>
+      </div>
+    </Modal>
+  )
+}
+
+/** 自分のクラウド学習を表に並べる。メインでは、計測していないコースを「未計測」にする（#431） */
+function withCloudRuns(loaded: Catalog | null, cloudRuns: Catalog['runs'], archive: boolean): Catalog | null {
+  if (!loaded) return null
+  const mine = archive ? cloudRuns : cloudRuns.map((r) => ({
+    ...r,
+    unmeasuredCourses: loaded.bench.filter((c) => !(c.id in (r.summary.lap_times ?? {}))).map((c) => c.id),
+    summary: { ...r.summary, courses: loaded.bench.length },
+  }))
+  return { ...loaded, runs: [...loaded.runs, ...mine] }
+}
+
+/** アーカイブ（過去コース）の版の切り替え。メイン画面には出さない（#431） */
+function ArchiveButtons({ version, setVersion }: { version: Version; setVersion: (v: Version) => void }) {
+  return (
+    <div className="ctl-row" id="ver">
+      {ARCHIVE_VERSIONS.map((v) => (
+        <button key={v} type="button" data-ver={v} className={v === version ? 'on' : ''} onClick={() => setVersion(v)}>
+          {VERSION_LABELS[v]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 最下部のリンク。メインからはアーカイブへ、アーカイブからはメインへ（#431） */
+function ArchiveLink({ archive }: { archive: boolean }) {
+  return (
+    <div className="archive-link">
+      {archive
+        ? <a id="main-link" href="?v=v8">← メイン（v8）に戻る</a>
+        : <a id="archive-link" href="?v=v7">アーカイブ（v7〜旧v1の過去コース）を見る →</a>}
+    </div>
   )
 }
 
@@ -216,7 +261,9 @@ function TotalCell({ run, all, courses }: { run: Catalog['runs'][number]; all: b
   return (
     <>
       {run.summary.total_time == null ? '-' : run.summary.total_time.toFixed(1)}
-      {!all && (<><br />{run.summary.completed}/{run.summary.courses ?? courses}完走</>)}
+      {run.unmeasuredCourses?.length
+        ? <><br />未計測あり</>
+        : !all && (<><br />{run.summary.completed}/{run.summary.courses ?? courses}完走</>)}
     </>
   )
 }
@@ -254,14 +301,14 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                     </td>
                     {courses.map((c) => {
                       const t = r.summary.lap_times?.[c.id] ?? null
-                      const cls = [t == null && !r.unmeasured ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
+                      const cls = [t == null && !r.unmeasured && !r.unmeasuredCourses?.includes(c.id) ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
                       return (
                         <td key={c.id} className={cls}>
-                          <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
+                          <a className="time" href={`./?${buildQuery(courseVersion(version, c.id), c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
                         </td>
                       )
                     })}
-                    <td className={`sum${all || r.unmeasured ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
+                    <td className={`sum${all || r.unmeasured || r.unmeasuredCourses?.length ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
                     <td className="created">{formatJstShort(r.created)}</td>
                   </tr>
                 )
