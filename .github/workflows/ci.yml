@@ -17,9 +17,9 @@ jobs:
     name: "CI"
     # dev-standardsの共通CI。pytestはpackage.jsonのtestスクリプト経由で実行する。
     # フロントエンドのカバレッジ閾値は、モダナイズの1つ目の観点として設定した（#195）。lintの厳格化などは、観点ごとに段階的に進める（#194）。
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.267.0
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-ci.yml@v2.268.0
     with:
-      self_ref: v2.267.0
+      self_ref: v2.268.0
       # ルートは、Pythonのテスト（package.jsonのtest）。frontendは、画面のvitest（#51）
       # frontendの閾値（%）は、実測（行95・文92・分岐84・関数91）より少し下。4つの指標すべてが、この値以上であること。段階的に上げる
       packages: '[{"dir":"."},{"dir":"frontend","coverage_threshold":80}]'
