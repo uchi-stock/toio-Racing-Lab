@@ -17,7 +17,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
   // Googleのログインの部品（gsi/以下。ボタンの読み込み・描画時間のログ送信など）は、画面を移動・再読み込みすると、通信の途中で打ち切られる（#316）。この確認が自分で再読み込みするための打ち切りなので、取得失敗には数えない。
   // 403などの応答（許可されていないURLなど）と、コンソールのエラーは、今までどおり失敗として数える
-  pg.on("requestfailed", (r) => { if (!r.url().startsWith("https://accounts.google.com/gsi/")) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
+  // csp.withgoogle.com も、同じ部品（ボタンのiframe）が、自分で出す通信で、同じ理由で打ち切られる（#424）。許すのは、取得失敗だけ
+  const GOOGLE_SIGNIN_PARTS = ["https://accounts.google.com/gsi/", "https://csp.withgoogle.com/"];
+  pg.on("requestfailed", (r) => { if (!GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part))) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、v8の3コース（オーバル・富士・鈴鹿サーキット風）が出る。情報の画面に、A3の入稿用PDFのリンクがある
