@@ -33,10 +33,27 @@ function cellMark(pattern: string): string {
 
 type MazeData = ReturnType<typeof generateMaze>
 
+/** 偶数番目は壁列・壁行、奇数番目は通路列・通路行。壁の厚さは通路の半分にする（#440） */
+function mazeTrackSizes(count: number): string {
+  return Array.from({ length: count }, (_, i) => (i % 2 === 0 ? '0.5fr' : '1fr')).join(' ')
+}
+
+/** トラック幅の合計（壁0.5・通路1）。グリッド全体の縦横比を決める */
+function mazeTrackTotal(count: number): number {
+  return Math.ceil(count / 2) * 0.5 + Math.floor(count / 2)
+}
+
 function MazeSheet({ maze, agent }: { maze: MazeData; agent: { x: number; y: number; direction: number } }) {
   return (
     <div className="maze-sheet" aria-label="迷路">
-      <div className="maze-grid" style={{ gridTemplateColumns: `repeat(${maze.cols}, 1fr)` }}>
+      <div
+        className="maze-grid"
+        style={{
+          gridTemplateColumns: mazeTrackSizes(maze.cols),
+          gridTemplateRows: mazeTrackSizes(maze.rows),
+          aspectRatio: `${mazeTrackTotal(maze.cols)} / ${mazeTrackTotal(maze.rows)}`,
+        }}
+      >
         {maze.cells.map((row, y) =>
           row.map((kind, x) => {
             const pattern = patternForCell(kind)
