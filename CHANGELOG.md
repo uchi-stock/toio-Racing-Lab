@@ -1,3 +1,10 @@
+# [1.70.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.69.0...v1.70.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** 走行結果を走行履歴に改名し、アーカイブ欄を削除して版のボタンを最下部へ移す ([#442](https://github.com/uchi-stock/toio-Racing-Lab/issues/442)) ([2f40584](https://github.com/uchi-stock/toio-Racing-Lab/commit/2f4058482ad68619e1e5951631afa436fb1374cc))
+
 # [1.69.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.68.0...v1.69.0) (2026-12-25)
 
 
