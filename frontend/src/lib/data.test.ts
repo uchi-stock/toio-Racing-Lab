@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeCatalogs, pickDefaultRun, resolveSelection, type Catalog } from './data'
+import { mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -17,6 +17,16 @@ describe('pickDefaultRun', () => {
   })
   it('PPOが無いときは、先頭', () => {
     expect(pickDefaultRun([catalog.runs[0]]).id).toBe('pp')
+  })
+})
+
+describe('pickFastestAiRun（AI最速。#438）', () => {
+  it('計測済みのPPOから、完走が多く合計が短いものを選ぶ。基準や未計測は選ばない', () => {
+    const runs = [...catalog.runs, run('x', 'ppo', 0, null), run('y', 'ppo', 3, 11)]
+    expect(pickFastestAiRun(runs)?.id).toBe('y')
+  })
+  it('計測済みのPPOが無ければ、undefined', () => {
+    expect(pickFastestAiRun([catalog.runs[0], run('x', 'ppo', 0, null)])).toBeUndefined()
   })
 })
 
