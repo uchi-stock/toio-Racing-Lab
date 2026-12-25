@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { shortRunName, splitRuns } from './lib/data'
 import { UNMEASURED } from './lib/results'
 import type { Run } from './lib/types'
@@ -50,13 +51,14 @@ interface ButtonsProps {
   runs: Run[]
   value: string
   onChange: (id: string) => void
+  extra?: ReactNode // メインのボタンの並びに足すもの（AI最速ボタン。#438）
 }
 
 /**
  * モデルのボタン（#228）。メインのモデルを、ボタンで選ぶ。名前だけで、カッコ付きの補足は付けない。
  * アーカイブ（過去のモデル）は、今までどおり、別枠の折りたたみの選択欄に分ける。選んでいるのがアーカイブなら、開いておく。
  */
-export function RunButtons({ id, runs, value, onChange }: ButtonsProps) {
+export function RunButtons({ id, runs, value, onChange, extra }: ButtonsProps) {
   const { main, archive } = splitRuns(runs)
   const inArchive = archive.some((r) => r.id === value)
   return (
@@ -70,6 +72,7 @@ export function RunButtons({ id, runs, value, onChange }: ButtonsProps) {
             {shortRunName(r.name)}
           </button>
         ))}
+        {extra}
       </div>
       {archive.length > 0 && (
         <details className="archive" open={inArchive}>

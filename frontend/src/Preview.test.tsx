@@ -74,6 +74,9 @@ describe('Preview', () => {
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
     await waitFor(() => expect(location.search).toBe('?v=v8&course=oval&model=ppo-b'))
+    // 最速AIがすでにメインのボタンにあるときは、AI最速ボタンを重ねない（#438）
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json'))
+    expect(document.querySelector('#fastest-ai')).toBeNull()
   })
 
   it('コースとモデルの情報は、別画面へのリンクにする。選択を引き継ぐ。バージョンと更新日時（日本時間）を出す', async () => {
@@ -157,6 +160,35 @@ describe('Preview', () => {
     } finally {
       index.runs.pop()
     }
+  })
+
+  it('v8でAIがボタンに出ないときは、AI最速ボタンを足す。押す先は計測済みコースのプレビュー（#438）', async () => {
+    const v8 = { runs: [
+      run('pure-pursuit', 'Pure Pursuit（基準）', 'pure_pursuit', 3, 10),
+      { ...run('ppo-fast', 'ppo-fast', 'ppo', 0, null), unmeasured: true, archived: true },
+    ] }
+    const k1 = { runs: [
+      { ...run('ppo-slow', 'ppo-slow', 'ppo', 2, 30), summary: { completed: 2, total_time: 30, lap_times: { 'suzuka-south': 15, 'suzuka-circuit': 15 } } },
+      { ...run('ppo-fast', 'ppo-fast', 'ppo', 2, 11), summary: { completed: 2, total_time: 11, lap_times: { 'suzuka-south': 5.5, 'suzuka-circuit': 5.5 } } },
+    ] }
+    const bench8 = { courses: [course('oval', 'オーバル'), course('suzuka-circuit', '鈴鹿サーキット風')], vehicle: { body: 23 } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { oval: lap, 'suzuka-circuit': lap } }
+      if (url.includes('index_k1')) body = k1
+      else if (url.includes('index_')) body = v8
+      else if (url.includes('benchmark_')) body = bench8
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    render(<Preview />)
+    const btn = await waitFor(() => {
+      const el = document.querySelector('#fastest-ai')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    expect(btn.textContent).toBe('AI最速（ppo-fast）')
+    // 今のコース（オーバル）は未計測なので、今の版にもある計測済みコース（鈴鹿サーキット風）を開く
+    expect(btn.getAttribute('href')).toBe('?v=k1&course=suzuka-circuit&model=ppo-fast')
+    expect(document.querySelector('#model [data-run="ppo-fast"]')).toBe(btn)
   })
 
   it('再生ボタンで、一時停止と再開ができる', async () => {

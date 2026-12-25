@@ -98,6 +98,21 @@ test('標準のコース: オーバル・富士・鈴鹿サーキット風が並
   await page.waitForLoadState('networkidle')
 })
 
+test('プレビュー: AI最速ボタンがあり、押すと最速AIの走行が再生できる（#438）', async ({ page }, testInfo) => {
+  await page.goto('/')
+  await loaded(page)
+  const btn = page.locator('#fastest-ai')
+  await expect(btn, 'モデル選択にAI最速ボタンが出る').toContainText('AI最速')
+  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AI最速ボタン）')
+  await page.waitForLoadState('networkidle')
+  await btn.click()
+  await page.waitForURL(/v=k1/)
+  await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 鈴鹿サーキット風: \d+\.\d\d 秒/)
+  const before = await page.textContent('#time')
+  await expect.poll(() => page.textContent('#time'), { message: '再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
+  await page.waitForLoadState('networkidle')
+})
+
 test('アーカイブ: コース選択の下のリンクから、コース集の画面に移り、教習所・鈴鹿南コース風を選んで再生できる（#333）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)

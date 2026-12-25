@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { getJson, loadPlayableCatalog, pickDefaultRun, resolveSelection, type Catalog } from './lib/data'
+import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, shortRunName, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { ARCHIVE_VERSION, buildQuery, collectionSwitch, courseInfo, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
+import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
 import ReplayPlayer from './ReplayPlayer'
@@ -59,6 +59,50 @@ function CollectionLink({ version }: { version: Version }) {
   return <a id="collection-link" className="info-link" href={other.href}>{other.label}</a>
 }
 
+/**
+ * AI最速モデルのボタン（#438）。v8ではAIがすべてアーカイブ扱いで、モデルボタンに出ない。
+ * コース集（k1）で計測した最速AIを、計測済みのコースのプレビューへリンクする。
+ * 今のコースで計測済みならそのコース、次に今の版にもあるコース、最後に最初の計測済みコースを開く。
+ */
+function FastestAiButton({ run, courseId, bench }: { run: Run; courseId: string; bench: Course[] }) {
+  const measured = Object.entries(run.summary.lap_times ?? {}).filter(([, t]) => t != null).map(([id]) => id)
+  const course = measured.includes(courseId) ? courseId : measured.find((id) => bench.some((c) => c.id === id)) ?? measured[0] ?? courseId
+  return (
+    <a id="fastest-ai" className="chip-link" data-run={run.id} href={`?${buildQuery(COLLECTION_VERSION, course, run.id)}`}>
+      {`AI最速（${shortRunName(run.name)}）`}
+    </a>
+  )
+}
+
+/** モデル選択。最速AIがメインのボタンに無いときは、AI最速ボタンを足す（#438） */
+function ModelButtons({ data, runId, setRunId, fastestAi, courseId }: {
+  data: Catalog | null; runId: string; setRunId: (id: string) => void; fastestAi: Run | null; courseId: string
+}) {
+  const extra = fastestAi && data && !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id)
+    ? <FastestAiButton run={fastestAi} courseId={courseId} bench={data.bench} />
+    : undefined
+  return (
+    <>
+      <div className="pick" id="model-label">モデル</div>
+      <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} extra={extra} />
+    </>
+  )
+}
+
+/** AI最速ボタン用に、コース集（k1）の計測から最速AIを読む（v8だけ。読めなくても、プレビュー自体は出す。#438） */
+function useFastestAi(version: Version): Run | null {
+  const [fastestAi, setFastestAi] = useState<Run | null>(null)
+  useEffect(() => {
+    if (version !== DEFAULT_VERSION) return
+    let alive = true
+    loadCatalog(COLLECTION_VERSION)
+      .then((c) => { if (alive) setFastestAi(pickFastestAiRun(c.runs) ?? null) })
+      .catch((e) => console.error(e))
+    return () => { alive = false }
+  }, [version])
+  return fastestAi
+}
+
 export default function Preview() {
   const [initial] = useState(() => new URLSearchParams(location.search))
   const version = parseVersion(initial.get('v'))
@@ -69,6 +113,7 @@ export default function Preview() {
   const [runId, setRunId] = useState('')
   const [courseId, setCourseId] = useState('')
   const [lapData, setLapData] = useState<LapData | null>(null)
+  const fastestAi = useFastestAi(version)
   const lapsCache = useRef<Record<string, Laps>>({})
 
   // 結果の一覧とコースを読む
@@ -136,8 +181,7 @@ export default function Preview() {
         ))}
       </div>
       <CollectionLink version={version} />
-      <div className="pick" id="model-label">モデル</div>
-      <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} />
+      <ModelButtons data={data} runId={runId} setRunId={setRunId} fastestAi={fastestAi} courseId={courseId} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{courseInfo(version, courseId)}</div>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, courseId, runId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
