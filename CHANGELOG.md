@@ -1,3 +1,10 @@
+# [1.69.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.68.0...v1.69.0) (2026-12-25)
+
+
+### Features
+
+* **maze:** 印刷した迷路と条件プログラムで自動走行する迷路モードを追加する ([#434](https://github.com/uchi-stock/toio-Racing-Lab/issues/434)) ([9484baf](https://github.com/uchi-stock/toio-Racing-Lab/commit/9484bafb2098a46ac60d49934a1df084dbb3dd43))
+
 # [1.68.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.67.1...v1.68.0) (2026-12-25)
 
 
