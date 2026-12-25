@@ -17,9 +17,12 @@ def _google_sign_in_parts():
 
 def test_google_sign_in_parts_are_not_counted_as_failures():
     # ボタンの読み込み（gsi/button）も、描画時間のログ送信（gsi/log）も、移動すると打ち切られる。Googleの部品なので、数えない
-    assert "https://accounts.google.com/gsi/" in _google_sign_in_parts()
     # ボタンのiframeが出す、frame-ancestorsの確認（csp.withgoogle.com）も、同じ理由で打ち切られる（#424）
-    assert "https://csp.withgoogle.com/" in _google_sign_in_parts()
+    # 一覧が、この2つと完全に等しいことを見る（部分一致の検証ではない）
+    assert _google_sign_in_parts() == [
+        "https://accounts.google.com/gsi/",
+        "https://csp.withgoogle.com/",
+    ]
     # 数えない先は、この一覧だけ。取得失敗の行は、一覧を使って、前方一致で除く
     assert "GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part))" in _requestfailed_line()
 
