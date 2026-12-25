@@ -32,15 +32,20 @@ function Choice({ group, name, help, children }: { group: string; name: string; 
 export function ModePicker({ form, options, set }: FormProps) {
   return (
     <>
-    <div className="pick" id="modes-label">学習の量</div>
+    <div className="pick pick-with-help" id="modes-label">
+      <span>学習の量</span>
+      <InfoButton label="学習の量" title="学習の量">
+        <dl className="help-items">
+          {MODE_HELP.map((h) => <div key={h.heading}><dt>{h.heading}</dt><dd>{h.text}</dd></div>)}
+        </dl>
+      </InfoButton>
+    </div>
     <div className="ctl-row chips" id="modes" role="group" aria-labelledby="modes-label" style={{ marginTop: 0 }}>
       {Object.entries(options.modes).map(([m, steps]) => (
-        <Choice key={m} group="学習の量" name={MODE_LABEL[m] ?? m} help={MODE_HELP[m]}>
-          <button type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
-            {MODE_LABEL[m] ?? m}
-            <small>{steps.toLocaleString('ja-JP')}</small>
-          </button>
-        </Choice>
+        <button key={m} type="button" data-mode={m} className={m === form.mode ? 'on' : ''} onClick={() => set({ mode: m })}>
+          {MODE_LABEL[m] ?? m}
+          <small>{steps.toLocaleString('ja-JP')}</small>
+        </button>
       ))}
     </div>
     <div className="pick" id="action-modes-label">操作のしかた</div>

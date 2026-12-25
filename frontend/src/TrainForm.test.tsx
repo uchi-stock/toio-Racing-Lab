@@ -19,11 +19,22 @@ const show = (options = OPTIONS, actionMode = 'discrete') => {
 afterEach(cleanup)
 
 describe('選択肢のℹ️の解説（#334）', () => {
-  it('学習の量・操作のしかた・人間らしさの、全ての選択肢にℹ️がある', () => {
+  it('操作のしかた・人間らしさの、全ての選択肢にℹ️がある。学習の量は、量ごとのℹ️を置かない', () => {
     show()
-    for (const [id, count] of [['modes', 3], ['action-modes', 5], ['reactions', 3]] as const) {
+    for (const [id, count] of [['modes', 0], ['action-modes', 5], ['reactions', 3]] as const) {
       expect(document.querySelectorAll(`#${id} .choice > .help-btn`), id).toHaveLength(count)
     }
+  })
+
+  it('学習の量のℹ️は、タイトルの右側に1つだけあり、統合した解説が開く（#441）', async () => {
+    show()
+    const label = document.querySelector('#modes-label') as HTMLElement
+    expect(label.textContent).toContain('学習の量')
+    expect(label.querySelectorAll('.help-btn')).toHaveLength(1)
+    await userEvent.setup().click(screen.getByRole('button', { name: '学習の量の解説を開く' }))
+    const dialog = screen.getByRole('dialog', { name: '学習の量' })
+    expect(dialog.textContent).toContain('クイックがいちばん少なく')
+    expect(dialog.textContent).toContain('じっくりがいちばん多い')
   })
 
   it('ℹ️を押すと、その選択肢の解説が開く。閉じるボタン・Escで閉じる。選ぶ動作は、起きない', async () => {

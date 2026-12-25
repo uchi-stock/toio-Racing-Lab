@@ -119,6 +119,7 @@ td.sum { padding: 9px 4px; }
 .train-form .chips button small { display: block; font-size: .7rem; color: #a6adbb; }
 .train-form .chips button.on small { color: #1e2128; }
 /* 選択肢と、その横のℹ️（#334）。ℹ️は、選ぶボタンとは別のボタン（44px）。「操作のしかた」は、名前が長いので、1行に1つ並べる */
+.pick-with-help { display: flex; align-items: center; gap: 4px; } /* タイトルと、その右側のℹ️（#441） */
 .choice { display: flex; flex: 1 1 110px; min-width: 0; gap: 4px; }
 #action-modes .choice { flex-basis: 100%; }
 .choice .help-btn { flex: none; width: 44px; font-size: 1.1rem; }
