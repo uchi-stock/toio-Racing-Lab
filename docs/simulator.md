@@ -328,7 +328,10 @@ AIは既定で、1秒に20回（0.05秒ごと）、遅れなしで判断する�
 - 通信できないときも、一度開いたページと結果は、開ける。実体は `app/sw.js` で、標準の Service Worker（`dev-standards/shared/pwa/sw.js` と同じ）である。設定は、ビルドで `sw-config.js` に作る。通信できるときは、画面を常に最新で取る（古い画面が残らない）
 - 保存するのは、画面・結果のJSON・アイコン。印刷用のPDFは、保存しない
 - Service Workerに非対応の環境では、何もせず、これまでどおり動く
-- マニフェスト（`app/manifest.webmanifest`）とアイコン（`app/icons/`）は、仮のデザイン
+- マニフェスト（`app/manifest.webmanifest`）とアイコン（`app/icons/`）は、toioの走行写真である（#421）。
+  アイコン4枚（192・512・apple-touch・maskable）は、背景色 `#1e2128` の上に敷いて不透明にしている。
+  maskable は、本体が中央80%の円に収まるよう、88%に縮めて敷く。
+  ファビコン（`app/favicon.ico`・`app/icons/favicon-32.png`）は、小さい大きさで潰れないよう、本体だけを切り出している
 - 公開のたびに、保存の名前（`cacheVersion`）が、バージョンとビルド時刻から変わる（`frontend/swConfigPlugin.ts`）。新しい Service Worker が、前の保存（古い結果を含む）を、確実に捨てる。手で版を上げる必要はない
 - 新しい版が出たら、画面の下に「新しいバージョンがあります」と「更新する」が出る（標準の `UpdateNotifier`）。押すと、読み込み直す。アプリを開き直したときと、5分ごとに確かめる
 - 起動の白画面を避けるため、読み込み中の表示を、HTMLに直接入れている（標準の静的ローディング）
