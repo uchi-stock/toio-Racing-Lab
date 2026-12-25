@@ -48,7 +48,7 @@ const rowIds = (c: HTMLElement) => [...c.querySelectorAll('#table tr[data-run-ro
 const modal = (c: HTMLElement) => c.querySelector('.sheet') as HTMLElement | null
 const openDetail = (c: HTMLElement, id: string) => fireEvent.click(c.querySelector(`[data-run-row="${id}"] a.name-link`) as HTMLElement)
 
-describe('走行結果: 自分のクラウド学習（#250）', () => {
+describe('走行履歴: 自分のクラウド学習（#250）', () => {
   it('ログイン中、同じ版の、完了した自分の学習だけが、表に並ぶ（印付き）。別の版・実行中・失敗は、並ばない', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(rowIds(container)).toContain('cloud-t1'))

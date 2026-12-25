@@ -28,7 +28,7 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
 }
 
 /**
- * メイン画面の走行結果（#431）。v8とコース集（k1）を、1つの表に統合する。
+ * 走行履歴の現在の表（#431）。v8とコース集（k1）を、1つの表に統合する。
  * コースは重ならない全パターン（鈴鹿サーキット風は共通なので1列）。結果は同じidを1行にまとめ、
  * タイムはコースごとに合わせる。片方で計測していないコースは「未計測」にする。
  */
@@ -68,7 +68,7 @@ function courseCell(courseId: string, src?: Run, other?: Run) {
   return { time, respawns, unmeasured: time == null && !measured }
 }
 
-/** メイン画面の走行結果を読む（v8＋コース集の統合。#431） */
+/** 走行履歴の現在の表を読む（v8＋コース集の統合。#431） */
 export async function loadMergedCatalog(): Promise<Catalog> {
   const [main, collection] = await Promise.all([loadCatalog(DEFAULT_VERSION), loadCatalog(COLLECTION_VERSION)])
   return mergeCatalogs(main, collection)

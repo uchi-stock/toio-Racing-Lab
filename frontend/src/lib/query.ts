@@ -9,7 +9,7 @@ export const ARCHIVE_VERSION: Version = 'v7'
 /** アーカイブの画面（?v=k1）に、コース集と並べて出す、以前の固定コース（#333）。データは、ARCHIVE_VERSION のものを読む */
 export const ARCHIVED_COURSE = 'driving-school'
 
-/** 走行結果のアーカイブ（過去コース）の版の並び。メイン画面はv8とコース集（k1）を統合した1つの表で、選択ボタンは無い（#431） */
+/** 走行履歴の過去コースの版の並び。現在の表はv8とコース集（k1）を統合した1つの表で、版のボタンは最下部に置く（#431・#439） */
 export const ARCHIVE_VERSIONS: Version[] = ['v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
 export const isArchiveVersion = (v: Version): boolean => ARCHIVE_VERSIONS.includes(v)
 /** コース集（k1）にだけあるコース。統合した表からプレビューを開くときは、k1のデータを読む（#431） */
