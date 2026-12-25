@@ -1,3 +1,10 @@
+# [1.71.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.70.0...v1.71.0) (2026-12-25)
+
+
+### Features
+
+* **maze:** 迷路の壁の厚さを通路の半分にする ([#443](https://github.com/uchi-stock/toio-Racing-Lab/issues/443)) ([b6dfcc9](https://github.com/uchi-stock/toio-Racing-Lab/commit/b6dfcc96845c5f4c013aef48f076a14677784736))
+
 # [1.70.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.69.0...v1.70.0) (2026-12-25)
 
 
