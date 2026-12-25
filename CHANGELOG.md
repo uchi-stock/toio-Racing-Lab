@@ -1,3 +1,10 @@
+# [1.68.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.67.1...v1.68.0) (2026-12-25)
+
+
+### Features
+
+* **ui:** ログイン前アバターと走行結果の統合・アーカイブ化 ([a50faae](https://github.com/uchi-stock/toio-Racing-Lab/commit/a50faae1fd881448b83db7eac1066c7c1b256952)), closes [#430](https://github.com/uchi-stock/toio-Racing-Lab/issues/430) [#431](https://github.com/uchi-stock/toio-Racing-Lab/issues/431) [#432](https://github.com/uchi-stock/toio-Racing-Lab/issues/432)
+
 ## [1.67.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.67.0...v1.67.1) (2026-12-25)
 
 
