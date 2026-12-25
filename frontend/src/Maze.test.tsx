@@ -18,6 +18,14 @@ describe('迷路モード（#429）', () => {
     expect(screen.getByRole('button', { name: '迷路を印刷する' })).toBeTruthy()
   })
 
+  it('壁の厚さは通路の半分（#440）', () => {
+    render(<Maze />)
+    const grid = document.querySelector('.maze-grid') as HTMLElement
+    // 偶数番目の壁列・壁行は0.5fr、奇数番目の通路列・通路行は1fr
+    expect(grid.style.gridTemplateColumns).toBe('0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr')
+    expect(grid.style.gridTemplateRows).toBe('0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr')
+  })
+
   it('条件プログラムを組める（もしぶつかったら右へ90度回転）', () => {
     render(<Maze />)
     const bump = screen.getByLabelText('もしぶつかったら') as HTMLSelectElement
