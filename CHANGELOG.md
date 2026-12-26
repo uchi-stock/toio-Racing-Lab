@@ -1,3 +1,10 @@
+# [1.75.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.74.0...v1.75.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** アーカイブ過去モデルのリンクを削除し走行履歴をその場所へ移す ([#463](https://github.com/uchi-stock/toio-Racing-Lab/issues/463)) ([1af77e4](https://github.com/uchi-stock/toio-Racing-Lab/commit/1af77e43e63d31c1a8ffff433332b20050d79ef3)), closes [#462](https://github.com/uchi-stock/toio-Racing-Lab/issues/462)
+
 # [1.74.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.73.0...v1.74.0) (2026-12-26)
 
 
