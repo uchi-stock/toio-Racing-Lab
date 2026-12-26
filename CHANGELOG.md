@@ -1,3 +1,10 @@
+# [1.88.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.87.1...v1.88.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** コース境界の紅白ラインを倍くらいに太くする（[#539](https://github.com/uchi-stock/toio-Racing-Lab/issues/539)） ([#541](https://github.com/uchi-stock/toio-Racing-Lab/issues/541)) ([b581717](https://github.com/uchi-stock/toio-Racing-Lab/commit/b58171770a540e630f82009defc1808c75594add))
+
 ## [1.87.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.87.0...v1.87.1) (2026-12-26)
 
 
