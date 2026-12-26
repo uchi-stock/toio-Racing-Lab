@@ -24,7 +24,7 @@ const VERSION_LABELS: Partial<Record<Version, string>> = {
   v1: '旧コース（v1）',
 }
 
-/** 表に出す件数（#341）。並べ替えは全量から行い、上位だけを出す */
+/** 表に最初に出す件数（#341）。並べ替えは全量から行い、「もっと見る」でこの件数ずつ追加する（#490） */
 export const DISPLAY_LIMIT = 10
 
 /**
@@ -76,6 +76,13 @@ function initialVersion(): Version {
   return isArchiveVersion(v) ? v : DEFAULT_VERSION
 }
 
+/** 表に出す分（#490）。共有アドレスで11件目以降の詳細を開いている間は、その分まで広げて前へ・次へを使えるようにする */
+function shownRuns(sorted: Catalog['runs'], displayLimit: number, openId: string | null): Catalog['runs'] {
+  const idx = openId ? sorted.findIndex((r) => r.id === openId) : -1
+  const limit = idx >= displayLimit ? Math.ceil((idx + 1) / DISPLAY_LIMIT) * DISPLAY_LIMIT : displayLimit
+  return sorted.slice(0, limit)
+}
+
 export default function Results() {
   // 現在はv8とコース集（k1）の統合表。旧アドレスの ?v=k1 も、現在として開く（#431）
   const [version, setVersion] = useState<Version>(initialVersion)
@@ -85,6 +92,7 @@ export default function Results() {
   const [failedVersion, setFailedVersion] = useState<Version | null>(null)
   const error = failedVersion === version
   const [kind, setKind] = useState<KindFilter>('all')
+  const [displayLimit, setDisplayLimit] = useState(DISPLAY_LIMIT) // 「もっと見る」で増える表示件数（#490）
   const [sort, setSort] = useState<TableSort>(() => parseSort(new URLSearchParams(location.search)))
 
   useEffect(() => {
@@ -112,14 +120,15 @@ export default function Results() {
   const best = useMemo(() => (catalog ? bestTimes(catalog.bench.map((c) => c.id), catalog.runs) : {}), [catalog])
   // その版にないコースの列を指定されていたら、既定に戻す（アドレスに古い値が残っていても、壊れない）
   const activeSort = catalog && !isSortCol(sort.col, catalog.bench.map((c) => c.id)) ? DEFAULT_SORT : sort
-  // 並べ替えは、非表示分も含めた全量から行い、上位10件だけを出す（#341）
+  // 並べ替えは、非表示分も含めた全量から行い、上位から表示件数分だけを出す（#341・#490）
   const sorted = useMemo(() => (catalog ? sortTable(filterByKind(catalog.runs, kind), activeSort) : []), [catalog, kind, activeSort])
-  const shown = useMemo(() => sorted.slice(0, DISPLAY_LIMIT), [sorted])
   const courses = catalog ? catalog.bench : []
   const { openId, runHref, openRun, closeRun, stepRun } = useOpenRun(version, activeSort)
+  const shown = useMemo(() => shownRuns(sorted, displayLimit, openId), [sorted, displayLimit, openId])
   const onSort = (col: string) => {
     const next = nextSort(activeSort, col)
     setSort(next)
+    setDisplayLimit(DISPLAY_LIMIT) // 並べ替えたら、表示は上位10件に戻す（#490）
     history.replaceState(history.state, '', resultsQuery(version, next, openId))
   }
   const opened = catalog?.runs.find((r) => r.id === openId) ?? null
@@ -135,16 +144,17 @@ export default function Results() {
 
       {catalog && (
         <ResultFilters
-          kinds={kinds} kind={kind} setKind={setKind}
+          kinds={kinds} kind={kind} setKind={(k) => { setKind(k); setDisplayLimit(DISPLAY_LIMIT) }}
         />
       )}
 
       <ShownCount total={sorted.length} shown={shown.length} />
       {catalog && <ResultsTable catalog={catalog} courses={courses} shown={shown} best={best} version={version} sort={activeSort} onSort={onSort} runHref={runHref} onOpen={openRun} />}
+      {catalog && <ShowMore shown={shown.length} total={sorted.length} onMore={() => setDisplayLimit((n) => n + DISPLAY_LIMIT)} />}
       {catalog && shown.length === 0 && <div className="info">この条件に合う結果は、ありません。</div>}
       {error && <div id="msg">データを読み込めませんでした。</div>}
       {cloud.error && <div className="info" id="cloud-error">自分の学習の結果を読み込めませんでした。固定コースの結果だけを出しています。</div>}
-      <VersionButtons version={version} setVersion={setVersion} />
+      <VersionButtons version={version} setVersion={(v) => { setVersion(v); setDisplayLimit(DISPLAY_LIMIT) }} />
 
       {catalog && opened && <RunModal catalog={catalog} opened={opened} version={version} shown={shown} at={at} onClose={closeRun} onStep={stepRun} />}
     </Shell>
@@ -191,7 +201,13 @@ function VersionButtons({ version, setVersion }: { version: Version; setVersion:
   )
 }
 
-/** 上位だけを出しているときの件数（#341） */
+/** 「もっと見る」（#490）。全件出ていたら出さない */
+function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+  if (shown >= total) return null
+  return <button type="button" id="show-more" className="show-more" onClick={onMore}>もっと見る（残り{total - shown}件）</button>
+}
+
+/** 上位だけを出しているときの件数（#341・#490） */
 function ShownCount({ total, shown }: { total: number; shown: number }) {
   if (total <= shown) return null
   return <div className="info" id="shown-count">全{total}件中、上位{shown}件を表示</div>
@@ -274,11 +290,12 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                 <SortTh col="total" label="合計" sort={sort} onSort={onSort} />
                 <SortTh col="created" label="日時" sort={sort} onSort={onSort} />
               </tr>
-              {shown.map((r) => {
+              {shown.map((r, i) => {
                 const all = r.summary.completed === (r.summary.courses ?? catalog.bench.length)
                 return (
                   <tr key={r.id} data-run-row={r.id}>
                     <td>
+                      <span className="rank">{i + 1}位</span>
                       <a
                         className="name-link" href={runHref(r.id)} data-open-run={r.id}
                         onClick={(e) => {

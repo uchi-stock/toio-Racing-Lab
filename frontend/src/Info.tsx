@@ -66,7 +66,7 @@ export default function InfoScreen() {
       <div className="info" id="info">
         {body}
       </div>
-      <a id="toio-link-info" className="btn-link" href="toio.html">実機のtoioとの接続を確かめる（検証用）</a>
+      <a id="toio-link-info" className="btn-link" href={course ? `toio.html?v=${sourceVersion(version, course.id)}&course=${encodeURIComponent(course.id)}` : 'toio.html'}>実機のtoioとの接続を確かめる（検証用）</a>
     </Shell>
   )
 }
@@ -171,7 +171,7 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
           </div>
         ))}
       </div>
-      <p>印刷物が届いたら、<a href={`toio.html?v=${version}`}>toioとの接続の確認</a>で、座標が取れることを確かめられます。</p>
+      <p>印刷物が届いたら、<a href={`toio.html?v=${sourceVersion(version, selected.id)}&course=${encodeURIComponent(selected.id)}`}>toioとの接続の確認</a>で、選んでいるコース（{selected.label}）の座標が取れることを確かめられます。</p>
     </Section>
   )
 }

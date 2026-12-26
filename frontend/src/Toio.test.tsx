@@ -67,6 +67,47 @@ describe('印刷物で確かめる（#173）', () => {
     expect(text(container, '#toio-verdict')).toContain('ずれています')
   })
 
+  it('アドレスのコースを引き継いで初期選択にし、判定バナーに対象コース名が出る（#491）', async () => {
+    history.replaceState(null, '', '/toio.html?v=v8&course=b')
+    const { container } = render(<Toio transport={null} />)
+    await waitFor(() => expect(text(container, '#toio-expect')).toBe('x 250・y 200・向き 0°')) // 先頭(a)ではなくb
+    expect((container.querySelector('#toio-check-courses button[data-id="b"]') as HTMLElement).getAttribute('aria-pressed')).toBe('true')
+    expect(text(container, '#toio-check-hint')).toContain('対象: コースB')
+    // バナーはコースボタンより上にある
+    const banner = container.querySelector('#toio-check-hint') as HTMLElement
+    expect(banner.compareDocumentPosition(container.querySelector('#toio-check-courses') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await click(container, '#toio-check-courses button[data-id="a"]') // 選び直すとアドレスにも残る
+    expect(location.search).toContain('course=a')
+    expect(text(container, '#toio-check-hint')).toContain('対象: コースA')
+  })
+
+  it('アドレスのコースがその版に無ければ、先頭のコースにする（#491）', async () => {
+    history.replaceState(null, '', '/toio.html?v=v8&course=nope')
+    const { container } = render(<Toio transport={null} />)
+    await waitFor(() => expect(text(container, '#toio-expect')).toBe('x 250・y 250・向き 0°'))
+    expect(text(container, '#toio-check-hint')).toContain('対象: コースA')
+  })
+
+  it('判定バナーに、対象コース名と位置差・向き差と目安が大きく出る（#491）', async () => {
+    history.replaceState(null, '', '/toio.html?v=v8&course=b')
+    const { t, emit } = fake()
+    const { container } = render(<Toio transport={t} />)
+    await waitFor(() => expect(container.querySelector('#toio-expect')).not.toBeNull())
+    await click(container, '#toio-connect')
+    emit(posBytes(253, 200, 5)) // コースBの期待座標(250,200)の近く
+    const verdict = container.querySelector('#toio-verdict') as HTMLElement
+    expect(verdict.classList.contains('verdict-banner')).toBe(true)
+    expect(verdict.classList.contains('ok')).toBe(true)
+    expect(verdict.textContent).toContain('合っています')
+    expect(verdict.textContent).toContain('対象: コースB')
+    expect(verdict.textContent).toContain('位置差 4.1mm')
+    expect(verdict.textContent).toContain('向き差 +5°')
+    expect(verdict.textContent).toContain('目安')
+    emit(posBytes(300, 200, 0))
+    expect((container.querySelector('#toio-verdict') as HTMLElement).classList.contains('ng')).toBe(true)
+    expect(text(container, '#toio-verdict')).toContain('ずれています')
+  })
+
   it('コースを読み込めなくても、画面は動く（案内を出し、例外にしない）', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })))
     const { container } = render(<Toio transport={null} />)
