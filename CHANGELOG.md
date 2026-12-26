@@ -1,3 +1,10 @@
+# [1.80.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.79.1...v1.80.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** フォントをかるたと同じ丸みのあるものにする ([#501](https://github.com/uchi-stock/toio-Racing-Lab/issues/501)) ([6dcf51d](https://github.com/uchi-stock/toio-Racing-Lab/commit/6dcf51d0b2d6b723c5a39d7db9f96c8a87e85278)), closes [#498](https://github.com/uchi-stock/toio-Racing-Lab/issues/498)
+
 ## [1.79.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.79.0...v1.79.1) (2026-12-26)
 
 
