@@ -1,3 +1,10 @@
+## [1.86.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.0...v1.86.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **preview:** スクロール時にコースの絵が拡大縮小しないよう盤面の大きさを固定する（[#528](https://github.com/uchi-stock/toio-Racing-Lab/issues/528)） ([#534](https://github.com/uchi-stock/toio-Racing-Lab/issues/534)) ([97352ae](https://github.com/uchi-stock/toio-Racing-Lab/commit/97352ae801ca4e95806dd175bb4d442737502d7c))
+
 # [1.86.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.85.0...v1.86.0) (2026-12-26)
 
 
