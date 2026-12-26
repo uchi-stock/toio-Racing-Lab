@@ -76,6 +76,27 @@ describe('迷路モード（#429）', () => {
     expect(screen.getByRole('status').textContent).toContain('ゴールに着きました')
   })
 
+  it('プレイ／止める／結果は、画面下部の固定バーにあり、盤面と同時に見える（#482）', () => {
+    render(<Maze />)
+    const bar = document.querySelector('#maze-play-bar') as HTMLElement
+    expect(bar.className).toContain('bottom-bar')
+    expect(bar.contains(screen.getByRole('button', { name: '▶ プレイ' }))).toBe(true)
+    expect(bar.contains(screen.getByRole('button', { name: '止める' }))).toBe(true)
+    expect(bar.querySelector('#maze-result')?.textContent).toContain('自動走行します') // 始める前も、結果の場所が分かる
+    // 条件プログラムより後ろ（読み上げ順は、盤面→条件→再生）に置く
+    const editor = screen.getByLabelText('もしぶつかったら')
+    expect(editor.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('条件プログラムを編集した位置からプレイしても、盤面が見える位置へ戻る（#482）', () => {
+    const scroll = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scroll
+    render(<Maze />)
+    fireEvent.click(screen.getByRole('button', { name: '▶ プレイ' }))
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+    expect(screen.getByRole('status').textContent).toContain('自動走行中')
+  })
+
   it('別の迷路にできる', () => {
     render(<Maze />)
     const before = document.querySelector('.maze-grid')?.innerHTML

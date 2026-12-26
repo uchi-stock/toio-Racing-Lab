@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { jobVersion } from './lib/cloudRuns'
 import { loadCatalog, loadMergedCatalog, loadPlayableCatalog, type Catalog } from './lib/data'
@@ -143,6 +143,79 @@ function applyPatch(form: Form, jobs: Job[], patch: Partial<Form>): Form {
   return next
 }
 
+/** 始められない理由（固定バーの直上に出す。#478）。始められるとき・送信中は、空 */
+function startReasonText(starting: boolean, remaining: number, estimate: Estimate | null): string {
+  if (starting) return ''
+  if (remaining <= 0) return '今日の学習回数の残りがありません'
+  if (estimate && !estimate.allowed) return estimate.reason ?? 'この設定では学習を始められません'
+  return ''
+}
+
+/**
+ * この画面で始めた学習（#478）。カードを強調し、開始直後にそのカードへ移り、
+ * 完了したら固定バーで知らせる（強調は、そのまま残る）
+ */
+function useStartedJob(jobs: Job[], setMessage: (m: string) => void) {
+  const [startedId, setStartedId] = useState<string | null>(null)
+  const scrollToJob = useCallback((id: string) => {
+    document.getElementById(`job-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+  }, [])
+  useEffect(() => {
+    if (startedId) scrollToJob(startedId)
+  }, [startedId, scrollToJob])
+  const prevStatus = useRef(new Map<string, Job['status']>())
+  useEffect(() => {
+    const prev = prevStatus.current
+    const started = startedId ? jobs.find((j) => j.training_id === startedId) : undefined
+    if (started?.status === 'COMPLETED' && prev.has(started.training_id) && prev.get(started.training_id) !== 'COMPLETED') {
+      setMessage('学習が完了しました。結果を見てみましょう')
+    }
+    prevStatus.current = new Map(jobs.map((j) => [j.training_id, j.status]))
+  }, [jobs, startedId, setMessage])
+  return { startedId, setStartedId, scrollToJob }
+}
+
+interface StartBarProps {
+  estimate: Estimate | null
+  remaining: number
+  canStart: boolean
+  starting: boolean
+  reason: string
+  message: string
+  startedId: string | null
+  onStart: () => void
+  onShowResult: (id: string) => void
+  onDismissMessage: () => void
+}
+
+/** 画面下部の固定バー（#478）。設定を調整している間も、概算・今日の残り・開始ボタンが見える */
+function TrainStartBar({ estimate, remaining, canStart, starting, reason, message, startedId, onStart, onShowResult, onDismissMessage }: StartBarProps) {
+  return (
+    <div className="bottom-bar train-start-bar" id="train-start-bar">
+      {reason && <div className="login-error bottom-bar-reason" id="start-reason">{reason}</div>}
+      {message && (
+        <div className="info bottom-bar-message" id="train-message" role="status">
+          <span>{message}</span>
+          {startedId && (
+            <button type="button" className="bottom-bar-link" onClick={() => onShowResult(startedId)}>結果を見る</button>
+          )}
+          <button type="button" className="bottom-bar-close" aria-label="通知を閉じる" onClick={onDismissMessage}>×</button>
+        </div>
+      )}
+      <div className="bottom-bar-row">
+        <div className="estimate" id="estimate">
+          {estimate
+            ? <>概算 {formatCost(estimate.estimated_cost)}・{formatSeconds(estimate.seconds)}<small>上限 {formatCost(estimate.budget)}</small></>
+            : '概算を計算中…'}
+        </div>
+        <button type="button" id="start" className="start-button" disabled={!canStart} onClick={onStart}>
+          {starting ? '送信中…' : `学習を始める（今日の残り ${remaining}回）`}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function TrainBody() {
   const cfg = authConfig()
   const session = useSession()
@@ -151,16 +224,19 @@ function TrainBody() {
   const { options, jobs, setJobs, limits, setLimits, form, setForm, estimate, request, message, setMessage, handleError } = useTrainingData(api, session)
   const catalogs = useCatalogs(jobs)
   const [starting, setStarting] = useState(false)
+  const { startedId, setStartedId, scrollToJob } = useStartedJob(jobs, setMessage)
   const imported = useImportedSettings(options, setForm, jobs)
 
   const start = async () => {
     if (!api || !request || starting) return
     setStarting(true)
     setMessage('')
+    setStartedId(null)
     try {
       const r = await api.create(request)
       setJobs((js) => [r.training, ...js])
       setLimits(r.limits)
+      setStartedId(r.training.training_id)
       setMessage('学習を始めました。結果が出るまで、しばらくお待ちください（アプリを閉じても、学習は続きます）')
     } catch (e) {
       handleError(e)
@@ -174,6 +250,7 @@ function TrainBody() {
 
   const { completed, remaining, canStart } = startState(jobs, form, limits, estimate, starting)
   const set = (patch: Partial<Form>) => setForm(applyPatch(form, jobs, patch))
+  const startReason = startReasonText(starting, remaining, estimate)
 
   return (
     <>
@@ -191,23 +268,22 @@ function TrainBody() {
         <WeightsPanel form={form} options={options} set={set} />
         <ReactionPanel form={form} options={options} set={set} />
         <SimilarRuns form={form} options={options} jobs={jobs} />
-        <div className="estimate" id="estimate">
-          {estimate
-            ? `概算 ${formatCost(estimate.estimated_cost)}・${formatSeconds(estimate.seconds)}（上限 ${formatCost(estimate.budget)}）`
-            : '概算を計算中…'}
-          {estimate && !estimate.allowed && <div className="login-error">{estimate.reason}</div>}
-        </div>
-        <button type="button" id="start" className="start-button" disabled={!canStart} onClick={start}>
-          {starting ? '送信中…' : `学習を始める（今日の残り ${remaining}回）`}
-        </button>
-        {message && <div className="info" id="train-message" role="status">{message}</div>}
       </section>
+
+      <TrainStartBar
+        estimate={estimate} remaining={remaining} canStart={canStart} starting={starting}
+        reason={startReason} message={message} startedId={startedId}
+        onStart={start} onShowResult={scrollToJob} onDismissMessage={() => setMessage('')}
+      />
 
       <h2>学習の結果</h2>
       <div id="jobs">
         {jobs.length === 0 && <div className="info">まだ学習していません。</div>}
-        {jobs.map((j) => <JobCard key={j.training_id} job={j} catalog={catalogs[jobVersion(j)] ?? null} api={api} />)}
+        {jobs.map((j) => (
+          <JobCard key={j.training_id} job={j} catalog={catalogs[jobVersion(j)] ?? null} api={api} highlighted={j.training_id === startedId} />
+        ))}
       </div>
+      <div className="bottom-bar-spacer" aria-hidden="true" />
     </>
   )
 }
@@ -288,12 +364,17 @@ function JobSimulator({ job, catalog, api }: { job: Job; catalog: Catalog | null
   )
 }
 
-function JobCard({ job, catalog, api }: { job: Job; catalog: JobCatalog | null; api: Api }) {
+function JobCard({ job, catalog, api, highlighted = false }: { job: Job; catalog: JobCatalog | null; api: Api; highlighted?: boolean }) {
   const fixed = job.evaluation_result?.fixed
   const val = job.evaluation_result?.validation
 
   return (
-    <article className="run-card" data-job={job.training_id} data-status={job.status}>
+    <article
+      className={`run-card${highlighted ? ' highlighted' : ''}`}
+      id={`job-${job.training_id}`}
+      data-job={job.training_id}
+      data-status={job.status}
+    >
       <h3>
         {formatJst(job.created_at, false)}
         <span className={`tag status-${job.status}`}>{STATUS_LABEL[job.status]}</span>

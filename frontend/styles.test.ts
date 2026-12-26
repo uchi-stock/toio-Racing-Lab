@@ -21,6 +21,14 @@ describe('共通テーマの踏襲', () => {
     expect(styles).toContain('.fade-out {')
   })
 
+  it('画面下部の固定バーは、セーフエリアを避けて固定される（#478・#482）', () => {
+    expect(styles).toContain('.bottom-bar {')
+    expect(styles).toContain('position: fixed')
+    expect(styles).toContain('bottom: calc(env(safe-area-inset-bottom) + 56px)')
+    expect(styles).toContain('.bottom-bar-spacer {')
+    expect(styles).toContain('.run-card.highlighted {')
+  })
+
   it('出典（共通テーマ）をコメントに明記している', () => {
     expect(styles).toContain('shared/ui/bootstrap-theme.css')
     expect(styles).toContain('shared/ui/common-theme.css')
