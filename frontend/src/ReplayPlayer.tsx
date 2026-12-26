@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type RefObject, type SetStateAction } from 'react'
 import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
 import { MM_PER_UNIT } from './lib/query'
 import type { Course, Lap } from './lib/types'
@@ -58,6 +58,68 @@ function useDrawFrame({ canvasRef, course, edges, view, frames, frame, body, max
   }, [canvasRef, course, edges, view, frames, frame, body, max, resized])
 }
 
+interface PlayToggleArgs {
+  playing: boolean
+  atEnd: boolean
+  moveTo: (f: number) => void
+  setPlaying: Dispatch<SetStateAction<boolean>>
+}
+
+/**
+ * 再生／一時停止の切り替え（#494）。終わりまで再生したあとは、頭から。
+ * キャンバスタップのときは、中央にアイコンを一瞬だけ出す（flash）。
+ */
+function usePlayToggle({ playing, atEnd, moveTo, setPlaying }: PlayToggleArgs) {
+  // nは、同じアイコンでも表示し直すための通し番号
+  const [flash, setFlash] = useState<{ icon: string; n: number } | null>(null)
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current) }, [])
+  const togglePlay = (showFlash: boolean) => {
+    if (!playing && atEnd) moveTo(0)
+    const next = !playing
+    setPlaying(next)
+    if (showFlash) {
+      if (flashTimer.current) clearTimeout(flashTimer.current)
+      setFlash((f) => ({ icon: next ? '▶' : '⏸', n: (f?.n ?? 0) + 1 }))
+      flashTimer.current = setTimeout(() => setFlash(null), 650)
+    }
+  }
+  return { flash, togglePlay }
+}
+
+interface SeekArgs {
+  fi: number
+  max: number
+  playing: boolean
+  frameRef: RefObject<number>
+  moveTo: (f: number) => void
+  setPlaying: Dispatch<SetStateAction<boolean>>
+}
+
+/**
+ * シークバー（#494）。スクラブ中は止めて位置を正確に合わせ、
+ * 再生中に始めたスクラブは、指を離したら元の再生状態へ戻す（終わりまで送ったときは、止めたまま）。
+ */
+function SeekBar({ fi, max, playing, frameRef, moveTo, setPlaying }: SeekArgs) {
+  const scrubWasPlaying = useRef(false)
+  const endScrub = () => {
+    if (scrubWasPlaying.current && frameRef.current < max) setPlaying(true)
+    scrubWasPlaying.current = false
+  }
+  return (
+    <input
+      type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
+      onPointerDown={() => {
+        scrubWasPlaying.current = playing
+        if (playing) setPlaying(false)
+      }}
+      onPointerUp={endScrub}
+      onPointerCancel={endScrub}
+      onChange={(e) => moveTo(Number(e.target.value))}
+    />
+  )
+}
+
 export default function ReplayPlayer({ course, lap, dt, body, real = true, overlayPlay = false }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean; overlayPlay?: boolean }) {
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -106,26 +168,27 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
   const speed = fi ? Math.hypot(frames[fi][0] - frames[fi - 1][0], frames[fi][1] - frames[fi - 1][1]) / dt : 0
   const atEnd = frame >= max
   const playLabel = playLabelOf(playing, atEnd)
+  const { flash, togglePlay } = usePlayToggle({ playing, atEnd, moveTo, setPlaying })
   const playButton = (
-    <button id="play" onClick={() => {
-      if (!playing && atEnd) moveTo(0)
-      setPlaying(!playing)
-    }}>{playLabel}</button>
+    <button id="play" onClick={() => togglePlay(false)}>{playLabel}</button>
   )
-  const canvas = <canvas id="cv" ref={canvasRef} />
+  const canvas = (
+    <canvas
+      id="cv" ref={canvasRef} role="button" tabIndex={0} aria-pressed={playing} aria-label="走行表示を切り替え"
+      onClick={() => togglePlay(true)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePlay(true) }
+      }}
+    />
+  )
+
 
   return (
     <>
       {overlayPlay
-        ? <StageFrame><div className="preview-stage">{canvas}</div><div className="ctl-row">{playButton}</div></StageFrame>
-        : canvas}
-      <input
-        type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
-        onChange={(e) => {
-          setPlaying(false)
-          moveTo(Number(e.target.value))
-        }}
-      />
+        ? <StageFrame><div className="preview-stage stage">{canvas}{flash && <span key={flash.n} className="stage-flash" aria-hidden="true"><i>{flash.icon}</i></span>}</div><div className="ctl-row">{playButton}</div></StageFrame>
+        : <div className="stage">{canvas}{flash && <span key={flash.n} className="stage-flash" aria-hidden="true"><i>{flash.icon}</i></span>}</div>}
+      <SeekBar fi={fi} max={max} playing={playing} frameRef={frameRef} moveTo={moveTo} setPlaying={setPlaying} />
       <div className="stat">
         <span id="time">{`${(fi * dt).toFixed(1)} / ${(max * dt).toFixed(1)} 秒`}</span>
         <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>

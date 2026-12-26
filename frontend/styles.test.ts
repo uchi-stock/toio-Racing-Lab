@@ -56,3 +56,24 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
     expect(styles).toContain('.preview-error {')
   })
 })
+
+describe('スマホで指で正確に操作できる寸法（#486・#494）', () => {
+  it('シークバーのタップ領域は44px以上で、つまみが大きい', () => {
+    expect(styles).toContain('#seek { display: block; height: 44px;')
+    expect(styles).toContain('#seek::-webkit-slider-thumb')
+    expect(styles).toMatch(/#seek::-webkit-slider-thumb[^{]*\{[^}]*width: 28px; height: 28px;/)
+    expect(styles).toContain('#seek::-moz-range-thumb')
+  })
+
+  it('選択ボタンとℹ️は間隔を空け、ℹ️は44pxの丸い枠で見分けられる', () => {
+    expect(styles).toContain('.choice { display: flex; flex: 1 1 110px; min-width: 0; gap: 12px; }')
+    expect(styles).toContain('#action-modes .choice, #reactions .choice { flex-basis: 100%; }')
+    expect(styles).toMatch(/\.choice \.help-btn[^{]*\{[^}]*width: 44px; min-height: 44px;[^}]*border-radius: 50%;/)
+  })
+
+  it('報酬の−／＋と数値・リセットは44px以上で、変更中はバッジでも分かる', () => {
+    expect(styles).toContain('.step-btn { flex: none; width: 44px; min-height: 44px;')
+    expect(styles).toContain('.changed-badge')
+    expect(styles).toContain('.stage-flash')
+  })
+})
