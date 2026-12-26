@@ -194,6 +194,7 @@ def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
         "suzuka-south-a3.pdf", "suzuka-south-a3-devmat.pdf",
         "suzuka-circuit-a3.pdf", "suzuka-circuit-a3-devmat.pdf",
         "tsukuba-circuit-a3.pdf", "tsukuba-circuit-a3-devmat.pdf",
+        "mobility-resort-motegi-a3.pdf", "mobility-resort-motegi-a3-devmat.pdf",
     ]
     pt = 72 / 25.4
     for row in rows:
@@ -203,6 +204,43 @@ def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
         size = (420, 297) if row["style"] == "a3-devmat" else (426, 303)  # 開発用マット用は実寸、入稿用は塗り足し3mm
         assert (round(w / pt), round(h / pt)) == size
         assert row["road_mm"] >= 32  # toio本体（31.8mm）より広い
+
+
+def test_build_devmat_pdfs_makes_only_devmat_files(tmp_path):
+    """配布用の生成（#509）は、開発用マット用だけを作り、入稿用PDFを作り直さない。
+
+    現在の版v9はv8と同じコースの形なので、配布場所は画面のprintDirどおりv8のフォルダ。
+    """
+    fixed, collection = tmp_path / "v8", tmp_path / "collection"
+    rows = pc.build_devmat_pdfs(fixed, collection)
+    assert [r["file"] for r in rows] == [
+        "v8/oval-a3-devmat.pdf", "v8/fuji-a3-devmat.pdf", "v8/suzuka-circuit-a3-devmat.pdf",
+        "collection/suzuka-south-a3-devmat.pdf", "collection/suzuka-circuit-a3-devmat.pdf",
+        "collection/tsukuba-circuit-a3-devmat.pdf",
+    ]
+    assert sorted(p.name for p in fixed.iterdir()) == ["fuji-a3-devmat.pdf", "oval-a3-devmat.pdf", "suzuka-circuit-a3-devmat.pdf"]
+    assert sorted(p.name for p in collection.iterdir()) == [
+        "suzuka-circuit-a3-devmat.pdf", "suzuka-south-a3-devmat.pdf", "tsukuba-circuit-a3-devmat.pdf",
+    ]
+
+
+def test_distributed_devmat_pdfs_exist():
+    """情報画面からリンクする開発用マット用PDFが、配布場所にある（#509）。
+
+    PDFはバイナリのため、リンクの変更だけを先にマージすると、リンク先が無い状態になる。
+    生成（``python -m toio_racer.print_course --devmat``）したファイルを、同じPRへ含める。
+    """
+    for rel in [
+        "v8/oval-a3-devmat.pdf", "v8/fuji-a3-devmat.pdf", "v8/suzuka-circuit-a3-devmat.pdf",
+        "collection/suzuka-south-a3-devmat.pdf", "collection/suzuka-circuit-a3-devmat.pdf",
+        "collection/tsukuba-circuit-a3-devmat.pdf",
+    ]:
+        path = pc.PRINT_DIR / rel
+        assert path.is_file() and path.stat().st_size > 1000, f"{rel} が無い。--devmat で生成して、同じPRへ含める"
+        _, pages, boxes = media_boxes(path)
+        assert pages == 1, rel
+        (w, h), = boxes
+        assert (w, h) == pytest.approx([420 / 25.4 * 72, 297 / 25.4 * 72], abs=0.1), rel
 
 
 def test_devmat_pdf_uses_cmy_only_without_black(tmp_path):

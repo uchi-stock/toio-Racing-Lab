@@ -11,7 +11,7 @@
    "model": "results/20261222-ppo-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -83,7 +83,7 @@
    "model": "results/20261222-ppo-discrete-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -155,18 +155,20 @@
    "created": "2026-12-22T03:57:39+00:00",
    "model": null,
    "summary": {
-    "completed": 2,
-    "courses": 3,
-    "total_time": 28.73,
+    "completed": 3,
+    "courses": 4,
+    "total_time": 43.51,
     "lap_times": {
      "suzuka-south": null,
      "suzuka-circuit": 15.38,
-     "tsukuba-circuit": 13.35
+     "tsukuba-circuit": 13.35,
+     "mobility-resort-motegi": 14.78
     },
     "respawns": {
      "suzuka-south": 133,
      "suzuka-circuit": 2,
-     "tsukuba-circuit": 1
+     "tsukuba-circuit": 1,
+     "mobility-resort-motegi": 2
     }
    },
    "offtrack": "respawn",
@@ -190,7 +192,7 @@
    "model": "results/20261222-ppo-discrete13-narrow-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -263,7 +265,7 @@
    "model": "results/20261222-ppo-discrete13-respawn-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -337,7 +339,7 @@
    "model": "results/20261222-ppo-discrete13-timecost-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -412,7 +414,7 @@
    "model": "results/20261222-ppo-discrete13-timecost01-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -487,7 +489,7 @@
    "model": "results/20261222-ppo-discrete13-narrow10-18-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -562,7 +564,7 @@
    "model": "results/20261222-ppo-discrete13-tight-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -638,7 +640,7 @@
    "model": "results/20261222-ppo-discrete13-resume-sharp-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -714,7 +716,7 @@
    "model": "results/20261222-ppo-discrete13-idleturn-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -791,7 +793,7 @@
    "model": "results/20261222-ppo-discrete13-fujilike-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -868,7 +870,7 @@
    "model": "results/20261222-ppo-discrete13-fujilike2-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -945,7 +947,7 @@
    "model": "results/20261222-ppo-discrete13-fujilike3-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -1022,7 +1024,7 @@
    "model": "results/20261222-ppo-discrete13-fujilike4-progress2-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -1099,7 +1101,7 @@
    "model": "results/20261222-ppo-discrete13-fujilike5-speed03-100k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -1175,18 +1177,20 @@
    "created": "2026-12-23T04:23:34+00:00",
    "model": null,
    "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 34.9,
+    "completed": 4,
+    "courses": 4,
+    "total_time": 47.2,
     "lap_times": {
      "suzuka-south": 12.2,
      "suzuka-circuit": 11.7,
-     "tsukuba-circuit": 11.0
+     "tsukuba-circuit": 11.0,
+     "mobility-resort-motegi": 12.3
     },
     "respawns": {
      "suzuka-south": 0,
      "suzuka-circuit": 0,
-     "tsukuba-circuit": 0
+     "tsukuba-circuit": 0,
+     "mobility-resort-motegi": 0
     }
    },
    "validation": {
@@ -1207,18 +1211,20 @@
    "created": "2026-12-23T06:18:01+00:00",
    "model": null,
    "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 15.25,
+    "completed": 4,
+    "courses": 4,
+    "total_time": 20.5,
     "lap_times": {
      "suzuka-south": 5.1,
      "suzuka-circuit": 5.1,
-     "tsukuba-circuit": 5.05
+     "tsukuba-circuit": 5.05,
+     "mobility-resort-motegi": 5.25
     },
     "respawns": {
      "suzuka-south": 0,
      "suzuka-circuit": 0,
-     "tsukuba-circuit": 0
+     "tsukuba-circuit": 0,
+     "mobility-resort-motegi": 0
     }
    },
    "controller": {
@@ -1259,7 +1265,7 @@
    "model": "results/20261223-ppo-lookahead-speed-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}
@@ -1337,18 +1343,20 @@
    "created": "2026-12-23T13:47:47+00:00",
    "model": null,
    "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 15.25,
+    "completed": 4,
+    "courses": 4,
+    "total_time": 20.5,
     "lap_times": {
      "suzuka-south": 5.1,
      "suzuka-circuit": 5.1,
-     "tsukuba-circuit": 5.05
+     "tsukuba-circuit": 5.05,
+     "mobility-resort-motegi": 5.25
     },
     "respawns": {
      "suzuka-south": 0,
      "suzuka-circuit": 0,
-     "tsukuba-circuit": 0
+     "tsukuba-circuit": 0,
+     "mobility-resort-motegi": 0
     }
    },
    "validation": {
@@ -1370,18 +1378,20 @@
    "created": "2026-12-23T13:47:48+00:00",
    "model": null,
    "summary": {
-    "completed": 3,
-    "courses": 3,
-    "total_time": 16.75,
+    "completed": 4,
+    "courses": 4,
+    "total_time": 22.55,
     "lap_times": {
      "suzuka-south": 5.65,
      "suzuka-circuit": 5.6,
-     "tsukuba-circuit": 5.5
+     "tsukuba-circuit": 5.5,
+     "mobility-resort-motegi": 5.8
     },
     "respawns": {
      "suzuka-south": 0,
      "suzuka-circuit": 0,
-     "tsukuba-circuit": 0
+     "tsukuba-circuit": 0,
+     "mobility-resort-motegi": 0
     }
    },
    "validation": {
@@ -1404,7 +1414,7 @@
    "model": "results/20261223-ppo-lookahead-speed-residual-200k/model.zip",
    "summary": {
     "completed": 0,
-    "courses": 3,
+    "courses": 4,
     "total_time": null,
     "lap_times": {},
     "respawns": {}

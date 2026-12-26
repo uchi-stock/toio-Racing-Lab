@@ -39,6 +39,7 @@ def test_collection_has_official_facts_and_a_source():
     assert (COURSES["suzuka-south"].length_m, COURSES["suzuka-south"].width_m) == (1264, 10)  # 公式の値
     assert (COURSES["suzuka-circuit"].length_m, COURSES["suzuka-circuit"].width_m) == (5807, 10)  # 公式の値（コースガイド）
     assert (COURSES["tsukuba-circuit"].length_m, COURSES["tsukuba-circuit"].width_m) == (2045, 10)  # コース2000（4輪）の全長・幅員（10〜15m）の下限
+    assert (COURSES["mobility-resort-motegi"].length_m, COURSES["mobility-resort-motegi"].width_m) == (4801, 12)  # レーシングコース（フルコース）の全長・幅員（12〜15m）の下限（公式）
 
 
 def test_the_first_course_keeps_its_shape():

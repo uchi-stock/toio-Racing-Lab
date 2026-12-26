@@ -75,7 +75,8 @@ def test_rebuild_registers_runs_without_a_model_as_unmeasured_and_keeps_measured
     assert "unmeasured" not in got["pp"] and got["pp"]["summary"]["completed"] == 3
     measured = run("ppo", completed=3, total=8.0)
     results._register(tmp_path, "v8", dict(measured))
-    assert rebuilt()["ppo"]["summary"] == measured["summary"]
+    # 計測済みのタイムは残る。コース数だけ、今の版（v8は3コース）に合わせる（増えた分は未計測。#80）
+    assert rebuilt()["ppo"]["summary"] == {**measured["summary"], "courses": 3}
     with pytest.raises(FileNotFoundError):  # 指定しなければ、今までどおり、止まる
         results.rebuild("v8", "v7", tmp_path, revalidate=False)
 
