@@ -150,6 +150,8 @@ export const REWARD_FIELDS: RewardField[] = [
   { key: 'idle_turn', label: 'その場の旋回の損', hint: '大きいほど、進まずに回り続けることを嫌う', min: 0, max: 1, step: 0.05 },
   { key: 'edge_proximity', label: '道の端に近づく損', hint: '大きいほど、道の端に近づくことを嫌う（コースアウトとは別）', min: 0, max: 1, step: 0.05 },
   { key: 'inner_proximity', label: 'カーブの内側に寄りすぎる損', hint: '大きいほど、カーブで内側に巻き込むことを嫌う', min: 0, max: 1, step: 0.05 },
+  { key: 'racing_line', label: 'アウト・イン・アウト', hint: '大きいほど、入口で外・頂点で内・出口で外のラインを重く見る（0は道の真ん中）', min: 0, max: 1, step: 0.05 },
+  { key: 'edge_start', label: '道の端の損が始まる位置', hint: '大きいほど、道の端の近くまで寄っても罰せられない', min: 0.3, max: 0.95, step: 0.05 },
 ]
 
 /** コースの選び方（学習に使うコースの条件）。track_set は、サーバー側が受け付ける形（tests/test_course_choices.py で確認）。 */

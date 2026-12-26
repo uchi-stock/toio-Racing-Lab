@@ -1,3 +1,32 @@
+# [1.97.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.1...v1.97.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** 「アーカイブ（オーバル・教習所）を見る」のカッコ部分を削除する（[#574](https://github.com/uchi-stock/toio-Racing-Lab/issues/574)） ([#576](https://github.com/uchi-stock/toio-Racing-Lab/issues/576)) ([72b76f5](https://github.com/uchi-stock/toio-Racing-Lab/commit/72b76f5a06fb6985bf5e5c86f0b29c4887fe1f45))
+* **preview:** 下部タブがあるためプレビュー中の走行履歴リンクを削除する（[#575](https://github.com/uchi-stock/toio-Racing-Lab/issues/575)） ([#577](https://github.com/uchi-stock/toio-Racing-Lab/issues/577)) ([31d36c8](https://github.com/uchi-stock/toio-Racing-Lab/commit/31d36c832b40df2b1000fa4b8c009cfec7de4bc1))
+
+## [1.96.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.0...v1.96.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pwa:** 更新通知の枠の幅を広げて文言の改行を減らす（[#569](https://github.com/uchi-stock/toio-Racing-Lab/issues/569)） ([#572](https://github.com/uchi-stock/toio-Racing-Lab/issues/572)) ([c92dace](https://github.com/uchi-stock/toio-Racing-Lab/commit/c92dace6f14bf0a56410dd41c5a75aa6727849ea))
+
+# [1.96.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.95.0...v1.96.0) (2026-12-26)
+
+
+### Features
+
+* **ui,info:** タップ領域を44pxに統一し情報画面にアンカーチップと印刷カードの折りたたみを入れる（[#495](https://github.com/uchi-stock/toio-Racing-Lab/issues/495)・[#496](https://github.com/uchi-stock/toio-Racing-Lab/issues/496)） ([#568](https://github.com/uchi-stock/toio-Racing-Lab/issues/568)) ([72be6bd](https://github.com/uchi-stock/toio-Racing-Lab/commit/72be6bd55331ec14e0312421550756bbedf38eb8))
+
+# [1.95.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.94.0...v1.95.0) (2026-12-26)
+
+
+### Features
+
+* **reward:** アウト・イン・アウト用のパラメーター（racing_line・edge_start）を足す（[#561](https://github.com/uchi-stock/toio-Racing-Lab/issues/561)） ([#562](https://github.com/uchi-stock/toio-Racing-Lab/issues/562)) ([dec0597](https://github.com/uchi-stock/toio-Racing-Lab/commit/dec05975f609c252ca1eb770b82eedaecf483d44))
+
 # [1.94.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.93.0...v1.94.0) (2026-12-26)
 
 
