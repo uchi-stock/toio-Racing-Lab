@@ -68,6 +68,19 @@ Parameters:
     Default: "off"
     AllowedValues: ["on", "off"]
     Description: 学習のコンテナを起動するか。学習の実行基盤（イメージ）ができるまでは、off（#142）
+  # ---- 解説（#168）。Amazon Bedrockを使う（新しいAPI鍵は登録しない）。モデルIDが空の間は、解説は「準備中」 ----
+  ExplanationModelId:
+    Type: String
+    Default: ""
+    Description: 解説に使うAmazon BedrockのモデルID（利用許可とリージョンを確認してから入れる。空なら準備中）
+  ExplanationDailyLimitPerUser:
+    Type: Number
+    Default: 10
+    Description: 利用者ごとの、1日の解説の作成回数の上限（#168の既決事項）
+  ExplanationDailyLimitAll:
+    Type: Number
+    Default: 50
+    Description: 全体の、1日の解説の作成回数の上限（費用の上限として）
 
 Resources:
   # セッションの署名鍵を入れる、専用の小さなテーブル。鍵は、Lambdaが初回にランダムに作る（値は、誰も知らない）。
@@ -146,6 +159,17 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub "arn:aws:s3:::${CodeBucket}/results/*"
+        # 解説（#168）: Bedrockのモデル呼び出しだけ。モデルIDが空の間は、コードが呼ばない。
+        # 推論プロファイルを使う場合は、宛先リージョンの基盤モデルへの権限も要ることがある（有効化のときに確認する）
+        - PolicyName: explanation-bedrock
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/*"
+                  - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*"
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -156,7 +180,7 @@ Resources:
       Handler: toio_racer.api.handler.lambda_handler
       Role: !GetAtt ApiRole.Arn
       MemorySize: 512
-      Timeout: 15
+      Timeout: 30  # 解説（#168）のLLM応答を待つため。学習の依頼だけなら15秒で足りていた
       Code:
         S3Bucket: !Ref CodeBucket
         S3Key: !Ref CodeKey
@@ -174,6 +198,9 @@ Resources:
           DAILY_LIMIT_ALL: !Ref DailyLimitAll
           TRAINING_START: !Ref TrainingStart
           CONFIG_REFRESH_SECONDS: !Ref ConfigRefreshSeconds
+          EXPLANATION_MODEL_ID: !Ref ExplanationModelId
+          EXPLANATION_DAILY_LIMIT_PER_USER: !Ref ExplanationDailyLimitPerUser
+          EXPLANATION_DAILY_LIMIT_ALL: !Ref ExplanationDailyLimitAll
 
   # 公開のURL。認証は、アプリ自身が行う（Googleのトークン・セッショントークン）。CORSは、画面のURLとローカル開発だけ
   ApiUrl:

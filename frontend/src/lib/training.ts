@@ -55,6 +55,18 @@ export interface Options {
   reward_defaults: Record<string, number>
   limits: Limits
 }
+/** LLMの解説（#168）。ボタンを押したときだけ作り、2回目からは保存済みが返る */
+export interface Explanation {
+  text: string
+  created_at: string | null
+  cached: boolean
+}
+export interface ExplanationLimits {
+  per_user_daily: number
+  global_daily: number
+  used_today: number
+  remaining_today: number
+}
 export interface Estimate {
   estimated_cost: number
   seconds: number
@@ -107,6 +119,7 @@ export function trainingApi(apiUrl: string, getToken: () => string | null, fetch
     create: (req: TrainingRequest) => call<{ training: Job; limits: Limits }>('POST', '/trainings', req),
     list: () => call<{ trainings: Job[]; limits: Limits }>('GET', '/trainings'),
     laps: (id: string) => call<Laps>('GET', `/trainings/${encodeURIComponent(id)}/laps`),
+    explanation: (id: string) => call<{ explanation: Explanation; limits: ExplanationLimits }>('POST', `/trainings/${encodeURIComponent(id)}/explanation`),
   }
 }
 

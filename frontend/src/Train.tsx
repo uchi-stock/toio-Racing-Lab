@@ -12,6 +12,7 @@ import {
 } from './lib/training'
 import type { Run } from './lib/types'
 import type { Laps } from './lib/types'
+import { ExplanationButton } from './Explanation'
 import { RequireLogin, useSession } from './LoginButton'
 import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
@@ -392,6 +393,7 @@ function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onU
             <button type="button" data-continue={job.training_id} onClick={() => onContinue?.(job)}>続きから学習する</button>
             <button type="button" data-use-settings={job.training_id} onClick={() => onUseSettings?.(job)}>この設定を使う</button>
           </div>
+          <ExplanationButton job={job} api={api} />
           <JobSimulator job={job} catalog={catalog?.sim ?? null} api={api} />
         </>
       )}

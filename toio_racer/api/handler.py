@@ -8,6 +8,8 @@
 - 学習の依頼API（#141）: ``JOB_TABLE``（ジョブのテーブル）・``CLUSTER_NAME``・``TASK_FAMILY``・``SUBNET_IDS``・``SECURITY_GROUP_IDS``
   （カンマ区切り）・``MODEL_BUCKET``（結果のバケット）・``DAILY_LIMIT_PER_USER``・``DAILY_LIMIT_ALL``。``JOB_TABLE`` が無ければ、学習のAPIは使えない。
   ``TRAINING_START=on`` のときだけ、学習のコンテナを起動する（学習の実行基盤ができるまでは、オフ。#142）
+- 解説（#168）: ``EXPLANATION_MODEL_ID``（Amazon BedrockのモデルID。空なら解説は「準備中」）・
+  ``EXPLANATION_DAILY_LIMIT_PER_USER``（既定10）・``EXPLANATION_DAILY_LIMIT_ALL``（既定50）。新しいAPI鍵は使わない
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from dataclasses import dataclass
 from toio_racer.api.auth import AuthError, exchange_google_token, google_verifier, verify_session
 from toio_racer.api.usage_log import UsageLog, log_usage
 from toio_racer.api.secret_store import get_or_create_secret
+from toio_racer.api.explanation import BedrockExplainer, ExplanationLimits
 from toio_racer.api.trainings import Limits, TrainingService
 
 
@@ -48,7 +51,14 @@ def _trainings_from_env(env) -> TrainingService | None:
                                split(env.get("SECURITY_GROUP_IDS", "")))
     limits = Limits(per_user_daily=int(env.get("DAILY_LIMIT_PER_USER", "50")), global_daily=int(env.get("DAILY_LIMIT_ALL", "100")))
     bucket = env.get("MODEL_BUCKET", "")
-    return TrainingService(DynamoJobStore(table), launcher, limits=limits, read_laps=S3LapsReader(bucket) if bucket else None)
+    model_id = env.get("EXPLANATION_MODEL_ID", "").strip()
+    explanation_limits = ExplanationLimits(
+        per_user_daily=int(env.get("EXPLANATION_DAILY_LIMIT_PER_USER", "10")),
+        global_daily=int(env.get("EXPLANATION_DAILY_LIMIT_ALL", "50")))
+    return TrainingService(DynamoJobStore(table), launcher, limits=limits,
+                           read_laps=S3LapsReader(bucket) if bucket else None,
+                           explainer=BedrockExplainer(model_id) if model_id else None,
+                           explanation_limits=explanation_limits)
 
 
 def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] = get_or_create_secret) -> Config:
@@ -125,6 +135,10 @@ def _trainings(method: str, path: str, event: dict, config: Config) -> dict | No
             return _response(*svc.get(user_id, parts[1]))
         if len(parts) == 3 and parts[2] == "laps" and method == "GET":
             return _response(*svc.laps(user_id, parts[1]))
+        if len(parts) == 3 and parts[2] == "explanation" and method == "POST":
+            reply = svc.explain(user_id, parts[1])
+            config.usage_log("explanation_create", user_id, status=str(reply[0]))  # 誰が押したか（user_idだけ）
+            return _response(*reply)
     except ValueError:  # JSONが不正（json.JSONDecodeError も、ValueError）
         return _response(400, {"error": "リクエストの内容（JSON）が正しくありません"})
     return None
