@@ -1,7 +1,9 @@
+@import "@fontsource/m-plus-rounded-1c/400.css";
+@import "@fontsource/m-plus-rounded-1c/700.css";
 /* dev-standardsの共通テーマ（shared/ui/bootstrap-theme.css・shared/ui/common-theme.css）を踏襲する（#499）。
    共通CIと配信workflowはdev-standards submoduleを取得しない（#72）ため直接importせず、
    共通テーマの変数の形・ボタン押下フィードバック・フェードユーティリティをここに写している。
-   共通側が変わったら見直す。フォントの読み込みは#498。 */
+   共通側が変わったら見直す。フォントの読み込みは#498で入り、ここでは統合している。 */
 :root {
   color-scheme: dark;
   --app-bg: #1e2128;
@@ -24,7 +26,7 @@ button:active:not(:disabled) { transform: translateY(2px); }
 * { box-sizing: border-box; }
 body {
   margin: 0 auto; background: var(--app-bg); color: var(--app-fg); max-width: 640px; min-height: 100vh;
-  font-family: var(--bs-body-font-family);
+  font-family: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
 }
 h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
