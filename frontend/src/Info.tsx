@@ -21,7 +21,7 @@ const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, late
 
 /**
  * 情報画面のコースと結果の一覧を読む（#510・#527）。
- * 現在の版（v8）には、コース集（k1）のコース（鈴鹿南コース・筑波サーキット）も足し、印刷用PDFのカードに出す（#538）。
+ * 現在の版（v9）には、コース集（k2）のコース（鈴鹿南コース・筑波サーキット）も足し、印刷用PDFのカードに出す（#538）。
  * 既存コース（オーバル・富士スピードウェイ・鈴鹿サーキット）は残す。
  */
 async function loadInfoCatalog(version: Version): Promise<Catalog> {
@@ -131,10 +131,19 @@ function KindRows({ r, rw }: { r: Run; rw: Record<string, number> }) {
 
 /** 印刷用PDFのボタン（1コース分）。版ごとに、出せるPDFが違う。新規タブで開く（#510） */
 function PrintButtons({ c, version }: { c: Course; version: Version }) {
-  // 鈴鹿南コース（v8画面）はコース集のPDFを使うため、コースごとの置き場所を引く
-  const dir = printDir(sourceVersion(version, c.id))
+  // 鈴鹿南コース（v9画面）はコース集のPDFを使うため、コースごとの置き場所を引く
+  const src = sourceVersion(version, c.id)
+  const dir = printDir(src)
   if (isA3Only(version)) {
-    return <a className="btn-link" href={`${dir}${c.id}-a3.pdf`} target="_blank" rel="noopener noreferrer">A3用PDF（入稿用）</a>
+    return (
+      <>
+        <a className="btn-link" href={`${dir}${c.id}-a3.pdf`} target="_blank" rel="noopener noreferrer">A3用PDF（入稿用）</a>
+        {/* 開発用マット用は、現在の版（v9。PDFはv8と同じコース形なのでprint/v8/）とコース集（k2）だけ配布する（#509）。旧版・アーカイブの画面には出さない */}
+        {(src === DEFAULT_VERSION || src === COLLECTION_VERSION) && (
+          <a className="btn-link" href={`${dir}${c.id}-a3-devmat.pdf`} target="_blank" rel="noopener noreferrer">開発用マット用PDF</a>
+        )}
+      </>
+    )
   }
   return (
     <>
@@ -158,6 +167,8 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
           印刷サービスへの入稿用です（A3横1枚・実寸・公式プレイマットの座標どおり。塗り足し3mm込みの426×303mm）。
           位置情報（Position ID）のパターンは、PDFに入っていません。印刷サービス（グラフィック社の「toio用プレイマット」）が、印刷するときに付けます。
           入稿の条件は、<a id="print-template" href="https://www.graphic.jp/download/templates/224" target="_blank" rel="noopener noreferrer">入稿テンプレート（グラフィック社）</a>を見てください。
+          「開発用マット用PDF」は、パターンが印刷済みのtoio開発用プレイマットへ、家庭用プリンターでコースだけを追加印刷する用です（現在の版とコース集のコースだけ）。
+          A3横・実寸420×297mmで、色はCMYのみです。100%で印刷し、黒インクを使わない設定にしてください。まず普通紙で試し印刷し、位置と大きさを確かめてください。
         </p>
       ) : (
         <p>自宅のプリンター用（A4横1枚・実寸。100%で印刷）と、印刷サービスへの入稿用（A3横1枚）です。位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</p>

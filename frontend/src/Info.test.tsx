@@ -124,6 +124,11 @@ describe('InfoScreen', () => {
     expect(fuji?.getAttribute('href'), '富士スピードウェイの印刷カードが復元されている').toBe('print/v8/fuji-a3.pdf')
     expect(document.querySelector('.print-card[data-course="tsukuba-circuit"] a.btn-link')?.getAttribute('href'), '筑波サーキットはコース集のPDF').toBe('print/collection/tsukuba-circuit-a3.pdf')
     expect(document.querySelector('#info a[href="toio.html?v=k2&course=suzuka-south"]'), '鈴鹿南はコース集の版で引き継ぐ（#491）').not.toBeNull()
+    // 開発用マット用PDF（#509）: 現在の版v9はv8と同じコース形なのでprint/v8/、鈴鹿南・筑波はコース集（k2）の置き場所
+    for (const [id, href] of [['oval', 'print/v8/oval-a3-devmat.pdf'], ['fuji', 'print/v8/fuji-a3-devmat.pdf'], ['suzuka-circuit', 'print/v8/suzuka-circuit-a3-devmat.pdf'], ['suzuka-south', 'print/collection/suzuka-south-a3-devmat.pdf'], ['tsukuba-circuit', 'print/collection/tsukuba-circuit-a3-devmat.pdf']] as const) {
+      expect(document.querySelector(`.print-card[data-course="${id}"] a.btn-link[href="${href}"]`), `${id} 開発用マット用`).not.toBeNull()
+    }
+    expect(document.querySelector('#info')?.textContent).toContain('黒インクを使わない設定')
     for (const a of document.querySelectorAll('.print-card a.btn-link')) {
       expect(a.getAttribute('target'), '印刷用PDFは新規タブで開く').toBe('_blank')
       expect(a.getAttribute('rel')).toBe('noopener noreferrer')
@@ -166,6 +171,7 @@ describe('InfoScreen', () => {
     await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(2))
     expect(document.querySelectorAll('.print-card a.btn-link')).toHaveLength(2)
     expect(document.querySelector('.print-card[data-course="fuji"] a.btn-link')?.getAttribute('href')).toBe('print/v6/fuji-a3.pdf')
+    expect(document.querySelector('#info a[href$="-a3-devmat.pdf"]'), 'アーカイブ（v7）は開発用マット用PDFを配布しない（#509）').toBeNull()
     expect(document.querySelector('#info a[href$="-a4.pdf"]')).toBeNull()
     expect(document.querySelector('#back')).toBeNull()
   })
