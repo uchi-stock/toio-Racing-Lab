@@ -33,6 +33,10 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: #353b49; color: #e6e8ee; font-size: 1rem; padding: 0 10px; }
 .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
 .model-buttons button { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228） */
+.model-buttons a.chip-link { /* AI最速ボタン（リンクだが、モデルボタンと同じ見た目。#438） */
+  flex: 1 1 auto; padding: 0 12px; white-space: nowrap; min-height: 44px; border-radius: 10px;
+  font-size: .9rem; background: #353b49; color: #e6e8ee; display: flex; align-items: center; text-decoration: none;
+}
 /* コースとモデルの情報（#275）: 区切り・項目の行・印刷のボタン */
 .info-section { margin-top: 16px; padding: 12px; border-radius: 10px; background: #252a35; }
 .info-section h3 { margin: 0 0 8px; font-size: .95rem; color: #e6e9f0; }
@@ -62,6 +66,8 @@ td a { display: block; padding: 9px 4px; color: inherit; text-decoration: none; 
 td.best { color: #ffbe3c; font-weight: 700; }
 td.fail { color: #ff8a80; }
 td.sum { padding: 9px 4px; }
+td.created { padding: 9px 4px; }
+.created-line { display: block; }
 
 /* 手動運転 */
 .play, .play * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
