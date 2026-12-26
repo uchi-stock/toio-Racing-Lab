@@ -29,7 +29,7 @@ describe('版ごとの扱い', () => {
     expect(courseVersion('v5', 'suzuka-south')).toBe('v5')
   })
   it('固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンクを作る', () => {
-    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブ（オーバル・教習所）を見る →' })
+    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブを見る →' })
     expect(collectionSwitch(COLLECTION_VERSION).href).toBe('?v=v8')
     expect(collectionSwitch(ARCHIVE_VERSION).href, 'v7からも、固定コースに戻る').toBe('?v=v8')
     expect(collectionSwitch('v5').href).toBe('?v=k1')
