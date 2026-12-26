@@ -90,15 +90,15 @@ export async function loadMergedCatalog(): Promise<Catalog> {
 
 /**
  * プレビュー・手動運転で、選べるコースと結果の一覧を読む（#452）。
- * メイン（v8）は、富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキットの4本。
- * オーバルは出さず、鈴鹿南コースと筑波サーキットはコース集（k1）の形状を足す（#538）。
+ * メイン（v9）は、富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・モビリティリゾートもてぎの5本。
+ * オーバルは出さず、鈴鹿南コース・筑波サーキット・もてぎはコース集（k2）の形状を足す（#538・#614）。
  * アーカイブの画面（コース集）には、オーバル・教習所（v7）も並べる（#333）。
  * 走行履歴の表・情報の画面は、版のコースだけの loadCatalog を使う（表の列は、変えない）。
  */
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
   if (version === DEFAULT_VERSION) {
     const [catalog, collection] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)])
-    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south' || c.id === 'tsukuba-circuit')]
+    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south' || c.id === 'tsukuba-circuit' || c.id === 'mobility-resort-motegi')]
     return { ...catalog, bench }
   }
   if (version !== COLLECTION_VERSION) return loadCatalog(version)
