@@ -1,3 +1,10 @@
+# [1.96.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.95.0...v1.96.0) (2026-12-26)
+
+
+### Features
+
+* **ui,info:** タップ領域を44pxに統一し情報画面にアンカーチップと印刷カードの折りたたみを入れる（[#495](https://github.com/uchi-stock/toio-Racing-Lab/issues/495)・[#496](https://github.com/uchi-stock/toio-Racing-Lab/issues/496)） ([#568](https://github.com/uchi-stock/toio-Racing-Lab/issues/568)) ([72be6bd](https://github.com/uchi-stock/toio-Racing-Lab/commit/72be6bd55331ec14e0312421550756bbedf38eb8))
+
 # [1.95.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.94.0...v1.95.0) (2026-12-26)
 
 
