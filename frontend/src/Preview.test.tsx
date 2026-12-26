@@ -158,9 +158,7 @@ describe('Preview', () => {
       expect(document.querySelector('#sub')?.textContent).toBe('PPO X ／ 富士スピードウェイ（標準）: 未計測')
       expect(document.querySelector('#unmeasured a')?.getAttribute('href')).toBe('?v=v7&course=fuji&model=ppo-x')
       expect(document.querySelector('#model-archive, details.archive')).toBeNull() // アーカイブ（過去のモデル）のリンクは出さない（#462）
-      expect(document.querySelector('#model')?.nextElementSibling?.id).toBe('results-link') // 走行履歴は、アーカイブの記載があった場所
-      expect(document.querySelector('#results-link')?.getAttribute('href')).toBe('results.html')
-      expect(document.querySelector('#results-link')?.textContent).toContain('走行履歴')
+      expect(document.querySelector('#results-link')).toBeNull() // 走行履歴は下部タブにあるため、プレビュー中のリンクは出さない（#575）
       expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_'))).toBe(false)
       expect(screen.queryByText('データを読み込めませんでした。')).toBeNull()
       await userEvent.click(document.querySelector('#model [data-run="ppo-b"]') as HTMLElement)

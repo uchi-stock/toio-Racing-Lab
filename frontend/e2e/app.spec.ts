@@ -103,7 +103,7 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   expect(tabsBox && urbanBox && urbanBox.x >= tabsBox.x + tabsBox.width - 1).toBe(true)
   await page.locator('nav.tabs').evaluate((el) => { el.scrollLeft = el.scrollWidth })
   await expect(page.locator('nav.tabs a[href="maze.html"]')).toBeInViewport()
-  await expect(page.locator('#model + #results-link')).toContainText('走行履歴')
+  await expect(page.locator('#results-link')).toHaveCount(0) // 走行履歴は下部タブにあるため、プレビュー中のリンクは無い（#575）
   // v9のPPOは、モデルのファイルが無いため未計測（#563）。アドレスで開くと、未計測と分かる
   await page.goto('/?v=v9&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
   await expect(page.locator('#unmeasured')).toHaveCount(1)
@@ -111,17 +111,15 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   await page.waitForLoadState('networkidle')
 })
 
-test('プレビュー: AIモデルはメインのボタンにあり、未計測と分かる（#438・#563）', async ({ page }, testInfo) => {
+test('プレビュー: v9で未計測のAIはメインのボタンに出ず、アドレスで開くと未計測と分かる（#438・#563）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
-  const btn = page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]')
-  await expect(btn, 'ボタンにはモデル名と成績が出る（#493）').toContainText('ppo-lookahead-speed-200k')
-  await expect(btn, '未計測と併記される（#563）').toContainText('未計測')
-  await expect(page.locator('#fastest-ai'), 'メインにあるため、AI最速ボタンは重ねて出さない').toHaveCount(0)
+  // 未計測の結果は再生できないため、メインのボタンには出さない（#339）。計測済みの基準だけが並ぶ
+  await expect(page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]')).toHaveCount(0)
+  await expect(page.locator('#model button')).toHaveCount(2)
+  await expect(page.locator('#fastest-ai'), '計測済みのAIが無いため、AI最速ボタンは出さない').toHaveCount(0)
   await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AIモデル）')
-  await page.waitForLoadState('networkidle')
-  await btn.click()
-  await expect(page).not.toHaveURL(/v=k2/)
+  await page.goto('/?v=v9&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-200k')
   await expect(page.locator('#unmeasured')).toHaveCount(1)
   await page.waitForLoadState('networkidle')
 })

@@ -13,7 +13,7 @@ const OPTIONS = {
   modes: { quick: 50000, standard: 200000, deep: 1000000 }, max_timesteps: 1000000, budget: 0.1,
   action_modes: ['continuous', 'discrete', 'lookahead', 'lookahead_speed', 'lookahead_speed_residual'],
   reactions: ['none', 'fast', 'human'], hyperparameters: [],
-  reward_defaults: { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 },
+  reward_defaults: { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5, racing_line: 0, edge_start: 0.6 },
   limits: LIMITS,
 }
 
@@ -172,13 +172,13 @@ test('学習に使うコース: ふつう・難しい・最難の三択。「ふ
   expect(started, '学習は、始まらない').toEqual([])
 })
 
-/** 完了した学習（v8の3コースで計測）。設定は、初期値（クイック・選択式・ふつう）から、over で変える */
+/** 完了した学習（v9の3コースで計測）。設定は、初期値（クイック・選択式・ふつう）から、over で変える */
 const doneJob = (id: string, day: number, over: { config?: object; reward?: object; track?: object } = {}) => ({
   training_id: id, status: 'COMPLETED', progress: 1, created_at: `2026-12-${day}T01:00:00Z`, started_at: null, completed_at: null,
   training_config: { timesteps: 50000, action_mode: 'discrete', reaction: 'none', seed: 0, ...over.config },
   reward_config: over.reward ?? {}, track_set: over.track ?? { difficulty: 'normal' }, parent_model_id: null,
   estimated_cost: 0.0004, actual_cost_estimate: 0.0004, budget: 0.1, error: null,
-  evaluation_result: { version: 'v8', has_laps: false, fixed: { completed: 3, courses: 3, total_time: day, lap_times: {}, respawns: {} } },
+  evaluation_result: { version: 'v9', has_laps: false, fixed: { completed: 3, courses: 3, total_time: day, lap_times: {}, respawns: {} } },
 })
 
 test('似た過去の結果: 近い順に最大3件。全く同じ設定には注意が出るが、始めるボタンは押せる（#335）', async ({ page }, testInfo) => {
