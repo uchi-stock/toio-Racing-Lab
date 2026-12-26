@@ -9,7 +9,8 @@ const RATES = [0.5, 1, 2, 4]
 /**
  * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
  * ``lap`` か ``course`` が変わったら、頭から再生し直す。
- * ``overlayPlay``（プレビュー。#487）では、キャンバスを上部に固定し、再生／一時停止だけを重ねて表示する。
+ * ``overlayPlay``（プレビュー。#487）では、キャンバスを上部に固定する。
+ * 再生／一時停止はコースに重ねず、盤面の下（コース外）に置く（#526）。
  * 再生位置・速さは固定の外に置き、スクロールで流れる。
  */
 const playLabelOf = (playing: boolean, atEnd: boolean) => {
@@ -106,7 +107,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
   const atEnd = frame >= max
   const playLabel = playLabelOf(playing, atEnd)
   const playButton = (
-    <button id="play" className={overlayPlay ? 'play-overlay' : undefined} onClick={() => {
+    <button id="play" onClick={() => {
       if (!playing && atEnd) moveTo(0)
       setPlaying(!playing)
     }}>{playLabel}</button>
@@ -116,7 +117,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
   return (
     <>
       {overlayPlay
-        ? <StageFrame><div className="preview-stage">{canvas}{playButton}</div></StageFrame>
+        ? <StageFrame><div className="preview-stage">{canvas}</div><div className="ctl-row">{playButton}</div></StageFrame>
         : canvas}
       <input
         type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
