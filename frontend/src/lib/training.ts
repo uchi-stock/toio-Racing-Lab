@@ -284,6 +284,68 @@ export function formFromRun(run: Run, options: Options): FormFromRun {
   return { form, notes }
 }
 
+export type FormSection = 'mode' | 'action' | 'course' | 'parent' | 'weights' | 'reaction'
+export interface FormDiff { section: FormSection; label: string }
+
+/** 既定の設定との差分（#485）。引き継ぎ直後にモーダルを開かなくても分かるよう、短いチップ文にする */
+export function diffFromDefault(form: Form, options: Options): FormDiff[] {
+  const def = defaultForm(options)
+  const diffs: FormDiff[] = []
+  if (form.mode !== def.mode) diffs.push({ section: 'mode', label: `学習の量: ${MODE_LABEL[form.mode] ?? form.mode}` })
+  if (form.actionMode !== def.actionMode) diffs.push({ section: 'action', label: `操作のしかた: ${ACTION_LABEL[form.actionMode] ?? form.actionMode}` })
+  if (form.course !== def.course) diffs.push({ section: 'course', label: `コース: ${COURSE_CHOICES.find((c) => c.id === form.course)?.label ?? form.course}` })
+  if (form.parent) diffs.push({ section: 'parent', label: '続きから学習する' })
+  const changed = REWARD_FIELDS.filter(({ key }) => Number.isFinite(form.weights[key]) && form.weights[key] !== options.reward_defaults[key]).map(({ label }) => label)
+  if (changed.length > 0) diffs.push({ section: 'weights', label: `報酬の重み: ${changed.join('・')}` })
+  if (form.reaction !== def.reaction) diffs.push({ section: 'reaction', label: `人間らしさ: ${REACTION_LABEL[form.reaction] ?? form.reaction}` })
+  return diffs
+}
+
+const sameTrackSet = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => {
+  const ka = Object.keys(a).sort((x, y) => x.localeCompare(y))
+  const kb = Object.keys(b).sort((x, y) => x.localeCompare(y))
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && a[k] === b[k])
+}
+
+/** 学習の依頼のコース条件に対応する、今の選択肢のid（以前の選択肢は「ふつう」）。合わなければ null */
+export function courseChoiceOfTrackSet(trackSet: Record<string, unknown>): string | null {
+  const hit = [...COURSE_CHOICES, ...OLD_COURSE_CHOICES].find((c) => sameTrackSet(c.track_set, trackSet))
+  return hit ? currentCourseChoice(hit.id) : null
+}
+
+/** 続き学習の候補に出すコース名（#484）。以前の選択肢は当時の名前、知らない条件はその旨 */
+export function courseLabelOfJob(job: Job): string {
+  const hit = [...COURSE_CHOICES, ...OLD_COURSE_CHOICES].find((c) => sameTrackSet(c.track_set, job.track_set))
+  return hit?.label ?? 'コース条件は記録なし'
+}
+
+/** 完了した学習の中で、固定コース合計がいちばん速いもののid（#484）。合計が無いものは対象外 */
+export function bestJobId(jobs: Job[]): string | null {
+  let best: Job | null = null
+  for (const j of jobs) {
+    const total = j.evaluation_result?.fixed?.total_time
+    if (j.status !== 'COMPLETED' || total == null) continue
+    if (!best || total < (best.evaluation_result?.fixed?.total_time ?? Infinity)) best = j
+  }
+  return best?.training_id ?? null
+}
+
+/** 自分の完了した学習と同じ設定の入力を作る（#484「この設定を使う」）。続きの元は選ばない */
+export function formFromJob(job: Job, options: Options): Form {
+  const form = defaultForm(options)
+  const cfg = job.training_config
+  form.mode = modeFor(cfg.timesteps, options.modes, form.mode).mode
+  if (options.action_modes.includes(cfg.action_mode)) form.actionMode = cfg.action_mode
+  if (options.reactions.includes(cfg.reaction)) form.reaction = cfg.reaction
+  for (const { key } of REWARD_FIELDS) {
+    const v = job.reward_config[key]
+    if (isFiniteNumber(v)) form.weights[key] = v
+  }
+  form.course = courseChoiceOfTrackSet(job.track_set) ?? form.course
+  if (isLookaheadMode(form.actionMode)) form.reaction = 'none'
+  return form
+}
+
 export function buildRequest(f: Form, defaults: Record<string, number>): TrainingRequest {
   // 既定と違う重みだけを送る（既定のままなら、サーバーの既定に任せる）
   const reward: Record<string, number> = {}

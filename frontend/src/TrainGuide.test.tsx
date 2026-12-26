@@ -28,10 +28,10 @@ describe('学習の手順の説明（#337）', () => {
 })
 
 describe('引き継いだ設定の案内（#337）', () => {
-  it('画面の上は1行だけ。長い説明と注意の一覧は、ℹ️のモーダルに出る。行は、開いて閉じたあとも残る', async () => {
+  it('差分と注意は画面上に出る（#485）。長い説明はℹ️のモーダルに出る。行は、開いて閉じたあとも残る', async () => {
     const user = userEvent.setup()
     const { container } = render(<ImportedNotice imported={{ name: 'PPO 速い', notes: [NOTE] }} />)
-    const line = '「PPO 速い」の設定を入れました。ℹ️'
+    const line = `「PPO 速い」の設定を入れました。ℹ️${NOTE}`
     expect(container.textContent).toBe(line)
     expect(screen.queryByRole('dialog'), '自動では開かない').toBeNull()
     await user.click(screen.getByRole('button', { name: '引き継いだ設定の解説を開く' }))

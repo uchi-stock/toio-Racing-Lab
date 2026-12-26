@@ -150,25 +150,25 @@ describe('学習画面', () => {
     expect(within(card).getByText('合計 21.5 秒（完走 3/2）')).toBeTruthy()
     await waitFor(() => expect(within(card).getByText('コースアウト 2回')).toBeTruthy())
     expect(within(card).getByText(/広い道（20本）: 完走 50%/)).toBeTruthy()
-    const parent = screen.getByLabelText('続きから学習する') as HTMLSelectElement
-    expect([...parent.options].map((o) => o.value)).toEqual(['', 't1'])
+    await userEvent.setup().click(screen.getByLabelText('続きから学習する'))
+    expect([...document.querySelectorAll('[data-parent-option]')].map((o) => o.getAttribute('data-parent-option'))).toEqual(['', 't1'])
   })
 
   it('続きから学習できるのは、操作のしかたが同じモデルだけ。操作のしかたを変えると、合わない続きは「最初から」に戻る（#178）', async () => {
     const user = userEvent.setup()
     trainings = [job({ training_id: 'd1' }), job({ training_id: 'c1', training_config: { timesteps: 50000, action_mode: 'continuous', reaction: 'none', seed: 0 } })]
     render(<Train />)
-    const parent = (await screen.findByLabelText('続きから学習する')) as HTMLSelectElement
-    const values = () => [...parent.options].map((o) => o.value)
-    await waitFor(() => expect(values()).toEqual(['', 'd1'])) // 既定は選択式。選択式のモデルだけ
-    await user.selectOptions(parent, 'd1')
-    expect(parent.value).toBe('d1')
+    const parent = await screen.findByLabelText('続きから学習する')
+    const values = async () => { await user.click(parent); return [...document.querySelectorAll('[data-parent-option]')].map((o) => o.getAttribute('data-parent-option')) }
+    expect(await values()).toEqual(['', 'd1']) // 既定は選択式。選択式のモデルだけ
+    await user.click(document.querySelector('[data-parent-option="d1"]') as HTMLElement)
+    expect(parent.textContent).not.toContain('最初から')
     await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement)
-    expect(values()).toEqual(['', 'c1']) // なめらかに変えると、なめらかのモデルだけ
-    expect(parent.value).toBe('') // 選んでいた選択式のモデルは、合わないので、外れる
-    await user.selectOptions(parent, 'c1')
+    expect(parent.textContent).toContain('最初から') // 選んでいた選択式のモデルは、合わないので、外れる
+    expect(await values()).toEqual(['', 'c1']) // なめらかに変えると、なめらかのモデルだけ
+    await user.click(document.querySelector('[data-parent-option="c1"]') as HTMLElement)
     await user.click(document.querySelector('[data-action="continuous"]') as HTMLElement) // 同じ操作のしかたを、もう一度選んでも、続きは外れない
-    expect(parent.value).toBe('c1')
+    expect(parent.textContent).not.toContain('最初から')
   })
 
   it('「シミュレーター」で、走行データを読み込み、トップページと同じ再生の部品で、コースを切り替えて見られる', async () => {
@@ -369,7 +369,7 @@ describe('学習画面: 結果の設定を入れる（?from=）', () => {
     expect(screen.queryByRole('dialog'), 'モーダルは、自動では開かない').toBeNull()
     expect(document.querySelector('[data-mode="standard"]')?.className).toBe('on')
     expect(document.querySelector('[data-action="continuous"]')?.className).toBe('on')
-    expect((document.querySelector('#parent') as HTMLSelectElement).value).toBe('') // 続きではなく、最初から
+    expect(document.querySelector('#parent')?.textContent).toContain('最初から') // 続きではなく、最初から
     await new Promise((r) => setTimeout(r, 50))
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/trainings'))).toBe(false) // 費用が出るので、押すまで始めない
     expect(calls.some((c) => c.url.includes('index_v5'))).toBe(true) // アドレスの版（v=v5）の結果から、設定を入れる

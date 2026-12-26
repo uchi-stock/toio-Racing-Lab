@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { jobVersion } from './lib/cloudRuns'
 import { loadCatalog, loadMergedCatalog, loadPlayableCatalog, type Catalog } from './lib/data'
@@ -6,9 +6,11 @@ import { formatJst } from './lib/format'
 import { DEFAULT_VERSION, type Version } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
-  ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
-  formatCost, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Estimate, type Form, type Job, type Limits, type Options,
+  ACTION_LABEL, ApiError, STATUS_LABEL, bestJobId, buildRequest, configLine, defaultForm, formFromJob, formFromRun,
+  isActive, isLookaheadMode, summaryLine, trainingApi,
+  type Estimate, type Form, type FormSection, type Job, type Limits, type Options,
 } from './lib/training'
+import type { Run } from './lib/types'
 import type { Laps } from './lib/types'
 import { RequireLogin, useSession } from './LoginButton'
 import ReplayPlayer from './ReplayPlayer'
@@ -16,7 +18,9 @@ import Shell from './Shell'
 import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
 import { TrainGuide } from './TrainGuide'
 import { ImportedNotice, useImportedSettings } from './TrainImport'
+import { JOB_FILTERS, JOB_PAGE_SIZE, ParentPicker, filterJobs, type JobFilter } from './TrainParent'
 import { SimilarRuns } from './TrainSimilar'
+import { TrainStartBar, startReasonText, useStartedJob } from './TrainStartBar'
 
 const POLL_MS = 5000
 
@@ -143,78 +147,14 @@ function applyPatch(form: Form, jobs: Job[], patch: Partial<Form>): Form {
   return next
 }
 
-/** 始められない理由（固定バーの直上に出す。#478）。始められるとき・送信中は、空 */
-function startReasonText(starting: boolean, remaining: number, estimate: Estimate | null): string {
-  if (starting) return ''
-  if (remaining <= 0) return '今日の学習回数の残りがありません'
-  if (estimate && !estimate.allowed) return estimate.reason ?? 'この設定では学習を始められません'
-  return ''
-}
-
-/**
- * この画面で始めた学習（#478）。カードを強調し、開始直後にそのカードへ移り、
- * 完了したら固定バーで知らせる（強調は、そのまま残る）
- */
-function useStartedJob(jobs: Job[], setMessage: (m: string) => void) {
-  const [startedId, setStartedId] = useState<string | null>(null)
-  const scrollToJob = useCallback((id: string) => {
-    document.getElementById(`job-${id}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
-  }, [])
-  useEffect(() => {
-    if (startedId) scrollToJob(startedId)
-  }, [startedId, scrollToJob])
-  const prevStatus = useRef(new Map<string, Job['status']>())
-  useEffect(() => {
-    const prev = prevStatus.current
-    const started = startedId ? jobs.find((j) => j.training_id === startedId) : undefined
-    if (started?.status === 'COMPLETED' && prev.has(started.training_id) && prev.get(started.training_id) !== 'COMPLETED') {
-      setMessage('学習が完了しました。結果を見てみましょう')
-    }
-    prevStatus.current = new Map(jobs.map((j) => [j.training_id, j.status]))
-  }, [jobs, startedId, setMessage])
-  return { startedId, setStartedId, scrollToJob }
-}
-
-interface StartBarProps {
-  estimate: Estimate | null
-  remaining: number
-  canStart: boolean
-  starting: boolean
-  reason: string
-  message: string
-  startedId: string | null
-  onStart: () => void
-  onShowResult: (id: string) => void
-  onDismissMessage: () => void
-}
-
-/** 画面下部の固定バー（#478）。設定を調整している間も、概算・今日の残り・開始ボタンが見える */
-function TrainStartBar({ estimate, remaining, canStart, starting, reason, message, startedId, onStart, onShowResult, onDismissMessage }: StartBarProps) {
-  return (
-    <div className="bottom-bar train-start-bar" id="train-start-bar">
-      {reason && <div className="login-error bottom-bar-reason" id="start-reason">{reason}</div>}
-      {message && (
-        <div className="info bottom-bar-message" id="train-message" role="status">
-          <span>{message}</span>
-          {startedId && (
-            <button type="button" className="bottom-bar-link" onClick={() => onShowResult(startedId)}>結果を見る</button>
-          )}
-          <button type="button" className="bottom-bar-close" aria-label="通知を閉じる" onClick={onDismissMessage}>×</button>
-        </div>
-      )}
-      <div className="bottom-bar-row">
-        <div className="estimate" id="estimate">
-          {estimate
-            ? <>概算 {formatCost(estimate.estimated_cost)}・{formatSeconds(estimate.seconds)}<small>上限 {formatCost(estimate.budget)}</small></>
-            : '概算を計算中…'}
-        </div>
-        <button type="button" id="start" className="start-button" disabled={!canStart} onClick={onStart}>
-          {starting ? '送信中…' : `学習を始める（今日の残り ${remaining}回）`}
-        </button>
-      </div>
-    </div>
-  )
-}
+const sectionsOfPatch = (patch: Partial<Form>): FormSection[] => [
+  ...(patch.mode ? ['mode' as const] : []),
+  ...(patch.actionMode ? ['action' as const, 'parent' as const] : []),
+  ...(patch.course ? ['course' as const] : []),
+  ...(patch.parent !== undefined ? ['parent' as const] : []),
+  ...(patch.weights ? ['weights' as const] : []),
+  ...(patch.reaction ? ['reaction' as const] : []),
+]
 
 function TrainBody() {
   const cfg = authConfig()
@@ -225,7 +165,7 @@ function TrainBody() {
   const catalogs = useCatalogs(jobs)
   const [starting, setStarting] = useState(false)
   const { startedId, setStartedId, scrollToJob } = useStartedJob(jobs, setMessage)
-  const imported = useImportedSettings(options, setForm, jobs)
+  const imp = useImportedSettings(options, setForm, jobs)
 
   const start = async () => {
     if (!api || !request || starting) return
@@ -249,25 +189,45 @@ function TrainBody() {
   if (!options || !form) return <div className="info" id="train-loading">{message || '読み込み中…'}</div>
 
   const { completed, remaining, canStart } = startState(jobs, form, limits, estimate, starting)
-  const set = (patch: Partial<Form>) => setForm(applyPatch(form, jobs, patch))
+  const bestId = bestJobId(jobs)
+  const set = (patch: Partial<Form>) => {
+    imp.clearSections(sectionsOfPatch(patch))
+    setForm(applyPatch(form, jobs, patch))
+  }
+  const scrollToForm = () => document.getElementById('train-form')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+  // 似た結果の「この設定を使う」: 遷移せず反映し、取り消し可能にする。スクロール位置は保つ（#485）
+  const applySimilar = (run: Run) => {
+    const { form: next, notes } = formFromRun(run, options)
+    imp.applySettings(next, { name: run.name, notes }, form)
+  }
+  // 結果カードの「この設定を使う」: フォームへ反映して上部へ戻す（#484）
+  const applyJobSettings = (job: Job) => {
+    imp.applySettings(formFromJob(job, options), { name: `自分の学習 ${formatJst(job.created_at, false)}`, notes: [] }, form)
+    scrollToForm()
+  }
+  // 結果カードの「続きから学習する」: 操作のしかたも元に合わせて、続きの元を選ぶ（#484）
+  const continueFromJob = (job: Job) => {
+    const actionMode = job.training_config.action_mode
+    const next: Form = { ...form, actionMode, parent: job.training_id, reaction: isLookaheadMode(actionMode) ? 'none' : form.reaction }
+    const diffs = [
+      ...(actionMode !== form.actionMode ? [{ section: 'action' as const, label: `操作のしかた: ${ACTION_LABEL[actionMode] ?? actionMode}` }] : []),
+      { section: 'parent' as const, label: `続きの元: ${formatJst(job.created_at, false)}` },
+    ]
+    imp.applySettings(next, { name: `自分の学習 ${formatJst(job.created_at, false)}`, message: '続きから学習する元を選びました。', notes: [], diffs }, form)
+    scrollToForm()
+  }
   const startReason = startReasonText(starting, remaining, estimate)
 
   return (
     <>
-      <ImportedNotice imported={imported} />
+      <ImportedNotice imported={imp.imported} canUndo={imp.canUndo} onUndo={imp.undo} onReset={imp.resetToDefault} />
       <section className="train-form" id="train-form">
-        <ModePicker form={form} options={options} set={set} />
-        <CourseCards form={form} set={set} />
-        <label className="pick" htmlFor="parent">続きから学習する</label>
-        <select id="parent" value={form.parent} onChange={(e) => set({ parent: e.target.value })}>
-          <option value="">最初から</option>
-          {completed.map((j) => (
-            <option key={j.training_id} value={j.training_id}>{`${formatJst(j.created_at, false)} ／ ${summaryLine(j.evaluation_result)}`}</option>
-          ))}
-        </select>
-        <WeightsPanel form={form} options={options} set={set} />
-        <ReactionPanel form={form} options={options} set={set} />
-        <SimilarRuns form={form} options={options} jobs={jobs} />
+        <ModePicker form={form} options={options} set={set} changedSections={imp.changedSections} />
+        <CourseCards form={form} set={set} changedSections={imp.changedSections} />
+        <ParentPicker completed={completed} form={form} options={options} bestId={bestId} changedSections={imp.changedSections} onSelect={(parent) => set({ parent })} />
+        <WeightsPanel form={form} options={options} set={set} changedSections={imp.changedSections} />
+        <ReactionPanel form={form} options={options} set={set} changedSections={imp.changedSections} />
+        <SimilarRuns form={form} options={options} jobs={jobs} onApply={applySimilar} />
       </section>
 
       <TrainStartBar
@@ -277,14 +237,45 @@ function TrainBody() {
       />
 
       <h2>学習の結果</h2>
-      <div id="jobs">
-        {jobs.length === 0 && <div className="info">まだ学習していません。</div>}
-        {jobs.map((j) => (
-          <JobCard key={j.training_id} job={j} catalog={catalogs[jobVersion(j)] ?? null} api={api} highlighted={j.training_id === startedId} />
-        ))}
-      </div>
+      <JobList jobs={jobs} catalogs={catalogs} api={api} bestId={bestId} onContinue={continueFromJob} onUseSettings={applyJobSettings} startedId={startedId} />
       <div className="bottom-bar-spacer" aria-hidden="true" />
     </>
+  )
+}
+
+/** 学習の結果一覧（#484）。初期表示は最新数件で、「もっと見る」・状態フィルタ・ベストのみ表示を持つ */
+function JobList({ jobs, catalogs, api, bestId, onContinue, onUseSettings, startedId }: {
+  jobs: Job[]; catalogs: Catalogs; api: Api; bestId: string | null
+  onContinue: (job: Job) => void; onUseSettings: (job: Job) => void
+  startedId?: string | null }) {
+  const [filter, setFilter] = useState<JobFilter>('all')
+  const [bestOnly, setBestOnly] = useState(false)
+  const [visible, setVisible] = useState(JOB_PAGE_SIZE)
+  const filtered = filterJobs(jobs, filter, bestOnly, bestId)
+  const shown = filtered.slice(0, visible)
+  const change = (next: () => void) => { next(); setVisible(JOB_PAGE_SIZE) }
+  return (
+    <div id="jobs">
+      {jobs.length > 0 && (
+        <div className="job-filters">
+          <div className="ctl-row chips" role="group" aria-label="結果の状態で絞り込む">
+            {JOB_FILTERS.map((f) => (
+              <button key={f.id} type="button" data-job-filter={f.id} aria-pressed={filter === f.id} className={filter === f.id ? 'on' : ''} onClick={() => change(() => setFilter(f.id))}>{f.label}</button>
+            ))}
+          </div>
+          <button type="button" id="best-only" aria-pressed={bestOnly} className={bestOnly ? 'on' : ''} onClick={() => change(() => setBestOnly((v) => !v))}>ベストのみ表示</button>
+          <div className="hint" id="jobs-count">{`${filtered.length}件中 ${shown.length}件を表示`}</div>
+        </div>
+      )}
+      {jobs.length === 0 && <div className="info">まだ学習していません。</div>}
+      {jobs.length > 0 && filtered.length === 0 && <div className="info" id="jobs-none">条件に合う結果は、ありません。</div>}
+      {shown.map((j) => (
+        <JobCard key={j.training_id} job={j} catalog={catalogs[jobVersion(j)] ?? null} api={api} best={j.training_id === bestId} highlighted={j.training_id === startedId} onContinue={onContinue} onUseSettings={onUseSettings} />
+      ))}
+      {filtered.length > visible && (
+        <button type="button" id="jobs-more" onClick={() => setVisible((v) => v + JOB_PAGE_SIZE)}>{`もっと見る（残り ${filtered.length - visible}件）`}</button>
+      )}
+    </div>
   )
 }
 
@@ -364,7 +355,7 @@ function JobSimulator({ job, catalog, api }: { job: Job; catalog: Catalog | null
   )
 }
 
-function JobCard({ job, catalog, api, highlighted = false }: { job: Job; catalog: JobCatalog | null; api: Api; highlighted?: boolean }) {
+function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onUseSettings }: { job: Job; catalog: JobCatalog | null; api: Api; highlighted?: boolean; best?: boolean; onContinue?: (job: Job) => void; onUseSettings?: (job: Job) => void }) {
   const fixed = job.evaluation_result?.fixed
   const val = job.evaluation_result?.validation
 
@@ -378,6 +369,7 @@ function JobCard({ job, catalog, api, highlighted = false }: { job: Job; catalog
       <h3>
         {formatJst(job.created_at, false)}
         <span className={`tag status-${job.status}`}>{STATUS_LABEL[job.status]}</span>
+        {best && <span className="best-badge">ベスト</span>}
       </h3>
       <div className="info">{configLine(job)}</div>
       {isActive(job.status) && (
@@ -396,6 +388,10 @@ function JobCard({ job, catalog, api, highlighted = false }: { job: Job; catalog
               広い道（{val.episodes}本）: 完走 {Math.round(val.wide.completion_rate * 100)}%（平均 {formatTime(val.wide.mean_lap_time)} 秒）
             </div>
           )}
+          <div className="job-actions">
+            <button type="button" data-continue={job.training_id} onClick={() => onContinue?.(job)}>続きから学習する</button>
+            <button type="button" data-use-settings={job.training_id} onClick={() => onUseSettings?.(job)}>この設定を使う</button>
+          </div>
           <JobSimulator job={job} catalog={catalog?.sim ?? null} api={api} />
         </>
       )}

@@ -52,10 +52,9 @@ function resultText({ run, version }: Candidate): string {
   return [timeText(run) + completedText(run), ...notes].join('・')
 }
 
-function SimilarItem({ item }: { item: SimilarRun }) {
+function SimilarItem({ item, onApply }: { item: SimilarRun; onApply?: (run: Run) => void }) {
   const { run, version, differences } = item
   const id = encodeURIComponent(run.id)
-  const versionPart = version ? `&v=${version}` : ''
   return (
     <li data-similar={run.id}>
       <b>{run.name}</b>
@@ -64,14 +63,16 @@ function SimilarItem({ item }: { item: SimilarRun }) {
       <small>{differences.length === 0 ? '全く同じ設定' : `違い: ${differences.join('・')}`}</small>
       <div className="similar-links">
         {version && <a href={`results.html?v=${version}&run=${id}`}>この結果を見る</a>}
-        <a href={`train.html?from=${id}${versionPart}`}>この設定を引き継ぐ</a>
+        {/* ページ遷移せずフォームへ反映する（#485）。調整中の内容とスクロール位置を失わない */}
+        <button type="button" data-use-similar={run.id} onClick={() => onApply?.(run)}>この設定を使う</button>
       </div>
     </li>
   )
 }
 
 /** 似た過去の結果と、全く同じ設定があるときの注意（#335）。案内だけで、学習を始めるボタンは止めない */
-export function SimilarRuns({ form, options, jobs }: { form: Form; options: Options; jobs: Job[] }) {
+export function SimilarRuns({ form, options, jobs, onApply }: { form: Form; options: Options; jobs: Job[]; onApply?: (run: Run) => void }) {
+  const [open, setOpen] = useState(false)
   const { published, state } = usePublished()
   const { similar, same, excluded } = useMemo(
     () => findSimilarRuns(form, options, [...cloudCandidates(jobs), ...published]),
@@ -79,7 +80,11 @@ export function SimilarRuns({ form, options, jobs }: { form: Form; options: Opti
   )
   return (
     <section id="similar" aria-labelledby="similar-label">
-      <div className="pick" id="similar-label">似た過去の結果</div>
+      {/* 件数だけ出して折りたたむ（#485）。同じ設定の警告だけは、常時表示する */}
+      <button type="button" className="similar-toggle" id="similar-toggle" aria-expanded={open} aria-controls="similar-list-wrap" onClick={() => setOpen((v) => !v)}>
+        <span id="similar-label">似た過去の結果（{similar.length}件）</span>
+        <span aria-hidden="true">{open ? '閉じる' : '開く'}</span>
+      </button>
       <div aria-live="polite">
         {same && (
           <p className="same-setting" id="same-setting">
@@ -88,7 +93,9 @@ export function SimilarRuns({ form, options, jobs }: { form: Form; options: Opti
           </p>
         )}
       </div>
-      {similar.length > 0 && <ul className="similar-list">{similar.map((s) => <SimilarItem key={s.run.id} item={s} />)}</ul>}
+      {open && similar.length > 0 && (
+        <div id="similar-list-wrap"><ul className="similar-list">{similar.map((s) => <SimilarItem key={s.run.id} item={s} onApply={onApply} />)}</ul></div>
+      )}
       {similar.length === 0 && <div className="hint" id="similar-none">{state === 'loading' ? '探しています…' : '似た設定の結果は、ありません。'}</div>}
       {state === 'failed' && <div className="hint" id="similar-error">公開している結果を読み込めませんでした。自分の学習の結果だけから探しています。</div>}
       {excluded > 0 && <div className="hint" id="similar-excluded">{`設定の記録が足りない古い結果（${excluded}件）は、比べられないため、除いています。`}</div>}
