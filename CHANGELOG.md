@@ -1,3 +1,10 @@
+# [1.91.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.90.0...v1.91.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** 筑波サーキットをメインのコース選択で選べるようにする（[#538](https://github.com/uchi-stock/toio-Racing-Lab/issues/538)） ([#549](https://github.com/uchi-stock/toio-Racing-Lab/issues/549)) ([bdc862d](https://github.com/uchi-stock/toio-Racing-Lab/commit/bdc862d7a52854573321cddc9f45677b09c1b3a0))
+
 # [1.90.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.89.1...v1.90.0) (2026-12-26)
 
 
