@@ -59,7 +59,7 @@ def test_function_matches_the_code(template):
     assert props["Handler"] == "toio_racer.api.handler.lambda_handler"
     assert props["Runtime"].startswith("python3.")
     assert "def lambda_handler" in (ROOT / "toio_racer" / "api" / "handler.py").read_text(encoding="utf-8")
-    assert props["MemorySize"] <= 512 and props["Timeout"] <= 15
+    assert props["MemorySize"] <= 512 and props["Timeout"] <= 30  # 解説（#168）のLLM応答を待つ
 
 
 def test_function_url_cors_allows_only_the_app_and_local_dev(template):
@@ -146,3 +146,22 @@ def test_deploy_keeps_the_training_switch_unless_changed_by_hand():
     assert "ParameterKey=='TrainingStart'" in wf  # 今の設定を読む
     assert "CURRENT=off" in wf  # 読めないとき（新規）は、off
     assert 'on|off) START="$TRAINING_START_INPUT"' in wf
+
+
+def test_explanation_is_off_until_a_model_is_chosen_and_limits_match_the_decision(template):
+    """解説（#168）: モデルIDが空の間は準備中。回数は利用者10回/日・全体50回/日。新しいAPI鍵は置かない。"""
+    params = template["Parameters"]
+    assert params["ExplanationModelId"]["Default"] == ""
+    assert params["ExplanationDailyLimitPerUser"]["Default"] == 10
+    assert params["ExplanationDailyLimitAll"]["Default"] == 50
+    env = template["Resources"]["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    handler = (ROOT / "toio_racer" / "api" / "handler.py").read_text(encoding="utf-8")
+    for key in ("EXPLANATION_MODEL_ID", "EXPLANATION_DAILY_LIMIT_PER_USER", "EXPLANATION_DAILY_LIMIT_ALL"):
+        assert key in env and f'"{key}"' in handler, key
+    assert not any("API_KEY" in k or "ANTHROPIC" in k for k in env)  # 鍵は登録しない（Bedrockを使う）
+    policies = {p["PolicyName"]: p["PolicyDocument"]["Statement"]
+                for p in template["Resources"]["ApiRole"]["Properties"]["Policies"]}
+    statements = policies["explanation-bedrock"]
+    assert len(statements) == 1 and statements[0]["Action"] == "bedrock:InvokeModel"  # 呼ぶだけ
+    resources = [r["Sub"] for r in statements[0]["Resource"]]
+    assert all("bedrock" in r and not r.endswith(":*") for r in resources)
