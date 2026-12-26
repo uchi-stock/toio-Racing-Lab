@@ -191,6 +191,9 @@ test('似た過去の結果: 近い順に最大3件。全く同じ設定には�
   ])
   const items = page.locator('#similar [data-similar]')
   const ids = () => items.evaluateAll((els) => els.map((e) => e.getAttribute('data-similar')))
+  await expect(page.locator('#similar-toggle'), '件数だけ出して折りたたむ（#485）').toContainText('3件')
+  await expect(items).toHaveCount(0)
+  await page.locator('#similar-toggle').click()
   await expect(items).toHaveCount(3)
   expect(await ids(), '近い順').toEqual(['cloud-same', 'cloud-near', 'cloud-mid'])
   await expect(items.first()).toContainText('合計 22.0 秒（完走 3/3）')
@@ -210,10 +213,13 @@ test('似た過去の結果: 近い順に最大3件。全く同じ設定には�
   await expect(warning, '量が違えば、同じ設定ではない').toBeHidden()
   await expect(items.first()).toContainText('違い: 学習の量')
 
-  // 引き継ぎと、結果の詳細
-  await items.first().getByRole('link', { name: 'この設定を引き継ぐ' }).click()
+  // 引き継ぎと、結果の詳細（遷移せず反映し、取り消せる。#485）
+  await items.first().getByRole('button', { name: 'この設定を使う' }).click()
   const notice = page.locator('#imported')
   await expect(notice).toContainText('の設定を入れました')
+  await expect(page.locator('#imported-diffs'), '差分はモーダルを開かなくても分かる').toContainText('学習の量: 標準')
+  await expect(page.locator('#imported-undo')).toBeVisible()
+  await expect(page.locator('#imported-reset')).toBeVisible()
   await expect(notice, '長い説明は、画面の上に出さない（#337）').not.toContainText('自動では始まりません')
   await expect(page.locator('.sheet[role=dialog]'), 'モーダルは、自動では開かない').toBeHidden()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), '横に、はみ出さない').toBe(true)

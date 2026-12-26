@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_HYPERPARAMETERS } from './lib/runs'
 import { defaultForm, type Form, type Job, type Options } from './lib/training'
@@ -37,11 +38,15 @@ describe('似た過去の結果の欄（#335）', () => {
   it('タイム・完走・学習の量・日時・違いと、詳細と引き継ぎのリンクが出る。以前のコースで計測した結果は、その旨も出る', async () => {
     published.v7 = [run('a', { timesteps: 200000 })]
     published.v8 = [run('a', { timesteps: 200000, unmeasured: true }), run('b', { unmeasured: true, reward_config: { ...defaults, speed: 0.2 } })]
-    render(<SimilarRuns form={form()} options={OPTIONS} jobs={[]} />)
+    render(<SimilarRuns form={form()} options={OPTIONS} jobs={[]} onApply={vi.fn()} />)
+    await waitFor(() => expect(q('#similar-toggle').textContent).toContain('2件')) // 件数だけ出して折りたたむ（#485）
+    expect(q('[data-similar]')).toBeNull()
+    await userEvent.setup().click(q('#similar-toggle'))
     await waitFor(() => expect(q('[data-similar="a"]')).toBeTruthy())
     const a = q('[data-similar="a"]')
     for (const text of ['モデル a', '合計 20.0 秒（完走 3/3）', '以前のコース（v7）で計測', '200,000ステップ', '2026-12-22 10:00 (JST)', '違い: 学習の量']) expect(a.textContent).toContain(text)
-    expect([...a.querySelectorAll('a')].map((x) => x.getAttribute('href'))).toEqual(['results.html?v=v7&run=a', 'train.html?from=a&v=v7'])
+    expect([...a.querySelectorAll('a')].map((x) => x.getAttribute('href'))).toEqual(['results.html?v=v7&run=a'])
+    expect(a.querySelector('[data-use-similar="a"]')?.textContent).toBe('この設定を使う') // 遷移せず反映（#485）
     expect(q('[data-similar="b"]').textContent).toContain('未計測')
     expect(q('#same-setting')).toBeNull()
   })
@@ -70,11 +75,13 @@ describe('似た過去の結果の欄（#335）', () => {
   it('公開している結果を読めなくても、自分の学習とは比べる。版の記録が無い学習は、詳細のリンクを出さない', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 }) as Response))
-    render(<SimilarRuns form={form()} options={OPTIONS} jobs={[{ ...job, track_set: { difficulty: 'easy' } }]} />)
+    render(<SimilarRuns form={form()} options={OPTIONS} jobs={[{ ...job, track_set: { difficulty: 'easy' } }]} onApply={vi.fn()} />)
     await waitFor(() => expect(q('#similar-error')).toBeTruthy())
+    await userEvent.setup().click(q('#similar-toggle'))
     expect(q('[data-similar="cloud-t1"]').textContent).toContain('未完走あり（完走 2/3）・以前のコースで計測・学習のコースは、以前の「易しい」')
     expect(q('#same-setting').textContent).toContain('完走 2/3') // 注意にも、完走数と、条件の違いが出る
     expect(q('#same-setting').textContent).toContain('以前の「易しい」')
-    expect([...q('[data-similar="cloud-t1"]').querySelectorAll('a')].map((x) => x.textContent)).toEqual(['この設定を引き継ぐ'])
+    expect([...q('[data-similar="cloud-t1"]').querySelectorAll('a')]).toEqual([])
+    expect(q('[data-use-similar="cloud-t1"]').textContent).toBe('この設定を使う')
   })
 })

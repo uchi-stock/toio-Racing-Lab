@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import InfoButton from './InfoButton'
-import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type Options } from './lib/training'
+import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type FormSection, type Options } from './lib/training'
 import { ACTION_HELP, MODE_HELP, REACTION_HELP, type HelpItem } from './lib/trainingHelp'
 import { COURSE_SHAPES } from './lib/course-shapes'
 
@@ -10,6 +10,14 @@ interface FormProps {
   form: Form
   options: Options
   set: SetForm
+  /** 引き継ぎで変更されたセクション（#485）。見出しに印を出す */
+  changedSections?: FormSection[]
+}
+
+/** 引き継ぎで変わったセクションの印（#485） */
+export function ChangedMark({ section, changedSections }: { section: FormSection; changedSections?: FormSection[] }) {
+  if (!changedSections?.includes(section)) return null
+  return <span className="changed-mark" data-changed-mark={section}>引き継ぎで変更</span>
 }
 
 /** 選択肢のボタンと、その横のℹ️（解説のモーダル。#334）。解説の無い選択肢（サーバーにだけ足されたもの）は、ℹ️を出さない */
@@ -29,11 +37,11 @@ function Choice({ group, name, help, children }: { group: string; name: string; 
 }
 
 /** 学習の量と、操作のしかた（どちらも、選んで押す） */
-export function ModePicker({ form, options, set }: FormProps) {
+export function ModePicker({ form, options, set, changedSections }: FormProps) {
   return (
     <>
     <div className="pick pick-with-help" id="modes-label">
-      <span>学習の量</span>
+      <span>学習の量</span><ChangedMark section="mode" changedSections={changedSections} />
       <InfoButton label="学習の量" title="学習の量">
         <dl className="help-items">
           {MODE_HELP.map((h) => <div key={h.heading}><dt>{h.heading}</dt><dd>{h.text}</dd></div>)}
@@ -48,7 +56,7 @@ export function ModePicker({ form, options, set }: FormProps) {
         </button>
       ))}
     </div>
-    <div className="pick" id="action-modes-label">操作のしかた</div>
+    <div className="pick" id="action-modes-label">操作のしかた<ChangedMark section="action" changedSections={changedSections} /></div>
     <div className="ctl-row chips" id="action-modes" role="group" aria-labelledby="action-modes-label" style={{ marginTop: 0 }}>
       {options.action_modes.map((a) => (
         <Choice key={a} group="操作のしかた" name={ACTION_LABEL[a] ?? a} help={ACTION_HELP[a]}>
@@ -63,10 +71,10 @@ export function ModePicker({ form, options, set }: FormProps) {
 }
 
 /** 学習に使うコース（絵のカードから選ぶ） */
-export function CourseCards({ form, set }: Pick<FormProps, 'form' | 'set'>) {
+export function CourseCards({ form, set, changedSections }: Pick<FormProps, 'form' | 'set' | 'changedSections'>) {
   return (
     <>
-    <div className="pick" id="course-label">学習に使うコース</div>
+    <div className="pick" id="course-label">学習に使うコース<ChangedMark section="course" changedSections={changedSections} /></div>
     <div className="course-cards" id="course-cards" role="radiogroup" aria-labelledby="course-label">
       {COURSE_CHOICES.map((c) => (
         <button
@@ -85,10 +93,10 @@ export function CourseCards({ form, set }: Pick<FormProps, 'form' | 'set'>) {
 }
 
 /** 報酬の重み（スライダー）。初期値からの変更が、見える */
-export function WeightsPanel({ form, options, set }: FormProps) {
+export function WeightsPanel({ form, options, set, changedSections }: FormProps) {
   return (
     <details id="weights-panel">
-      <summary>走りの性格を調整する<span className="state" id="weights-state">{weightsSummary(form.weights, options.reward_defaults)}</span></summary>
+      <summary>走りの性格を調整する<ChangedMark section="weights" changedSections={changedSections} /><span className="state" id="weights-state">{weightsSummary(form.weights, options.reward_defaults)}</span></summary>
       <div className="weights" id="weights">
         {REWARD_FIELDS.map((f) => {
           const def = options.reward_defaults[f.key]
@@ -121,11 +129,11 @@ export function WeightsPanel({ form, options, set }: FormProps) {
 }
 
 /** 人間らしさ（反応の遅れ） */
-export function ReactionPanel({ form, options, set }: FormProps) {
+export function ReactionPanel({ form, options, set, changedSections }: FormProps) {
   const locked = isLookaheadMode(form.actionMode)
   return (
     <details id="reaction-panel">
-      <summary>人間らしさ（反応の遅れ）<span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
+      <summary>人間らしさ（反応の遅れ）<ChangedMark section="reaction" changedSections={changedSections} /><span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
       <div className="ctl-row chips" id="reactions">
         {options.reactions.map((r) => (
           <Choice key={r} group="人間らしさ" name={REACTION_LABEL[r] ?? r} help={REACTION_HELP[r]}>
