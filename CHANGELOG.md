@@ -1,3 +1,11 @@
+# [1.97.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.1...v1.97.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** 「アーカイブ（オーバル・教習所）を見る」のカッコ部分を削除する（[#574](https://github.com/uchi-stock/toio-Racing-Lab/issues/574)） ([#576](https://github.com/uchi-stock/toio-Racing-Lab/issues/576)) ([72b76f5](https://github.com/uchi-stock/toio-Racing-Lab/commit/72b76f5a06fb6985bf5e5c86f0b29c4887fe1f45))
+* **preview:** 下部タブがあるためプレビュー中の走行履歴リンクを削除する（[#575](https://github.com/uchi-stock/toio-Racing-Lab/issues/575)） ([#577](https://github.com/uchi-stock/toio-Racing-Lab/issues/577)) ([31d36c8](https://github.com/uchi-stock/toio-Racing-Lab/commit/31d36c832b40df2b1000fa4b8c009cfec7de4bc1))
+
 ## [1.96.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.0...v1.96.1) (2026-12-26)
 
 
