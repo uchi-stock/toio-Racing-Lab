@@ -14,7 +14,7 @@ function mockFetch(laps: Record<string, unknown>) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     let body: unknown = {}
     if (url.includes('benchmark_v9')) body = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
-    else if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット')], vehicle: { body: 23 } }
+    else if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット'), course('mobility-resort-motegi', 'モビリティリゾートもてぎ')], vehicle: { body: 23 } }
     else if (url.includes('index_')) body = { runs: [] }
     else if (url.endsWith('/laps')) body = { dt: 0.05, laps }
     return { ok: true, status: 200, json: async () => body } as Response
@@ -28,12 +28,12 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-it('プレビューと同じ4本のコース選択で、走行データが無い筑波サーキットは未計測と出す（#607）', async () => {
+it('プレビューと同じ5本のコース選択で、走行データが無い筑波サーキットは未計測と出す（#607・#614）', async () => {
   mockFetch({ fuji: lap(1), 'suzuka-circuit': lap(2), 'suzuka-south': lap(3) }) // 過去の学習: 筑波の走行データが無い
   render(<Simulator />)
-  await waitFor(() => expect(document.querySelectorAll('#courses [data-id]')).toHaveLength(4))
+  await waitFor(() => expect(document.querySelectorAll('#courses [data-id]')).toHaveLength(5))
   expect([...document.querySelectorAll('#courses [data-id]')].map((b) => b.getAttribute('data-id')))
-    .toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit'])
+    .toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'])
   expect(document.querySelector('#sub')?.textContent).toContain('富士スピードウェイ: 1.00 秒')
   expect(document.querySelector('canvas#cv')).toBeTruthy() // プレビューと同じ盤面
   await userEvent.setup().click(document.querySelector('[data-id="tsukuba-circuit"]') as HTMLElement)
