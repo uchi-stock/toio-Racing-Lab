@@ -1,3 +1,10 @@
+# [1.92.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.91.0...v1.92.0) (2026-12-26)
+
+
+### Features
+
+* **train:** 続き学習の候補を比較して選べるシートと、引き継ぎ差分・取り消しの表示を追加する（[#484](https://github.com/uchi-stock/toio-Racing-Lab/issues/484)・[#485](https://github.com/uchi-stock/toio-Racing-Lab/issues/485)） ([#552](https://github.com/uchi-stock/toio-Racing-Lab/issues/552)) ([b3a6a0d](https://github.com/uchi-stock/toio-Racing-Lab/commit/b3a6a0deb1b3ef2d7e74150392f6fc21d01dbec3))
+
 # [1.91.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.90.0...v1.91.0) (2026-12-26)
 
 
