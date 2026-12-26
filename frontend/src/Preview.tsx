@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, shortRunName, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
@@ -60,26 +60,33 @@ function CollectionLink({ version }: { version: Version }) {
 }
 
 /**
- * AI最速モデルのボタン（#438）。v8ではAIがすべてアーカイブ扱いで、モデルボタンに出ない。
- * コース集（k1）で計測した最速AIを、計測済みのコースのプレビューへリンクする。
- * 今のコースで計測済みならそのコース、次に今の版にもあるコース、最後に最初の計測済みコースを開く。
+ * AI最速モデルのボタン（#438・#464）。v8ではAIがすべてアーカイブ扱いで、モデルボタンに出ない。
+ * ボタン名はモデル名だけにし、押してもアーカイブのコース画面へ遷移せず、
+ * プレビュー画面のまま計測済みコースの走行を再生する。
+ * 今のコースで計測済みならそのコース、次に今の版にもあるコース、最後に最初の計測済みコースで再生する。
  */
-function FastestAiButton({ run, courseId, bench }: { run: Run; courseId: string; bench: Course[] }) {
-  const measured = Object.entries(run.summary.lap_times ?? {}).filter(([, t]) => t != null).map(([id]) => id)
-  const course = measured.includes(courseId) ? courseId : measured.find((id) => bench.some((c) => c.id === id)) ?? measured[0] ?? courseId
+function FastestAiButton({ run, active, onPlay }: { run: Run; active: boolean; onPlay: () => void }) {
   return (
-    <a id="fastest-ai" className="chip-link" data-run={run.id} href={`?${buildQuery(COLLECTION_VERSION, course, run.id)}`}>
-      {`AI最速（${shortRunName(run.name)}）`}
-    </a>
+    <button id="fastest-ai" type="button" role="radio" aria-checked={active} data-run={run.id} className={active ? 'on' : ''} onClick={onPlay}>
+      {shortRunName(run.name)}
+    </button>
   )
 }
 
+/** 最速AIを再生するコース。今のコースで計測済みならそのコース、次に今の画面にもある計測済みコース */
+function fastestCourse(run: Run, courseId: string, bench: Course[], collectionBench: Course[]): Course | undefined {
+  const measured = Object.entries(run.summary.lap_times ?? {}).filter(([, t]) => t != null).map(([id]) => id)
+  const id = measured.includes(courseId) ? courseId : measured.find((m) => bench.some((c) => c.id === m)) ?? measured[0]
+  return bench.find((c) => c.id === id) ?? collectionBench.find((c) => c.id === id)
+}
+
 /** モデル選択。最速AIがメインのボタンに無いときは、AI最速ボタンを足す（#438） */
-function ModelButtons({ data, runId, setRunId, fastestAi, courseId }: {
-  data: Catalog | null; runId: string; setRunId: (id: string) => void; fastestAi: Run | null; courseId: string
+function ModelButtons({ data, runId, setRunId, fastestAi, fastestActive, onFastest }: {
+  data: Catalog | null; runId: string; setRunId: (id: string) => void
+  fastestAi: Run | null; fastestActive: boolean; onFastest: () => void
 }) {
   const extra = fastestAi && data && !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id)
-    ? <FastestAiButton run={fastestAi} courseId={courseId} bench={data.bench} />
+    ? <FastestAiButton run={fastestAi} active={fastestActive} onPlay={onFastest} />
     : undefined
   return (
     <>
@@ -91,101 +98,157 @@ function ModelButtons({ data, runId, setRunId, fastestAi, courseId }: {
   )
 }
 
-/** AI最速ボタン用に、コース集（k1）の計測から最速AIを読む（v8だけ。読めなくても、プレビュー自体は出す。#438） */
-function useFastestAi(version: Version): Run | null {
-  const [fastestAi, setFastestAi] = useState<Run | null>(null)
+/** AI最速ボタン用に、コース集（k1）の計測から最速AIとコース形状を読む（v8だけ。読めなくても、プレビュー自体は出す。#438・#464） */
+function useFastestAi(version: Version): { run: Run; bench: Course[] } | null {
+  const [fastestAi, setFastestAi] = useState<{ run: Run; bench: Course[] } | null>(null)
   useEffect(() => {
     if (version !== DEFAULT_VERSION) return
     let alive = true
     loadCatalog(COLLECTION_VERSION)
-      .then((c) => { if (alive) setFastestAi(pickFastestAiRun(c.runs) ?? null) })
+      .then((c) => {
+        const run = pickFastestAiRun(c.runs)
+        if (alive && run) setFastestAi({ run, bench: c.bench })
+      })
       .catch((e) => console.error(e))
     return () => { alive = false }
   }, [version])
   return fastestAi
 }
 
-export default function Preview() {
-  const [initial] = useState(() => new URLSearchParams(location.search))
-  const version = parseVersion(initial.get('v'))
-  const real = isRealScale(version)
+/**
+ * AI最速ボタンの再生状態（#464）。押しても遷移せず、この画面で再生する。
+ * アドレスに fastest=1 があるときは、開いた時点で最速AIを再生する。
+ */
+function useFastestPlay(version: Version, initial: URLSearchParams, data: Catalog | null, courseId: string) {
+  const fastestAi = useFastestAi(version)
+  const [on, setOn] = useState(() => initial.get('fastest') === '1')
+  const [playCourseId, setPlayCourseId] = useState('')
+  const active = on && !!fastestAi && !!data
+  const course = active
+    ? fastestCourse(fastestAi.run, playCourseId || courseId, data.bench, fastestAi.bench)
+    : undefined
+  const play = () => {
+    if (!fastestAi || !data) return
+    const target = fastestCourse(fastestAi.run, courseId, data.bench, fastestAi.bench)
+    if (target) { setPlayCourseId(target.id); setOn(true) }
+  }
+  // 再生中に計測済みコースを選んだら、そのコースで再生を続ける。未計測なら通常の選択に戻る
+  const selectCourse = (id: string, fallback: (id: string) => void) => {
+    if (active && fastestAi.run.summary.lap_times?.[id] != null) { setPlayCourseId(id); return }
+    setOn(false); fallback(id)
+  }
+  return { fastestAi, active, run: active ? fastestAi.run : undefined, course, play, selectCourse, stop: () => setOn(false) }
+}
 
+/** 結果の一覧とコースを読む。最初の選択はアドレスから決める */
+function useCatalog(version: Version, initial: URLSearchParams) {
   const [data, setData] = useState<Catalog | null>(null)
   const [error, setError] = useState(false)
   const [runId, setRunId] = useState('')
   const [courseId, setCourseId] = useState('')
-  const [lapData, setLapData] = useState<LapData | null>(null)
-  const fastestAi = useFastestAi(version)
-  const lapsCache = useRef<Record<string, Laps>>({})
-
-  // 結果の一覧とコースを読む
   useEffect(() => {
     let alive = true
     loadPlayableCatalog(version)
       .then((c) => {
         if (!alive) return
         const sel = resolveSelection(initial, c)
-        setData(c)
-        setRunId(sel.runId)
-        setCourseId(sel.courseId)
+        setData(c); setRunId(sel.runId); setCourseId(sel.courseId)
       })
-      .catch((e) => {
-        console.error(e)
-        if (alive) setError(true)
-      })
-    return () => {
-      alive = false
-    }
+      .catch((e) => { console.error(e); if (alive) setError(true) })
+    return () => { alive = false }
   }, [version, initial])
+  return { data, error, setError, runId, setRunId, courseId, setCourseId }
+}
 
-  const course = useMemo(() => data?.bench.find((c) => c.id === courseId), [data, courseId])
-  const run = useMemo(() => data?.runs.find((r) => r.id === runId), [data, runId])
-  const source = sourceVersion(version, courseId)
-  const shownLap = lapData?.runId === runId && lapData.course === course ? lapData.lap : undefined
+interface LapArgs {
+  version: Version; run: Run | undefined; course: Course | undefined
+  runId: string; courseId: string; shownRunId: string; shownCourseId: string
+  source: Version; fastestActive: boolean; onError: () => void
+}
 
-  // 選んだ結果の走行を読み込み、頭から再生する。選択は、アドレスにも反映する
+/** 選んだ結果の走行を読み込み、頭から再生する。選択はアドレスにも反映する */
+function useLap({ version, run, course, runId, courseId, shownRunId, shownCourseId, source, fastestActive, onError }: LapArgs) {
+  const [lapData, setLapData] = useState<LapData | null>(null)
+  const cache = useRef<Record<string, Laps>>({})
   useEffect(() => {
     if (!run || !course) return
-    if (run.unmeasured) { // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
+    if (run.unmeasured && !fastestActive) { // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
       history.replaceState(null, '', `?${buildQuery(version, courseId, runId)}`)
       return
     }
     let alive = true
-    const key = `${runId}:${source}`
-    const load = lapsCache.current[key]
-      ? Promise.resolve(lapsCache.current[key])
-      : getJson<Laps>(`results/${runId}/laps_${source}.json`).then((l) => (lapsCache.current[key] = l))
-    load
-      .then((l) => {
-        if (!alive) return
-        setLapData({ runId, course, dt: l.dt, lap: l.laps[courseId] })
-        history.replaceState(null, '', `?${buildQuery(version, courseId, runId)}`)
-      })
-      .catch((e) => {
-        console.error(e)
-        if (alive) setError(true)
-      })
-    return () => {
-      alive = false
-    }
-  }, [run, runId, course, courseId, version, source])
+    const key = `${shownRunId}:${source}`
+    const load = cache.current[key] ? Promise.resolve(cache.current[key])
+      : getJson<Laps>(`results/${shownRunId}/laps_${source}.json`).then((l) => (cache.current[key] = l))
+    load.then((l) => {
+      if (!alive) return
+      setLapData({ runId: shownRunId, course, dt: l.dt, lap: l.laps[shownCourseId] })
+      // 最速AIの再生中も版は変えず、この画面のアドレスに fastest=1 を付ける（#464）
+      const q = new URLSearchParams(buildQuery(version, shownCourseId, shownRunId))
+      if (fastestActive) q.set('fastest', '1')
+      history.replaceState(null, '', `?${q.toString()}`)
+    }).catch((e) => { console.error(e); if (alive) onError() })
+    return () => { alive = false }
+  }, [run, runId, course, courseId, version, source, fastestActive, shownRunId, shownCourseId, onError])
+  return lapData
+}
+
+/** コース選択のボタン */
+function CourseButtons({ bench, courseId, onSelect }: { bench: Course[]; courseId: string; onSelect: (id: string) => void }) {
+  return (
+    <>
+      <div className="pick" id="courses-label">コース</div>
+      <div className="ctl-row chips" id="courses" role="group" aria-labelledby="courses-label" style={{ marginTop: 0 }}>
+        {bench.map((c) => (
+          <button key={c.id} data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => onSelect(c.id)}>{shortLabel(c)}</button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** 画面に出すモデル・コース（最速AIの再生中はそちら）。選択の操作もここで束ねる */
+function useShown(version: Version, initial: URLSearchParams, catalog: ReturnType<typeof useCatalog>) {
+  const { data, runId, setRunId, courseId, setCourseId, setError } = catalog
+  const fastest = useFastestPlay(version, initial, data, courseId)
+  const course = fastest.course ?? data?.bench.find((c) => c.id === courseId)
+  const run = fastest.run ?? data?.runs.find((r) => r.id === runId)
+  const shownRunId = run?.id ?? runId
+  const shownCourseId = course?.id ?? courseId
+  const source = fastest.active ? COLLECTION_VERSION : sourceVersion(version, courseId)
+  // 毎描画で変わる関数を渡すと、走行読み込みが繰り返されて画面が固まるため、固定する
+  const onError = useCallback(() => setError(true), [setError])
+  const lapData = useLap({
+    version, run, course, runId, courseId, shownRunId, shownCourseId, source,
+    fastestActive: fastest.active, onError,
+  })
+  const shownLap = lapData?.runId === shownRunId && lapData.course === course ? lapData.lap : undefined
+  return {
+    fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap,
+    selectCourse: (id: string) => fastest.selectCourse(id, setCourseId),
+    selectRun: (id: string) => { fastest.stop(); setRunId(id) },
+  }
+}
+
+export default function Preview() {
+  const [initial] = useState(() => new URLSearchParams(location.search))
+  const version = parseVersion(initial.get('v'))
+  const catalog = useCatalog(version, initial)
+  const { data, error, runId, courseId } = catalog
+  const shown = useShown(version, initial, catalog)
+  const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap } = shown
 
   if (error) return <div id="msg">データを読み込めませんでした。</div>
 
   return (
     <>
       <div className="sub" id="sub">{subtitle(run, course, shownLap)}</div>
-      <Stage run={run} course={course} lapData={lapData} body={data?.body ?? 18} real={real} />
-      <div className="pick" id="courses-label">コース</div>
-      <div className="ctl-row chips" id="courses" role="group" aria-labelledby="courses-label" style={{ marginTop: 0 }}>
-        {data?.bench.map((c) => (
-          <button key={c.id} data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => setCourseId(c.id)}>{shortLabel(c)}</button>
-        ))}
-      </div>
+      <Stage run={run} course={course} lapData={lapData} body={data?.body ?? 18} real={isRealScale(version)} />
+      <CourseButtons bench={data?.bench ?? []} courseId={shownCourseId} onSelect={shown.selectCourse} />
       <CollectionLink version={version} />
-      <ModelButtons data={data} runId={runId} setRunId={setRunId} fastestAi={fastestAi} courseId={courseId} />
+      <ModelButtons data={data} runId={fastest.active ? '' : runId} setRunId={shown.selectRun} fastestAi={fastest.fastestAi?.run ?? null} fastestActive={fastest.active} onFastest={fastest.play} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{courseInfo(version, courseId)}</div>
-      <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, courseId, runId)}`}>コースとモデルの情報 →</a>
+      <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, shownCourseId, shownRunId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
       <div id="msg" />
     </>

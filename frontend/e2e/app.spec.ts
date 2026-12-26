@@ -102,15 +102,15 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが
   await page.waitForLoadState('networkidle')
 })
 
-test('プレビュー: AI最速ボタンがあり、押すと最速AIの走行が再生できる（#438）', async ({ page }, testInfo) => {
+test('プレビュー: AI最速のモデル名ボタンがあり、押しても遷移せずこの画面で再生できる（#438・#464）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
   const btn = page.locator('#fastest-ai')
-  await expect(btn, 'モデル選択にAI最速ボタンが出る').toContainText('AI最速')
-  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AI最速ボタン）')
+  await expect(btn, 'ボタン名はモデル名だけ').toHaveText('ppo-lookahead-speed-200k')
+  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AI最速のモデル名ボタン）')
   await page.waitForLoadState('networkidle')
   await btn.click()
-  await page.waitForURL(/v=k1/)
+  await expect(page, 'アーカイブのコース画面へ遷移しない').toHaveURL(/v=v8/)
   await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 鈴鹿南コース: \d+\.\d\d 秒/)
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
