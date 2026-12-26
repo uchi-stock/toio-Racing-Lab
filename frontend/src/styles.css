@@ -68,6 +68,31 @@ button {
 button.on { background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 input[type=range] { width: 100%; margin: 12px 0 0; }
+/* シークバー（#494）: タップ領域44px・つまみ28pxで、指で正確に合わせられる。報酬スライダー（#486）も同じつまみにする */
+#seek { display: block; height: 44px; margin: 2px 0 0; }
+#seek, .slider input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+#seek::-webkit-slider-runnable-track, .slider input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #4a5162; }
+#seek::-webkit-slider-thumb, .slider input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px;
+  border-radius: 50%; background: #8ab4f8; border: 2px solid #ffffff;
+}
+#seek::-moz-range-track, .slider input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #4a5162; }
+#seek::-moz-range-thumb, .slider input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #8ab4f8; border: 2px solid #ffffff; }
+.slider input[type=range].changed::-webkit-slider-thumb { background: #ffd479; }
+.slider input[type=range].changed::-moz-range-thumb { background: #ffd479; }
+/* キャンバスタップで再生／一時停止（#494）。切り替えた瞬間、中央にアイコンを一瞬だけ出す */
+.stage { position: relative; }
+.stage canvas { cursor: pointer; }
+.stage-flash {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none; animation: stage-flash .65s ease-out forwards;
+}
+.stage-flash i {
+  font-style: normal; display: flex; align-items: center; justify-content: center;
+  width: 72px; height: 72px; border-radius: 50%; background: rgba(0, 0, 0, .45);
+  color: #ffffff; font-size: 2rem; line-height: 1;
+}
+@keyframes stage-flash { from { opacity: .95; transform: scale(.85); } to { opacity: 0; transform: scale(1.15); } }
 .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .info { font-size: .82rem; color: var(--app-muted); line-height: 1.7; }
 .info a { color: #7fb0ff; }
@@ -237,22 +262,40 @@ td.created { padding: 9px 4px; }
 .train-form summary { min-height: 44px; display: flex; align-items: center; color: #8ab4f8; cursor: pointer; }
 .train-form .chips button small { display: block; font-size: .7rem; color: #a6adbb; }
 .train-form .chips button.on small { color: var(--app-bg); }
-/* 選択肢と、その横のℹ️（#334）。ℹ️は、選ぶボタンとは別のボタン（44px）。「操作のしかた」は、名前が長いので、1行に1つ並べる */
-.pick-with-help { display: flex; align-items: center; gap: 4px; } /* タイトルと、その右側のℹ️（#441） */
-.choice { display: flex; flex: 1 1 110px; min-width: 0; gap: 4px; }
-#action-modes .choice { flex-basis: 100%; }
-.choice .help-btn { flex: none; width: 44px; font-size: 1.1rem; }
+/* 選択肢と、その横のℹ️（#334・#486）。誤タップを避けるため間隔を12px空け、ℹ️は丸い枠で選択ボタンと見分けられる形にする（44px）。
+   「操作のしかた」「人間らしさ」は、1行に1つ並べて、選択ボタンを広く取る */
+.pick-with-help { display: flex; align-items: center; gap: 8px; } /* タイトルと、その右側のℹ️（#441） */
+.choice { display: flex; flex: 1 1 110px; min-width: 0; gap: 12px; }
+#action-modes .choice, #reactions .choice { flex-basis: 100%; }
+.choice .help-btn, .pick-with-help .help-btn {
+  flex: none; width: 44px; min-height: 44px; font-size: 1.1rem;
+  background: transparent; border: 1px solid #4a5162; border-radius: 50%;
+}
 .weights { display: grid; gap: 14px; }
 .weight { font-size: 14px; }
-.weight-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.weight-head .value { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.weight-head .value.changed { color: #ffd479; }
+.weight-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.weight-head .changed-badge { margin-left: 6px; font-size: 11px; color: #ffd479; border: 1px solid #ffd479; border-radius: 4px; padding: 0 4px; white-space: nowrap; } /* 変更中は、色以外でも分かる（#486） */
+.weight-actions { display: flex; align-items: center; gap: 8px; }
+.weight-head .value {
+  flex: none; min-width: 56px; min-height: 44px; padding: 0 8px; border-radius: 8px;
+  background: #262a33; border: 1px dashed #4a5162; /* 破線の枠＝タップで直接入力できる印 */
+  font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.weight-head .value.changed { color: #ffd479; border-color: #ffd479; text-decoration: underline; }
+.weight-reset { flex: none; min-height: 44px; padding: 0 10px; font-size: .8rem; background: transparent; border: 1px solid #4a5162; color: #c9ced9; }
+.weight-input {
+  width: 76px; min-height: 44px; border-radius: 8px; border: 1px solid #8ab4f8;
+  background: #262a33; color: inherit; padding: 0 8px; font-size: 1.05rem; text-align: right; font-variant-numeric: tabular-nums;
+}
 .weight small { display: block; font-size: 11px; color: #a6adbb; margin-top: 2px; }
-.slider { position: relative; margin-top: 2px; }
-.slider input[type=range] { display: block; width: 100%; height: 44px; margin: 0; background: transparent; accent-color: #8ab4f8; }
-.slider input[type=range].changed { accent-color: #ffd479; }
-.slider .default-mark { position: absolute; top: 6px; width: 2px; height: 10px; margin-left: -1px; background: #a6adbb; border-radius: 1px; pointer-events: none; }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.step-btn { flex: none; width: 44px; min-height: 44px; padding: 0; font-size: 1.2rem; }
+.step-btn:disabled { opacity: .35; }
+.slider { position: relative; flex: 1; min-width: 0; }
+.slider input[type=range] { display: block; width: 100%; height: 44px; margin: 0; }
+.slider .default-mark { position: absolute; top: 4px; width: 2px; height: 10px; margin-left: -1px; background: #a6adbb; border-radius: 1px; pointer-events: none; }
 .train-form summary .state { margin-left: 8px; font-size: 12px; color: #a6adbb; }
+.train-form summary .state.locked { color: #ffd479; } /* 先読み方式のため指定不可（#486） */
 .train-form .hint { margin-top: 6px; font-size: 12px; color: #a6adbb; }
 .course-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .course-cards button { display: grid; justify-items: center; gap: 2px; min-height: 44px; padding: 8px 6px; text-align: center; border: 2px solid transparent; }

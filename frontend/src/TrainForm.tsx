@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import InfoButton from './InfoButton'
-import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type FormSection, type Options } from './lib/training'
+import { ACTION_LABEL, COURSE_CHOICES, MODE_LABEL, isLookaheadMode, REACTION_HINT, REACTION_LABEL, REWARD_FIELDS, formatWeight, weightsSummary, type Form, type FormSection, type Options, type RewardField } from './lib/training'
 import { ACTION_HELP, MODE_HELP, REACTION_HELP, type HelpItem } from './lib/trainingHelp'
 import { COURSE_SHAPES } from './lib/course-shapes'
 
@@ -20,7 +20,10 @@ export function ChangedMark({ section, changedSections }: { section: FormSection
   return <span className="changed-mark" data-changed-mark={section}>引き継ぎで変更</span>
 }
 
-/** 選択肢のボタンと、その横のℹ️（解説のモーダル。#334）。解説の無い選択肢（サーバーにだけ足されたもの）は、ℹ️を出さない */
+/**
+ * 選択肢のボタンと、その横のℹ️（解説のモーダル。#334）。解説の無い選択肢（サーバーにだけ足されたもの）は、ℹ️を出さない。
+ * スマホで誤タップしないよう、選択ボタンとℹ️の間隔を広く取り、ℹ️は丸い枠の見た目で分ける（#486。styles.css の .choice）。
+ */
 function Choice({ group, name, help, children }: { group: string; name: string; help?: HelpItem[]; children: ReactNode }) {
   return (
     <div className="choice">
@@ -92,7 +95,83 @@ export function CourseCards({ form, set, changedSections }: Pick<FormProps, 'for
   )
 }
 
-/** 報酬の重み（スライダー）。初期値からの変更が、見える */
+/** 報酬の重み1項目（#486）。スライダーに加え、−／＋・数値の直接入力・その項目だけ初期値へ戻す操作を持つ */
+function WeightRow({ field, value, def, onChange }: { field: RewardField; value: number; def: number; onChange: (v: number) => void }) {
+  const [editing, setEditing] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const editingNow = editing !== null
+  useEffect(() => {
+    if (editingNow) { inputRef.current?.focus(); inputRef.current?.select() }
+  }, [editingNow])
+  const changed = value !== def
+  const clamp = (v: number) => Math.min(field.max, Math.max(field.min, Math.round(v * 100) / 100))
+  // スライダーだけ、初期値の近く（1ステップ分）で初期値に吸着する。−／＋と直接入力は吸着せず、細かい値も入れられる
+  const slide = (v: number) => onChange(Number.isFinite(def) && Math.abs(v - def) <= field.step * 1.5 ? def : v)
+  const commit = () => {
+    if (editing === null) return
+    const v = Number(editing)
+    if (editing.trim() !== '' && Number.isFinite(v)) onChange(clamp(v))
+    setEditing(null)
+  }
+  const pos = (v: number) => Math.min(1, Math.max(0, (v - field.min) / (field.max - field.min)))
+  return (
+    <div className="weight">
+      <div className="weight-head">
+        <span>
+          {field.label}
+          {changed && <span className="changed-badge">● 変更中</span>}
+        </span>
+        <span className="weight-actions">
+          {changed && (
+            <button type="button" className="weight-reset" data-weight-reset={field.key} aria-label={`${field.label}を初期値に戻す`} onClick={() => onChange(def)}>
+              ↩ 初期値
+            </button>
+          )}
+          {editingNow ? (
+            <input
+              ref={inputRef} type="number" inputMode="decimal" className="weight-input" data-weight-input={field.key}
+              min={field.min} max={field.max} step={field.step} aria-label={`${field.label}の値を直接入力`} value={editing}
+              onChange={(e) => setEditing(e.target.value)} onBlur={commit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commit() }
+                if (e.key === 'Escape') setEditing(null)
+              }}
+            />
+          ) : (
+            <button
+              type="button" className={`value${changed ? ' changed' : ''}`} data-weight-value={field.key}
+              aria-label={`${field.label}の値 ${formatWeight(value)}。タップして直接入力`}
+              onClick={() => setEditing(formatWeight(value))}
+            >
+              {formatWeight(value)}
+            </button>
+          )}
+        </span>
+      </div>
+      <small>{field.hint}</small>
+      <div className="slider-row">
+        <button
+          type="button" className="step-btn" aria-label={`${field.label}を減らす`} disabled={value <= field.min}
+          onClick={() => onChange(clamp(value - field.step))}
+        >−</button>
+        <div className="slider">
+          <input
+            type="range" min={field.min} max={field.max} step={field.step} data-weight={field.key} aria-label={field.label}
+            className={changed ? 'changed' : ''} value={value}
+            onChange={(e) => slide(Number(e.target.value))}
+          />
+          {Number.isFinite(def) && <i className="default-mark" aria-hidden="true" title="初期値" style={{ left: `calc(14px + (100% - 28px) * ${pos(def)})` }} />}
+        </div>
+        <button
+          type="button" className="step-btn" aria-label={`${field.label}を増やす`} disabled={value >= field.max}
+          onClick={() => onChange(clamp(value + field.step))}
+        >＋</button>
+      </div>
+    </div>
+  )
+}
+
+/** 報酬の重み（スライダー）。初期値からの変更が、色以外（「● 変更中」）でも分かる */
 export function WeightsPanel({ form, options, set, changedSections }: FormProps) {
   return (
     <details id="weights-panel">
@@ -102,24 +181,11 @@ export function WeightsPanel({ form, options, set, changedSections }: FormProps)
           const def = options.reward_defaults[f.key]
           const raw = form.weights[f.key]
           const value = Number.isFinite(raw) ? raw : def
-          const changed = value !== def
-          const pos = (v: number) => Math.min(1, Math.max(0, (v - f.min) / (f.max - f.min)))
           return (
-            <div key={f.key} className="weight">
-              <div className="weight-head">
-                <span>{f.label}</span>
-                <span className={`value${changed ? ' changed' : ''}`} data-weight-value={f.key}>{formatWeight(value)}</span>
-              </div>
-              <small>{f.hint}</small>
-              <div className="slider">
-                <input
-                  type="range" min={f.min} max={f.max} step={f.step} data-weight={f.key} aria-label={f.label}
-                  className={changed ? 'changed' : ''} value={value}
-                  onChange={(e) => set({ weights: { ...form.weights, [f.key]: Number(e.target.value) } })}
-                />
-                {Number.isFinite(def) && <i className="default-mark" aria-hidden="true" title="初期値" style={{ left: `calc(11px + (100% - 22px) * ${pos(def)})` }} />}
-              </div>
-            </div>
+            <WeightRow
+              key={f.key} field={f} value={value} def={def}
+              onChange={(v) => set({ weights: { ...form.weights, [f.key]: v } })}
+            />
           )
         })}
         <button type="button" id="weights-reset" onClick={() => set({ weights: { ...options.reward_defaults } })}>初期値に戻す</button>
@@ -133,7 +199,8 @@ export function ReactionPanel({ form, options, set, changedSections }: FormProps
   const locked = isLookaheadMode(form.actionMode)
   return (
     <details id="reaction-panel">
-      <summary>人間らしさ（反応の遅れ）<ChangedMark section="reaction" changedSections={changedSections} /><span className="state" id="reaction-state">{REACTION_LABEL[form.reaction] ?? form.reaction}</span></summary>
+      {/* 先読み方式では指定できないことを、折りたたみを開かなくても見出しで分かるようにする（#486） */}
+      <summary>人間らしさ（反応の遅れ）<ChangedMark section="reaction" changedSections={changedSections} /><span className={`state${locked ? ' locked' : ''}`} id="reaction-state">{locked ? '先読み方式のため指定不可' : (REACTION_LABEL[form.reaction] ?? form.reaction)}</span></summary>
       <div className="ctl-row chips" id="reactions">
         {options.reactions.map((r) => (
           <Choice key={r} group="人間らしさ" name={REACTION_LABEL[r] ?? r} help={REACTION_HELP[r]}>
