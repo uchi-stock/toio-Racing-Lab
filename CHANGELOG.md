@@ -1,3 +1,10 @@
+# [1.86.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.85.0...v1.86.0) (2026-12-26)
+
+
+### Features
+
+* **play,toio:** 手動運転を1画面構成にし、接続できないiPhoneへURLコピーと移行手順を案内する ([#525](https://github.com/uchi-stock/toio-Racing-Lab/issues/525)) ([c1bc105](https://github.com/uchi-stock/toio-Racing-Lab/commit/c1bc105bc930dccee761d3db7e252ea77f8485bd))
+
 # [1.85.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.84.1...v1.85.0) (2026-12-26)
 
 
