@@ -19,6 +19,7 @@ describe('タイム表の部品', () => {
     expect(courseHeaderLines('富士スピードウェイ')).toEqual(['富士', 'スピードウェイ'])
     expect(courseHeaderLines('鈴鹿サーキット')).toEqual(['鈴鹿', 'サーキット'])
     expect(courseHeaderLines('鈴鹿南コース')).toEqual(['鈴鹿', '南コース'])
+    expect(courseHeaderLines('筑波サーキット')).toEqual(['筑波', 'サーキット'])
     expect(courseHeaderLines('オーバル')).toEqual(['オーバル'])
   })
 

@@ -29,6 +29,7 @@ const COURSE_HEADER_LINES: Record<string, string[]> = {
   富士スピードウェイ: ['富士', 'スピードウェイ'],
   鈴鹿サーキット: ['鈴鹿', 'サーキット'],
   鈴鹿南コース: ['鈴鹿', '南コース'],
+  筑波サーキット: ['筑波', 'サーキット'],
 }
 export const courseHeaderLines = (label: string): string[] => COURSE_HEADER_LINES[shortCourseLabel(label)] ?? [shortCourseLabel(label)]
 
