@@ -1,3 +1,10 @@
+## [1.98.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.98.0...v1.98.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **api:** 報酬設定racing_lineを本番Lambdaへ配備し、配布物変更でデプロイが起動するようにする（[#581](https://github.com/uchi-stock/toio-Racing-Lab/issues/581)） ([#582](https://github.com/uchi-stock/toio-Racing-Lab/issues/582)) ([4d9a894](https://github.com/uchi-stock/toio-Racing-Lab/commit/4d9a89449a4b84c167b0f04b3d277159942e0982))
+
 # [1.98.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.97.0...v1.98.0) (2026-12-26)
 
 
