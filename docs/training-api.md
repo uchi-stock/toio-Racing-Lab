@@ -33,7 +33,7 @@
 ## 構成のメモ
 - 保存先は、土台（`infra/foundation.yml`）のジョブのテーブル。ジョブ全体をJSONで1項目に入れ、利用者ごとの一覧は索引 `by-user` で引く（`toio_racer/jobs/dynamo_store.py`）
 - LambdaのロールがDynamoDBで使えるのは、取得・保存・検索だけ。起動できるのは、学習のタスクだけ（決まったクラスター）。S3は `results/` の読み出しだけ
-- Lambdaの配布物は、`scripts/lambda_files.txt` の部品とnumpyだけ（学習・描画の重い部品は入れない）。足りないとLambdaが起動できないので、`tests/test_lambda_package.py` が、その一覧だけで読み込めることを確かめる
+- Lambdaの配布物は、`scripts/lambda_files.txt` の部品とnumpyだけ（学習・描画の重い部品は入れない）。足りないとLambdaが起動できないので、`tests/test_lambda_package.py` が、その一覧だけで読み込めることを確かめる。配布物の中身（`toio_racer/jobs/`・`toio_racer/environment/reward.py` など）が変わったら、`aws-deploy.yml` が起動して配備し直す。起動条件が配布物を覆わないと、画面だけ新しくなり、古いLambdaが新しい報酬設定を断る（#581）
 - 学習のタスクは、既定のVPCのサブネットに、公開IPつきで置く（入ってくる通信は、受けない）
 
 ## 学習の実行（コンテナ。#142）
