@@ -42,9 +42,11 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
     expect(styles).toContain('calc(env(safe-area-inset-bottom) + 88px)')
   })
 
-  it('盤面は上部に固定し、張り付いたら縮小する。再生ボタンだけ重ねる', () => {
+  it('盤面は上部に固定し、スクロールしても大きさを変えない。再生ボタンだけ重ねる（#528）', () => {
     expect(styles).toMatch(/\.preview-sticky \{\n {2}position: sticky;/)
-    expect(styles).toContain('.preview-sticky.is-stuck canvas { width: min(58vw, 360px); }')
+    // 張り付いたら縮小する形は、コースの絵が拡大縮小して見え、下の内容も跳ねるため置かない
+    expect(styles).not.toContain('is-stuck')
+    expect(styles).not.toContain('.preview-stage canvas { transition: width')
     expect(styles).toMatch(/#play\.play-overlay \{\n {2}position: absolute;/)
   })
 

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Preview, { pickDefaultRun } from './Preview'
@@ -312,12 +312,6 @@ describe('Preview', () => {
   })
 
   it('盤面は上部固定の枠に入り、再生ボタンだけ重ねる。選択は枠の下にある（#487）', async () => {
-    let notify: IntersectionObserverCallback = () => {}
-    vi.stubGlobal('IntersectionObserver', class {
-      constructor(cb: IntersectionObserverCallback) { notify = cb }
-      observe() {}
-      disconnect() {}
-    })
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#play')).not.toBeNull())
     const sticky = document.querySelector('.preview-sticky') as HTMLElement
@@ -331,11 +325,9 @@ describe('Preview', () => {
     expect(sticky.compareDocumentPosition(document.querySelector('#courses') as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(sticky.compareDocumentPosition(document.querySelector('#model') as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-    // スクロールで張り付いたら is-stuck（CSSでキャンバスを縮小する）
-    act(() => notify([{ isIntersecting: false, boundingClientRect: { top: -10 } } as IntersectionObserverEntry], {} as IntersectionObserver))
-    expect(document.querySelector('.preview-sticky')?.classList.contains('is-stuck')).toBe(true)
-    act(() => notify([{ isIntersecting: true, boundingClientRect: { top: 100 } } as IntersectionObserverEntry], {} as IntersectionObserver))
-    expect(document.querySelector('.preview-sticky')?.classList.contains('is-stuck')).toBe(false)
+    // スクロールしても盤面の大きさを変える仕組み（張り付き判定・縮小）は置かない（#528）
+    expect(document.querySelector('.preview-sentinel')).toBeNull()
+    expect(sticky.classList.contains('is-stuck')).toBe(false)
   })
 
   it('データを読めないときは、その旨を出す', async () => {
