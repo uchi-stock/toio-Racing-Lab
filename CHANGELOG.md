@@ -1,3 +1,10 @@
+# [1.81.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.80.1...v1.81.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** CSSも共通テーマ（dev-standards）を踏襲する ([#508](https://github.com/uchi-stock/toio-Racing-Lab/issues/508)) ([7e01d52](https://github.com/uchi-stock/toio-Racing-Lab/commit/7e01d52b8382abd6bb072eb875daec7bc0e37933))
+
 ## [1.80.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.80.0...v1.80.1) (2026-12-26)
 
 
