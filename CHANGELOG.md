@@ -1,3 +1,10 @@
+# [1.94.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.93.0...v1.94.0) (2026-12-26)
+
+
+### Features
+
+* **train,preview:** 選択肢のℹ️・報酬スライダーとシーク操作をスマホで正確に操作しやすくする（[#486](https://github.com/uchi-stock/toio-Racing-Lab/issues/486)・[#494](https://github.com/uchi-stock/toio-Racing-Lab/issues/494)） ([#564](https://github.com/uchi-stock/toio-Racing-Lab/issues/564)) ([c995438](https://github.com/uchi-stock/toio-Racing-Lab/commit/c9954386d686c80583c1fe973b6de7b12af736ae))
+
 # [1.93.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.92.0...v1.93.0) (2026-12-26)
 
 
