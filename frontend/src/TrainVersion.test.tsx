@@ -1,4 +1,5 @@
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SESSION_KEY } from './lib/auth'
 import Train from './Train'
@@ -21,7 +22,8 @@ const job = (id: string, version: string, courseId: string) => ({
 const reply = (url: string): unknown => {
   if (url.includes('index_')) return { runs: [] }
   if (url.includes('benchmark_v7')) return { courses: [course('driving-school', '教習所')] }
-  if (url.includes('benchmark_v8')) return { courses: [course('suzuka-circuit', '鈴鹿サーキット')] }
+  if (url.includes('benchmark_k1')) return { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')] }
+  if (url.includes('benchmark_v8')) return { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')] }
   if (url.endsWith('/options')) return OPTIONS
   if (url.endsWith('/estimate')) return { estimated_cost: 0, seconds: 1, budget: 0.1, allowed: true }
   return { trainings: [job('new', 'v8', 'suzuka-circuit'), job('old', 'v7', 'driving-school')], limits: OPTIONS.limits }
@@ -34,6 +36,33 @@ it('学習の結果の表は、計測した版のコースで出す。前の版�
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => reply(url) }) as Response))
   render(<Train />)
   await waitFor(() => expect(document.querySelectorAll('[data-job] .run-courses')).toHaveLength(2))
-  expect(document.querySelector('[data-job="new"] .run-courses')?.textContent).toBe('鈴鹿サーキット6.00')
+  expect(document.querySelector('[data-job="new"] .run-courses')?.textContent).toContain('鈴鹿南コース未計測') // 表は全パターン。計測していない鈴鹿南は未計測（#476）
   expect(document.querySelector('[data-job="old"] .run-courses')?.textContent).toBe('教習所6.00')
+})
+
+it('現在の版（v8）のシミュレーターはプレビューと同じ3本で、オーバルは無く鈴鹿南コースを再生できる（#476）', async () => {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({ token: 'tok', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' }))
+  const frames = Array.from({ length: 21 }, (_, i) => [i * 5, 0, 0])
+  const lap = (t: number) => ({ completed: true, lap_time: t, frames })
+  const current = {
+    ...job('new', 'v8', 'suzuka-south'),
+    evaluation_result: { fixed: { completed: 4, courses: 4, total_time: 10, lap_times: { oval: 1, fuji: 2, 'suzuka-circuit': 3, 'suzuka-south': 4 } }, version: 'v8', has_laps: true },
+  }
+  const bodyOf = (url: string) => {
+    if (url.endsWith('/laps')) return { dt: 0.05, laps: { oval: lap(1), fuji: lap(2), 'suzuka-circuit': lap(3), 'suzuka-south': lap(4) } }
+    if (url.endsWith('/trainings')) return { trainings: [current], limits: OPTIONS.limits }
+    return reply(url)
+  }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => bodyOf(url) }) as Response))
+  render(<Train />)
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'シミュレーター' }))
+  const panel = await waitFor(() => {
+    const el = document.querySelector('[data-sim-panel="new"]') as HTMLElement
+    expect(el).toBeTruthy()
+    return el
+  })
+  expect([...panel.querySelectorAll('[data-course]')].map((b) => b.getAttribute('data-course')))
+    .toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
+  await userEvent.setup().click(panel.querySelector('[data-course="suzuka-south"]') as HTMLElement)
+  expect(within(panel).getByText('4.00 秒')).toBeTruthy()
 })

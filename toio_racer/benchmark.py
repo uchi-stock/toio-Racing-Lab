@@ -212,6 +212,19 @@ def load(path: Path = PATH) -> list[dict]:
     return out
 
 
+def load_learning_courses() -> list[dict]:
+    """クラウド学習の評価コース。現在の固定コースに、コース集の鈴鹿南コースを足す（#476）。
+
+    学習結果のシミュレーターはプレビューと同じ3本（富士・鈴鹿サーキット・鈴鹿南コース）にするため、
+    鈴鹿南コースの走行も保存する。オーバルも計測に残し、走行履歴の統合表の全パターンとそろえる。
+    """
+    courses = load()
+    if any(c["id"] == "suzuka-south" for c in courses):
+        return courses
+    south = next(c for c in load(path_for("k1")) if c["id"] == "suzuka-south")
+    return [*courses, south]
+
+
 def run_benchmark(
     policy_factory: Callable[[RacingEnv], Callable], courses=None, action_mode: str = "continuous", reaction: str = "none",
     offtrack_mode: str = OFFTRACK_MODE,
