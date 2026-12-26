@@ -419,7 +419,7 @@ describe('Results（上位10件と日時。#341）', () => {
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(10))
     expect(rowIds(container)).toEqual(['r11', 'r10', 'r9', 'r8', 'r7', 'r6', 'r5', 'r4', 'r3', 'r2']) // 合計が速い順の上位10件
     expect(container.querySelector('#shown-count')?.textContent).toBe('全12件中、上位10件を表示')
-    expect(container.querySelector('[data-run-row="r11"] .created')?.textContent).toBe('12-21 09:00') // 日本時間
+    expect([...container.querySelectorAll('[data-run-row="r11"] .created-line')].map((e) => e.textContent)).toEqual(['12-21', '09:00']) // 日付と時刻で改行（日本時間。#450）
   })
 
   it('日時の見出しを押すと、最新順になる。もう一度押すと古い順。どちらも全量から上位10件', async () => {
