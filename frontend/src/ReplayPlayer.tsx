@@ -10,7 +10,7 @@ const RATES = [0.5, 1, 2, 4]
  * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
  * ``lap`` か ``course`` が変わったら、頭から再生し直す。
  * ``overlayPlay``（プレビュー。#487）では、キャンバスを上部に固定する。
- * 再生／一時停止はコースに重ねず、盤面の下（コース外）に置く（#526）。
+ * 再生／一時停止はコースに重ねず、再生スピード調整ボタンの並びの左端に置く（#526・#554）。
  * 再生位置・速さは固定の外に置き、スクロールで流れる。
  */
 const playLabelOf = (playing: boolean, atEnd: boolean) => {
@@ -186,7 +186,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
   return (
     <>
       {overlayPlay
-        ? <StageFrame><div className="preview-stage stage">{canvas}{flash && <span key={flash.n} className="stage-flash" aria-hidden="true"><i>{flash.icon}</i></span>}</div><div className="ctl-row">{playButton}</div></StageFrame>
+        ? <StageFrame><div className="preview-stage stage">{canvas}{flash && <span key={flash.n} className="stage-flash" aria-hidden="true"><i>{flash.icon}</i></span>}</div></StageFrame>
         : <div className="stage">{canvas}{flash && <span key={flash.n} className="stage-flash" aria-hidden="true"><i>{flash.icon}</i></span>}</div>}
       <SeekBar fi={fi} max={max} playing={playing} frameRef={frameRef} moveTo={moveTo} setPlaying={setPlaying} />
       <div className="stat">
@@ -194,7 +194,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
         <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>
       </div>
       <div className="ctl-row">
-        {!overlayPlay && playButton}
+        {playButton}
         {RATES.map((r) => (
           <button key={r} data-rate={r} className={r === rate ? 'on' : ''} onClick={() => setRate(r)}>{r}x</button>
         ))}
