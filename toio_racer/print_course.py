@@ -387,15 +387,52 @@ def build_collection(out_dir: Path | None = None) -> list[dict]:
     return rows
 
 
+def build_devmat_pdfs(fixed_dir: Path | None = None, collection_dir: Path | None = None) -> list[dict]:
+    """開発用マット用PDF（``<コース>-a3-devmat.pdf``）だけを、配布場所へ出力する（#509）。
+
+    対象は、固定コースの現在の版と、コース集（``app/print/collection/``）。
+    現在の版（v9）はv8と同じコースの形なので、入稿用PDFと同じく ``app/print/v8/`` に置く
+    （画面側の ``printDir`` の対応と揃える）。
+    入稿用PDFは作り直さない。生成したPDFはバイナリのため、配布するには、コードの変更と同じPRへ
+    ファイル自体を含める（snapshot pushでは提出できない）。
+    """
+    from . import benchmark
+    from .simulator import kart_courses
+
+    # v9はv8、v7はv6と同じコースの形。画面のprintDirと同じ対応で、既にあるフォルダへ置く
+    dir_name = {"v9": "v8", "v7": "v6"}.get(benchmark.VERSION, benchmark.VERSION)
+    fixed_dir = Path(fixed_dir) if fixed_dir is not None else PRINT_DIR / dir_name
+    collection_dir = Path(collection_dir) if collection_dir is not None else PRINT_DIR / "collection"
+    rows = []
+    for course in benchmark.load():
+        if course.get("page") != "a3":
+            continue
+        fixed_dir.mkdir(parents=True, exist_ok=True)
+        name = f"{course['id']}-a3-devmat.pdf"
+        info = render_mat_pdf(course["track"], fixed_dir / name, title=course["id"], style="devmat")
+        rows.append({"course": course["id"], "style": "a3-devmat", "file": f"{dir_name}/{name}", "road_mm": info["road_mm"]})
+    for course in kart_courses.KART_COURSES:
+        collection_dir.mkdir(parents=True, exist_ok=True)
+        name = f"{course.id}-a3-devmat.pdf"
+        info = render_mat_pdf(kart_courses.build_track(course), collection_dir / name, title=course.id, style="devmat")
+        rows.append({"course": course.id, "style": "a3-devmat", "file": f"collection/{name}", "road_mm": info["road_mm"]})
+    return rows
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--all", action="store_true", help="固定コースを app/print/ に出力する（A4とA3マット）")
     p.add_argument("--collection", action="store_true", help="コース集を app/print/collection/ に出力する（A3横1枚）")
+    p.add_argument("--devmat", action="store_true", help="開発用マット用PDFだけを、現在の版とコース集の配布場所へ出力する（#509）")
     p.add_argument("--seed", type=int, help="このシードで、A4に収まるコースを生成して出力する")
     p.add_argument("--style", choices=["paper", "film", "devmat"], default="paper", help="devmatは開発用マット用（--matと使う）")
     p.add_argument("--mat", action="store_true", help="A3横・公式プレイマットの座標どおりに配置する（--seed と使う）")
     p.add_argument("--out", default="course.pdf")
     args = p.parse_args(argv)
+    if args.devmat:
+        for r in build_devmat_pdfs():
+            print(f"{r['file']}  道幅 {r['road_mm']:.1f}mm")
+        return
     if args.collection:
         for r in build_collection():
             print(f"{r['file']}  道幅 {r['road_mm']:.1f}mm")
@@ -416,7 +453,7 @@ def main(argv=None) -> None:
             render_a4_pdf(track, args.out, title=f"seed-{args.seed}", style=args.style)
             print(args.out, "A4横 1枚（実寸）")
     else:
-        p.error("--all か --seed を指定してください")
+        p.error("--all か --collection か --devmat か --seed を指定してください")
 
 
 if __name__ == "__main__":
