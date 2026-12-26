@@ -1,3 +1,11 @@
+# [1.74.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.73.0...v1.74.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** オーバルをアーカイブへ移し、鈴鹿南コースをメインに追加する ([#456](https://github.com/uchi-stock/toio-Racing-Lab/issues/456)) ([91937a6](https://github.com/uchi-stock/toio-Racing-Lab/commit/91937a689e0205f1625c2bf742564047920b77c5)), closes [#452](https://github.com/uchi-stock/toio-Racing-Lab/issues/452) [#448](https://github.com/uchi-stock/toio-Racing-Lab/issues/448)
+* **ui:** コース名を「〜風」でなく言い切りにし、走行履歴の見出しは改行して幅を抑える ([#453](https://github.com/uchi-stock/toio-Racing-Lab/issues/453)) ([6f6fa60](https://github.com/uchi-stock/toio-Racing-Lab/commit/6f6fa601a5d0ecfa5d0cbbadd925f34151a913a9)), closes [#448](https://github.com/uchi-stock/toio-Racing-Lab/issues/448) [#452](https://github.com/uchi-stock/toio-Racing-Lab/issues/452)
+
 # [1.73.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.72.0...v1.73.0) (2026-12-26)
 
 
