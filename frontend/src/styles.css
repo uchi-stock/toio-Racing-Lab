@@ -80,7 +80,6 @@ td.created { padding: 9px 4px; }
 #result b { color: #ffbe3c; }
 .archive { margin-top: 8px; }
 .archive summary { min-height: 44px; display: flex; align-items: center; color: #9aa3b5; font-size: 14px; cursor: pointer; }
-.archived-tag { margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: #353b49; color: #9aa3b5; font-size: 11px; white-space: nowrap; }
 
 /* 学習結果の一覧（#140） */
 .run-card { background: #262a33; border: 1px solid #353b47; border-radius: 10px; padding: 12px; margin: 10px 0; }

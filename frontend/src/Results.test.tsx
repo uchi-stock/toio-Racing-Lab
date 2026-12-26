@@ -145,16 +145,16 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     await waitFor(() => expect(container.querySelector('#msg')?.textContent).toContain('読み込めませんでした'))
   })
 
-  it('アーカイブのモデルも、タイム表には残り、印が付く（#126）', async () => {
+  it('アーカイブのモデルも、タイム表には残るが、表記は出ない（#126・#472）', async () => {
     RUNS.push({ ...run('old', 'PPO 旧', { oval: 5.0, fuji: null }), archived: true })
     try {
       const { container } = render(<Results />)
       await waitFor(() => expect(container.querySelectorAll('tbody tr, tr').length).toBeGreaterThan(3))
       expect(container.textContent).toContain('PPO 旧')
-      expect(container.querySelectorAll('#table .archived-tag')).toHaveLength(1)
+      expect(container.querySelectorAll('#table .archived-tag')).toHaveLength(0) // アーカイブの表記は削除（#472）
       expect(container.querySelector('.sheet')).toBeNull() // 詳細は、タップするまで出ない
       fireEvent.click(container.querySelector('[data-run-row="old"] a.name-link') as HTMLElement)
-      expect(container.querySelectorAll('.sheet .archived-tag')).toHaveLength(1) // 詳細にも、同じ印
+      expect(container.querySelectorAll('.sheet .archived-tag')).toHaveLength(0) // 詳細にも出さない（#472）
     } finally {
       RUNS.pop()
     }

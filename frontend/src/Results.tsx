@@ -289,7 +289,6 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       >{r.name}</a>
                       {r.kind !== 'ppo' && <span className="tag">{kindLabel(r)}</span>}
                       {r.cloud && <span className="tag mine-tag">自分の学習</span>}
-                      {r.archived && <span className="archived-tag">アーカイブ</span>}
                     </td>
                     {courses.map((c) => {
                       const t = r.summary.lap_times?.[c.id] ?? null
