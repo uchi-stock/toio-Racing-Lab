@@ -1,3 +1,10 @@
+# [1.76.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.75.0...v1.76.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** AI最速ボタンはモデル名にし遷移せずプレビュー画面で再生する ([#466](https://github.com/uchi-stock/toio-Racing-Lab/issues/466)) ([83f56ee](https://github.com/uchi-stock/toio-Racing-Lab/commit/83f56ee396641358667e10ec061b738d7cb9d5b2)), closes [#464](https://github.com/uchi-stock/toio-Racing-Lab/issues/464)
+
 # [1.75.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.74.0...v1.75.0) (2026-12-26)
 
 
