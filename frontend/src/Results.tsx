@@ -298,7 +298,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       )
                     })}
                     <td className={`sum${all || r.unmeasured || r.unmeasuredCourses?.length ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
-                    <td className="created">{formatJstShort(r.created)}</td>
+                    <td className="created">{formatJstShort(r.created).split(' ').map((part) => <span key={part} className="created-line">{part}</span>)}</td>
                   </tr>
                 )
               })}
