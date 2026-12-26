@@ -1,3 +1,10 @@
+# [1.84.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.83.0...v1.84.0) (2026-12-26)
+
+
+### Features
+
+* **print:** 家庭用プリンターで印刷して遊べるよう、開発用マット用のCMYのみの印刷PDFを作る（[#509](https://github.com/uchi-stock/toio-Racing-Lab/issues/509)） ([#513](https://github.com/uchi-stock/toio-Racing-Lab/issues/513)) ([07129e4](https://github.com/uchi-stock/toio-Racing-Lab/commit/07129e48d20dc2c5bf5c76431a339c3a9b334aa6))
+
 # [1.83.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.82.0...v1.83.0) (2026-12-26)
 
 
