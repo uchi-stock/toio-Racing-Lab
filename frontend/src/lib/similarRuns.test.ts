@@ -4,7 +4,7 @@ import { cloudCandidates, findSimilarRuns, oldCourseLabel, publishedCandidates, 
 import { defaultForm, type Form, type Job, type Options } from './training'
 import type { Run } from './types'
 
-const defaults = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 }
+const defaults = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5, racing_line: 0, edge_start: 0.6 }
 const OPTIONS: Options = {
   modes: { quick: 50000, standard: 200000, deep: 1000000 }, max_timesteps: 1000000, budget: 0.1,
   action_modes: ['continuous', 'discrete'], reactions: ['none', 'fast', 'human'], hyperparameters: [], reward_defaults: defaults,

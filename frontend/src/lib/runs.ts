@@ -16,6 +16,8 @@ export const DEFAULT_REWARD: Record<string, number> = {
   idle_turn: 0.3,
   edge_proximity: 0.3,
   inner_proximity: 0.5,
+  racing_line: 0.0,
+  edge_start: 0.6,
 }
 
 export const REWARD_LABELS: Record<string, string> = {
@@ -31,10 +33,12 @@ export const REWARD_LABELS: Record<string, string> = {
   idle_turn: '前に進まない旋回の減点',
   edge_proximity: '境界に近づく減点',
   inner_proximity: 'カーブの内側に寄りすぎる減点',
+  racing_line: 'アウト・イン・アウトの強さ',
+  edge_start: '境界接近の減点が始まる位置',
 }
 
 // この項目が無い古い結果は、0として読む（reward.py の説明どおり）
-const MISSING_AS_ZERO = new Set(['time_cost', 'idle_turn', 'edge_proximity', 'inner_proximity'])
+const MISSING_AS_ZERO = new Set(['time_cost', 'idle_turn', 'edge_proximity', 'inner_proximity', 'racing_line'])
 
 export interface RewardRow {
   key: string

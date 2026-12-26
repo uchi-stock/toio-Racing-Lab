@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { ACTION_LABEL, ApiError, buildRequest, courseChoiceOfRun, currentCourseChoice, defaultForm, formatCost, formFromRun, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Options } from './training'
 import type { Run } from './types'
 
-const REWARD_DEFAULTS = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 }
+const REWARD_DEFAULTS = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5, racing_line: 0, edge_start: 0.6 }
 
 describe('lib/training', () => {
   it('依頼は、既定と違う重みだけを送り、コースの選び方と続きの元を入れる', () => {

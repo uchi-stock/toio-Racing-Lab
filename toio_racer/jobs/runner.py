@@ -29,6 +29,7 @@ HYPERPARAMETERS = ("learning_rate", "batch_size", "n_steps", "gamma", "ent_coef"
 REWARD_RANGES = {
     "progress": (0.0, 3.0), "speed": (0.0, 1.0), "lateral": (0.0, 2.0), "heading": (0.0, 1.0), "smoothness": (0.0, 1.0),
     "time_cost": (0.0, 1.0), "idle_turn": (0.0, 1.0), "edge_proximity": (0.0, 1.0), "inner_proximity": (0.0, 1.0),
+    "racing_line": (0.0, 1.0), "edge_start": (0.3, 0.95),
 }
 MAX_ATTEMPTS = 3  # Spotの中断などで、再実行する回数の上限
 PROGRESS_STEP = 0.05  # 進捗は、5%進むごとに保存する
