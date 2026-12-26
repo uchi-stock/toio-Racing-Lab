@@ -22,11 +22,11 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   pg.on("requestfailed", (r) => { if (!GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part))) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
-  // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、v8の3コース（富士・鈴鹿サーキット・鈴鹿南コース）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
+  // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、v8の4コース（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
   await pg.goto(`${base}/?course=suzuka-circuit`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   const courseIds = await pg.locator("#courses button").evaluateAll((els) => els.map((e) => e.getAttribute("data-id")).join(","));
-  ok(courseIds === "fuji,suzuka-circuit,suzuka-south", "現在の版（v8）: 富士・鈴鹿サーキット・鈴鹿南コースが並ぶ（" + courseIds + "）");
+  ok(courseIds === "fuji,suzuka-circuit,suzuka-south,tsukuba-circuit", "現在の版（v8）: 富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキットが並ぶ（" + courseIds + "）");
   // 走行のデータ（laps）の読み込みが終わってから、次の画面へ移る（読み込み中に移ると、通信が打ち切られて、取得失敗になる）
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   ok((await pg.locator("#courses + #collection-link").getAttribute("href")) === "?v=k1" && /アーカイブ/.test(await pg.textContent("#collection-link")), "現在の版（v8）: コース選択の下に、アーカイブへのリンクがある（#333）");

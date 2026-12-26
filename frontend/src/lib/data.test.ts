@@ -88,18 +88,18 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
   const mockFetch = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     let body: unknown = { runs: [] }
     if (url.includes('benchmark_v8')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
-    else if (url.includes('benchmark_k1')) body = benchOf(['suzuka-south', 'suzuka-circuit'])
+    else if (url.includes('benchmark_k1')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit'])
     else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
     return { ok: true, status: 200, json: async () => body } as Response
   }))
-  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースを足す', async () => {
+  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースと筑波サーキットを足す（#538）', async () => {
     mockFetch()
     const c = await loadPlayableCatalog('v8')
-    expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
+    expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit'])
   })
   it('アーカイブ（k1）は、コース集にオーバル・教習所を足す', async () => {
     mockFetch()
     const c = await loadPlayableCatalog('k1')
-    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
+    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'oval', 'driving-school'])
   })
 })
