@@ -96,25 +96,22 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .info { font-size: .82rem; color: var(--app-muted); line-height: 1.7; }
 .info a { color: #7fb0ff; }
-.info-link { display: block; padding: 6px 0; } /* 縦に並べる（リンクが続くと、切れ目が分からない） */
+.info-link { /* 枠付きの副ボタン風。通常テキストと区別し、タップ領域は44px以上（#495） */
+  display: flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 12px;
+  border: 1px solid #3d4455; border-radius: 10px; color: #7fb0ff; text-decoration: none;
+}
 #msg { color: #ff8a80; margin-top: 12px; }
 #msg p { margin: 0 0 10px; }
-/* タブは下部固定ナビにし、スクロール中も片手で届く位置に置く（#487）。
-   左右スクロール可能にし（#558）、初期表示は先頭4件（プレビュー・学習・走行履歴・手動運転）のみで、
-   横にスワイプすると公道・迷路が出る。各タブ幅は表示幅の4分の1（右の余白分まで広げ、5件目が初期表示に少しも見えないようにする） */
+/* タブは下部固定ナビにし、スクロール中も片手で届く位置に置く（#487） */
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 40;
   width: min(100%, 640px); display: flex; gap: 4px;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
   background: var(--app-bg); border-top: 1px solid #2c313c;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
-  -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-left: 12px;
 }
-.tabs::-webkit-scrollbar { display: none; }
 .tabs a {
-  flex: 0 0 calc((100% - 4px) / 4); min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+  flex: 1 1 0; min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
   background: var(--app-surface); color: var(--app-fg); text-decoration: none; font-size: .8rem;
-  scroll-snap-align: start;
 }
 .tabs a.on { background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 .pick { display: block; font-size: .8rem; color: var(--app-muted); margin: 12px 0 4px; }
@@ -136,7 +133,14 @@ select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; backgrou
   background: var(--app-surface); color: #7fb0ff !important; text-decoration: none; font-size: .9rem;
 }
 #toio-link-info { margin-top: 16px; }
+.info-anchors { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } /* 情報画面の上部のアンカーチップ（#496） */
+.info-anchors a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #3d4455;
+  border-radius: 999px; color: #7fb0ff; text-decoration: none; font-size: .9rem;
+}
 .print-cards { display: grid; gap: 10px; margin-top: 10px; }
+.print-card summary, .print-note summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; } /* 折りたたみの開閉部も44px（#495・#496） */
+.print-note summary { color: #8ab4f8; }
 .print-card { display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid transparent; background: var(--app-bg); }
 .print-card.selected { border-color: var(--app-accent); }
 .print-card small { color: var(--app-muted); }
@@ -231,12 +235,15 @@ td.created { padding: 9px 4px; }
 .run-total .ratio { color: #a6adbb; font-size: 12px; margin-left: 4px; }
 .run-courses { width: 100%; font-size: 13px; border-collapse: collapse; }
 .run-courses td { padding: 3px 4px; border-top: 1px solid #323846; }
-.run-courses td:first-child { width: 46%; }
-.run-courses td:nth-child(2) { width: 18%; }
+.run-courses td:first-child { width: 34%; }
+.run-courses td:nth-child(2) { width: 32%; }
+.run-courses td a { color: #8ab4f8; } /* 再生へのリンクだと分かる色にする（#495） */
+.run-courses td.fail a { color: #e57373; }
+.run-courses .replay-cue { margin-left: 6px; font-size: 11px; white-space: nowrap; }
 .run-courses td.fail { color: #e57373; }
 .run-validation { font-size: 12px; color: #a6adbb; margin-top: 6px; }
 .run-card details { margin-top: 8px; font-size: 13px; }
-.run-card summary { cursor: pointer; color: #8ab4f8; }
+.run-card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: #8ab4f8; } /* 「学習のパラメータ」の開閉部も44px（#495） */
 .run-params { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 8px; margin: 8px 0 0; }
 .run-params dt { color: #a6adbb; font-weight: normal; }
 .run-params dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
@@ -258,7 +265,7 @@ td.created { padding: 9px 4px; }
 #cross-play.play-primary { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 .account-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 150px; padding: 6px; border-radius: 12px; background: #262b36; border: 1px solid #3d4455; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .account-menu button { width: 100%; }
-.login-button { margin: 0; min-height: 40px; }
+.login-button { margin: 0; min-height: 44px; }
 .login-error { color: #e57373; font-size: 13px; margin-top: 6px; }
 .login-required { margin: 12px 0; }
 
@@ -360,7 +367,7 @@ a.name-link { color: inherit; text-decoration: none; }
 #table th { font-size: .72rem; padding: 9px 2px; }
 #table th:first-child { padding: 9px 4px; }
 /* 見出しは、タップで並べ替えるボタン（#236）。今の列は、色と矢印で分かる。モデル名の列は、横にスクロールしても左に残す */
-#table th .sort-btn { background: none; border: 0; border-radius: 0; padding: 6px 2px; min-height: 40px; width: 100%; color: inherit; font: inherit; font-weight: 500; }
+#table th .sort-btn { background: none; border: 0; border-radius: 0; padding: 6px 2px; min-height: 44px; width: 100%; color: inherit; font: inherit; font-weight: 500; }
 #table th[aria-sort="ascending"] .sort-btn, #table th[aria-sort="descending"] .sort-btn { color: var(--app-accent); font-weight: 700; }
 #table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--app-bg); }
 

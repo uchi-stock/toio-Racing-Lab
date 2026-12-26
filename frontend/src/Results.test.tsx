@@ -70,7 +70,7 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent?.replace(/ [▲▼]$/, ''))
     expect(heads).toEqual(['モデル', 'オーバル', '富士スピードウェイ', '鈴鹿南コース', '合計', '日時']) // 全パターンを1つの表に
     expect(container.querySelector('#archive-link')).toBeNull() // アーカイブ欄は削除（#439）
-    expect(container.querySelector('nav.tabs a[href="results.html"]')?.textContent).toBe('走行履歴') // 走行履歴は下部タブに戻した（#558）
+    expect(container.querySelector('nav.tabs a[href="results.html"]')).toBeNull() // 走行履歴はトップのタブから外した（#462）
     const title = container.querySelector('.results-title') as HTMLElement
     expect(title.querySelector('h2')?.textContent).toContain('走行履歴')
     expect(title.querySelector('#help')).not.toBeNull() // ❓はタイトルの右隣
@@ -311,6 +311,7 @@ describe('Results（走行履歴: 旧「学習結果」の統合）', () => {
     expect(card.textContent).toContain('2分53秒')
     expect([...card.querySelectorAll('dd.changed')].map((e) => e.textContent)).toContain('0.3（初期値 0.1）')
     expect((card.querySelector('.run-courses a') as HTMLAnchorElement).getAttribute('href')).toBe('./?v=v5&course=oval&model=a') // 既存の再生へ
+    expect(card.querySelector('.run-courses a')?.textContent, 'タイム横に「再生 ›」を付ける（#495）').toContain('再生 ›')
     expect(card.querySelector('.tag')).toBeNull()
     openDetail(container, 'pp')
     expect(modal(container)?.querySelector('summary')?.textContent).not.toContain('初期値と違う報酬') // 基準には、報酬が無い

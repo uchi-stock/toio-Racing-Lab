@@ -95,9 +95,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** 見出しのついた区切り（コース・印刷・モデル） */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, id, children }: { title: string; id: string; children: ReactNode }) {
   return (
-    <section className="info-section">
+    <section className="info-section" id={id}>
       <h3>{title}</h3>
       {children}
     </section>
@@ -111,7 +111,7 @@ function KindRows({ r, rw }: { r: Run; rw: Record<string, number> }) {
       <>
         <Row label="学習">{`${(r.timesteps ?? 0).toLocaleString()} ステップ、${r.train_seconds} 秒、シード ${r.seed}`}</Row>
         <Row label="報酬の重み">{Object.keys(DEFAULT_REWARD).map((k) => `${k} ${rw[k] ?? DEFAULT_REWARD[k]}`).join(' / ')}</Row>
-        {r.model && <Row label="モデルファイル"><a className="btn-link" href={r.model}>ダウンロード（zip）</a></Row>}
+        {r.model && <Row label="モデルファイル"><a className="btn-link" href={r.model} target="_blank" rel="noopener noreferrer">ダウンロード（zip・新規タブ）</a></Row>}
       </>
     )
   }
@@ -150,7 +150,9 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
   const mm = (u: number) => `約${Math.round(u * MM_PER_UNIT)}mm`
   const ordered = [selected, ...courses.filter((x) => x.id !== selected.id)]
   return (
-    <Section title="印刷用PDF">
+    <Section title="印刷用PDF" id="info-print">
+      <details className="print-note">
+        <summary>入稿・印刷の条件</summary>
       {isA3Only(version) ? (
         <p>
           印刷サービスへの入稿用です（A3横1枚・実寸・公式プレイマットの座標どおり。塗り足し3mm込みの426×303mm）。
@@ -160,16 +162,30 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
       ) : (
         <p>自宅のプリンター用（A4横1枚・実寸。100%で印刷）と、印刷サービスへの入稿用（A3横1枚）です。位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</p>
       )}
+      </details>
       <div className="print-cards">
-        {ordered.map((c) => (
-          <div key={c.id} className={`print-card${c.id === selected.id ? ' selected' : ''}`} data-course={c.id}>
-            <strong>{c.label}{c.id === selected.id ? '（選択中）' : ''}</strong>
-            <small>{`幅 ${c.width}（${mm(c.width)}）・全長 ${c.length}（${mm(c.length)}）`}</small>
+        {ordered.map((c) => {
+          const buttons = (
             <div className="print-buttons">
               <PrintButtons c={c} version={version} />
             </div>
-          </div>
-        ))}
+          )
+          const size = <small>{`幅 ${c.width}（${mm(c.width)}）・全長 ${c.length}（${mm(c.length)}）`}</small>
+          // 選択中コースのカードだけ展開し、他コースは折りたたむ。モデル・検証へ短いスクロールで届く（#496）
+          return c.id === selected.id ? (
+            <div key={c.id} className="print-card selected" data-course={c.id}>
+              <strong>{c.label}（選択中）</strong>
+              {size}
+              {buttons}
+            </div>
+          ) : (
+            <details key={c.id} className="print-card" data-course={c.id}>
+              <summary><strong>{c.label}</strong></summary>
+              {size}
+              {buttons}
+            </details>
+          )
+        })}
       </div>
       <p>印刷物が届いたら、<a href={`toio.html?v=${sourceVersion(version, selected.id)}&course=${encodeURIComponent(selected.id)}`}>toioとの接続の確認</a>で、選んでいるコース（{selected.label}）の座標が取れることを確かめられます。</p>
     </Section>
@@ -179,9 +195,18 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
 export function Details({ course: c, run: r, version, courses }: { course: Course; run: Run; version: Version; courses?: Course[] }) {
   const rw = r.reward_config ?? {}
   const mm = (u: number) => (isRealScale(version) ? `（約${Math.round(u * MM_PER_UNIT)}mm）` : '')
+  const anchors: [string, string][] = [
+    ['#info-course', 'コース'],
+    ...(isRealScale(version) ? [['#info-print', '印刷'] as [string, string]] : []),
+    ['#info-model', 'モデル'],
+    ...(r.validation ? [['#info-validation', '検証'] as [string, string]] : []),
+  ]
   return (
     <>
-      <Section title="コース">
+      <nav className="info-anchors" aria-label="情報画面の目次">
+        {anchors.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+      </nav>
+      <Section title="コース" id="info-course">
         <dl>
           <Row label="コース">{c.label}</Row>
           <Row label="幅">{`${c.width}${mm(c.width)}`}</Row>
@@ -191,7 +216,7 @@ export function Details({ course: c, run: r, version, courses }: { course: Cours
         {c.note && <p>{c.note}</p>}
       </Section>
       {isRealScale(version) && <PrintSection selected={c} courses={courses ?? [c]} version={version} />}
-      <Section title="モデル">
+      <Section title="モデル" id="info-model">
         <dl>
           <Row label="名前">{r.name}</Row>
           <Row label="反応の速さ">{REACTION[r.reaction ?? 'none']}</Row>
@@ -203,7 +228,7 @@ export function Details({ course: c, run: r, version, courses }: { course: Cours
         {r.note && <p>{r.note}</p>}
       </Section>
       {r.validation && (
-        <Section title="検証の成績">
+        <Section title="検証の成績" id="info-validation">
           <dl>
             <Row label={`広いランダムな道（${r.validation.episodes}本）`}>{validationText(r.validation.wide)}</Row>
             {r.validation.same && <Row label={`学習と同じ条件の別のコース（${r.validation.episodes}本）`}>{validationText(r.validation.same)}</Row>}

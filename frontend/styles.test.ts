@@ -42,16 +42,6 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
     expect(styles).toContain('calc(env(safe-area-inset-bottom) + 88px)')
   })
 
-  it('タブは左右スクロール可能で、初期表示は先頭4件のみ（#558）', () => {
-    // 横スクロールでき、スクロールバーは出さない
-    expect(styles).toContain('overflow-x: auto; overflow-y: hidden; scrollbar-width: none;')
-    expect(styles).toContain('.tabs::-webkit-scrollbar { display: none; }')
-    // 各タブは表示幅の4分の1（右の余白分まで広げる）なので、5件目（公道）以降は初期表示の外
-    expect(styles).toContain('flex: 0 0 calc((100% - 4px) / 4);')
-    // スナップで左の余白分ずれて5件目が見えないよう、スナップ位置も余白に合わせる
-    expect(styles).toContain('scroll-padding-left: 12px;')
-  })
-
   it('盤面は上部に固定し、スクロールしても大きさを変えない。再生ボタンはコースに重ねない（#526・#528）', () => {
     expect(styles).toMatch(/\.preview-sticky \{\n {2}position: sticky;/)
     // 張り付いたら縮小する形は、コースの絵が拡大縮小して見え、下の内容も跳ねるため置かない
@@ -85,5 +75,27 @@ describe('スマホで指で正確に操作できる寸法（#486・#494）', ()
     expect(styles).toContain('.step-btn { flex: none; width: 44px; min-height: 44px;')
     expect(styles).toContain('.changed-badge')
     expect(styles).toContain('.stage-flash')
+  })
+})
+
+// タップ領域は44px以上、リンクは枠付きで区別する（#495）。
+// 情報画面のアンカーチップと印刷カードの折りたたみ開閉部も44px（#496）。
+describe('タップ領域44px（#495・#496）', () => {
+  it('タブ・情報リンク・学習のパラメータの開閉部が44px以上', () => {
+    expect(styles).toMatch(/\.tabs a \{[^}]*min-height: 44px/)
+    expect(styles).toMatch(/\.info-link \{[^}]*min-height: 44px/)
+    expect(styles).toMatch(/\.run-card summary \{ min-height: 44px/)
+    expect(styles).not.toContain('min-height: 40px')
+  })
+
+  it('情報リンクは枠付きの副ボタン風で、走行カードの再生リンクは色と「再生 ›」で分かる', () => {
+    expect(styles).toMatch(/\.info-link \{[^}]*border: 1px solid/)
+    expect(styles).toContain('.run-courses td a { color: #8ab4f8; }')
+    expect(styles).toContain('.run-courses .replay-cue {')
+  })
+
+  it('アンカーチップと印刷カード・入稿条件の開閉部が44px以上', () => {
+    expect(styles).toMatch(/\.info-anchors a \{[^}]*min-height: 44px/)
+    expect(styles).toContain('.print-card summary, .print-note summary { min-height: 44px;')
   })
 })
