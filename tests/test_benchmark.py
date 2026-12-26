@@ -30,20 +30,23 @@ def test_v8_swaps_the_driving_school_for_the_suzuka_course_of_the_collection():
     assert "driving-school" in v7 and "driving-school" not in v8
 
 
-def test_v8_results_measure_the_rule_based_runs_and_mark_the_models_as_unmeasured():
-    """v8の結果: Pure Pursuit系は計測済み。PPOは、モデルのファイルが無いため「未計測」。v7の結果は、全て残る（#339）。"""
+def test_v8_results_are_all_measured():
+    """v8の結果は、全て計測済み（#339・#468）。PPOは、同一コースの既存計測（オーバル・富士はv7、鈴鹿はk1）で埋めた。"""
     def runs(version):
         return {r["id"]: r for r in json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]}
+
+    def laps(version, rid):
+        return json.loads((benchmark.RESULTS / rid / f"laps_{version}.json").read_text(encoding="utf-8"))["laps"]
 
     v7, v8 = runs("v7"), runs("v8")
     assert set(v7) <= set(v8)
     for rid, r in v8.items():
-        laps = benchmark.RESULTS / rid / "laps_v8.json"
-        if r.get("unmeasured"):
-            assert r["kind"] == "ppo" and r["summary"]["lap_times"] == {} and r["archived"] and not laps.exists(), rid
-        else:
-            assert set(r["summary"]["lap_times"]) == {"oval", "fuji", "suzuka-circuit"} == set(json.loads(laps.read_text(encoding="utf-8"))["laps"]), rid
-    assert all(not v8[rid].get("unmeasured") for rid, r in v7.items() if r["kind"] != "ppo")
+        assert not r.get("unmeasured"), rid
+        assert set(r["summary"]["lap_times"]) == {"oval", "fuji", "suzuka-circuit"} == set(laps("v8", rid)), rid
+        if r["kind"] == "ppo":  # 数値と走りは、同一コースの既存計測と一致する
+            assert laps("v8", rid)["oval"] == laps("v7", rid)["oval"], rid
+            assert laps("v8", rid)["fuji"] == laps("v7", rid)["fuji"], rid
+            assert laps("v8", rid)["suzuka-circuit"] == laps("k1", rid)["suzuka-circuit"], rid
     assert all((benchmark.RESULTS / rid / "laps_v7.json").exists() for rid in v7)
 
 

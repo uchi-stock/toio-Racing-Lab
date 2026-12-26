@@ -102,7 +102,7 @@ export function pickFastestAiRun(runs: Run[]): Run | undefined {
 export function pickDefaultRun(runs: Run[]): Run {
   const fastest = pickFastestAiRun(runs)
   if (fastest) return fastest
-  // 計測したAIが無い版（v8。#339）では、再生できるもの（メインを先に）を見せる
+  // 計測したAIが無い版（#339）では、再生できるもの（メインを先に）を見せる
   const measured = runs.filter((r) => !r.unmeasured)
   return measured.find((r) => !r.archived) ?? measured[0] ?? runs[0]
 }
