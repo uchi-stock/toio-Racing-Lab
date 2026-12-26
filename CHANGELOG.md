@@ -1,3 +1,10 @@
+## [1.79.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.79.0...v1.79.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pwa:** 結果URLへビルド時刻を付け古い未計測表示を残さない ([#473](https://github.com/uchi-stock/toio-Racing-Lab/issues/473)) ([4786cda](https://github.com/uchi-stock/toio-Racing-Lab/commit/4786cda3d95da21e87a81acc01c26bd03351fbdd)), closes [#471](https://github.com/uchi-stock/toio-Racing-Lab/issues/471)
+
 # [1.79.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.78.0...v1.79.0) (2026-12-26)
 
 
