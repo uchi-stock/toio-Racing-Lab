@@ -1,3 +1,10 @@
+# [1.79.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.78.0...v1.79.0) (2026-12-26)
+
+
+### Features
+
+* **train:** 学習結果のシミュレーターをプレビューと同じコースにする ([#480](https://github.com/uchi-stock/toio-Racing-Lab/issues/480)) ([7a3e271](https://github.com/uchi-stock/toio-Racing-Lab/commit/7a3e271b39b6ffa38ef83e13ae3adce365d96e2c)), closes [#476](https://github.com/uchi-stock/toio-Racing-Lab/issues/476)
+
 # [1.78.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.77.0...v1.78.0) (2026-12-26)
 
 
