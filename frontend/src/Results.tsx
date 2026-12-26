@@ -273,11 +273,30 @@ function TotalCell({ run, all, courses }: { run: Catalog['runs'][number]; all: b
   )
 }
 
+/**
+ * 列幅（%）。スマホ幅でも合計列まで見切れず、モデル名が1文字ずつ折り返されないよう、
+ * 列幅を固定配分する（#483）。モデル列に幅を確保し、残りをコース列で分け合う。
+ */
+export function tableColumnWidths(courseCount: number): { model: number; course: number; total: number; created: number } {
+  const model = courseCount >= 5 ? 26 : 30
+  const total = 11
+  const created = 12
+  const course = courseCount > 0 ? (100 - model - total - created) / courseCount : 0
+  return { model, course, total, created }
+}
+
 /** モデルごとの、固定コースのタイム表 */
 function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, runHref, onOpen }: TableProps) {
+  const widths = tableColumnWidths(courses.length)
   return (
     <div className="tablewrap">
       <table id="table">
+        <colgroup>
+          <col data-col="model" style={{ width: `${widths.model}%` }} />
+          {courses.map((c) => <col key={c.id} data-col={c.id} style={{ width: `${widths.course}%` }} />)}
+          <col data-col="total" style={{ width: `${widths.total}%` }} />
+          <col data-col="created" style={{ width: `${widths.created}%` }} />
+        </colgroup>
         <tbody>
           {catalog && (
             <>
@@ -297,7 +316,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                     <td>
                       <span className="rank">{i + 1}位</span>
                       <a
-                        className="name-link" href={runHref(r.id)} data-open-run={r.id}
+                        className="name-link" href={runHref(r.id)} data-open-run={r.id} title={r.name}
                         onClick={(e) => {
                           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return // 別のタブで開く操作は、そのまま
                           e.preventDefault()

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, shortRunName, splitRuns, type Catalog } from './lib/data'
+import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
 import ReplayPlayer from './ReplayPlayer'
-import { RunButtons } from './RunPicker'
+import { RunButtonLabel, RunButtons } from './RunPicker'
 import StageFrame from './StageFrame'
 import { APP_VERSION, BUILD_TIME } from './lib/version'
 
@@ -96,14 +96,14 @@ function CollectionLink({ version }: { version: Version }) {
 
 /**
  * AI最速モデルのボタン（#438・#464）。最速AIがメインのボタンに無いときに足す。
- * ボタン名はモデル名だけにし、押してもアーカイブのコース画面へ遷移せず、
+ * ボタンにはモデル名と成績を出し（#493）、押してもアーカイブのコース画面へ遷移せず、
  * プレビュー画面のまま計測済みコースの走行を再生する。
  * 今のコースで計測済みならそのコース、次に今の版にもあるコース、最後に最初の計測済みコースで再生する。
  */
-function FastestAiButton({ run, active, onPlay }: { run: Run; active: boolean; onPlay: () => void }) {
+function FastestAiButton({ run, active, courseId, onPlay }: { run: Run; active: boolean; courseId: string; onPlay: () => void }) {
   return (
     <button id="fastest-ai" type="button" role="radio" aria-checked={active} data-run={run.id} className={active ? 'on' : ''} onClick={onPlay}>
-      {shortRunName(run.name)}
+      <RunButtonLabel run={run} courseId={courseId} />
     </button>
   )
 }
@@ -116,17 +116,17 @@ function fastestCourse(run: Run, courseId: string, bench: Course[], collectionBe
 }
 
 /** モデル選択。最速AIがメインのボタンに無いときは、AI最速ボタンを足す（#438） */
-function ModelButtons({ data, runId, setRunId, fastestAi, fastestActive, onFastest }: {
-  data: Catalog | null; runId: string; setRunId: (id: string) => void
+function ModelButtons({ data, runId, setRunId, courseId, fastestAi, fastestActive, onFastest }: {
+  data: Catalog | null; runId: string; setRunId: (id: string) => void; courseId: string
   fastestAi: Run | null; fastestActive: boolean; onFastest: () => void
 }) {
   const extra = fastestAi && data && !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id)
-    ? <FastestAiButton run={fastestAi} active={fastestActive} onPlay={onFastest} />
+    ? <FastestAiButton run={fastestAi} active={fastestActive} courseId={courseId} onPlay={onFastest} />
     : undefined
   return (
     <>
       <div className="pick" id="model-label">モデル</div>
-      <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} extra={extra} />
+      <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} courseId={courseId} extra={extra} />
       {/* 走行履歴はトップのタブから外し、アーカイブ（過去のモデル）の記載があった場所に置く（#462） */}
       <a id="results-link" className="info-link" href="results.html">走行履歴 →</a>
     </>
@@ -306,7 +306,7 @@ export default function Preview() {
       <Stage run={run} course={course} lapData={lapData} loading={loading} error={error} onRetry={retry} body={data?.body ?? 18} real={isRealScale(version)} />
       <CourseButtons bench={data?.bench ?? []} courseId={shownCourseId} onSelect={shown.selectCourse} />
       <CollectionLink version={version} />
-      <ModelButtons data={data} runId={fastest.active ? '' : runId} setRunId={shown.selectRun} fastestAi={fastest.fastestAi?.run ?? null} fastestActive={fastest.active} onFastest={shown.playFastest} />
+      <ModelButtons data={data} runId={fastest.active ? '' : runId} setRunId={shown.selectRun} courseId={shownCourseId} fastestAi={fastest.fastestAi?.run ?? null} fastestActive={fastest.active} onFastest={shown.playFastest} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{courseInfo(version, courseId)}</div>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, shownCourseId, shownRunId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
