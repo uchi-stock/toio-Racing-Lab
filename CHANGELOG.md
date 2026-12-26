@@ -1,3 +1,10 @@
+# [1.93.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.92.0...v1.93.0) (2026-12-26)
+
+
+### Features
+
+* **preview:** 開始・停止ボタンを再生スピード調整の並びの左端に配置する（[#554](https://github.com/uchi-stock/toio-Racing-Lab/issues/554)） ([#556](https://github.com/uchi-stock/toio-Racing-Lab/issues/556)) ([b5b6de0](https://github.com/uchi-stock/toio-Racing-Lab/commit/b5b6de063616581aa7a8699c2ac556e4b46e4ab9))
+
 # [1.92.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.91.0...v1.92.0) (2026-12-26)
 
 
