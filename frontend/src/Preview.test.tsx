@@ -78,7 +78,7 @@ describe('Preview', () => {
     // オーバルはアーカイブへ移したため、既定のコースは富士（#452）
     await waitFor(() => expect(location.search).toBe('?v=v8&course=fuji&model=ppo-b'))
     // 最速AIがすでにメインのボタンにあるときは、AI最速ボタンを重ねない（#438）
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json'))
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build=')))
     expect(document.querySelector('#fastest-ai')).toBeNull()
   })
 
@@ -97,7 +97,7 @@ describe('Preview', () => {
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build='))
     expect(document.querySelector('#verinfo')?.textContent).toContain('カートコース')
     cleanup()
     history.replaceState(null, '', '/')
@@ -133,7 +133,7 @@ describe('Preview', () => {
     expect(document.querySelector('#sub')?.textContent).toBe('読み込み中…')
     release()
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('PPO B ／ 教習所: 7.50 秒'))
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-b/laps_v7.json')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build='))
     expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe('?v=k1&course=driving-school&model=ppo-b')
     expect(document.querySelector('#info-link')?.getAttribute('href')).toBe('info.html?v=v7&course=driving-school&model=ppo-b')
     expect(document.querySelector('#verinfo')?.textContent).toContain('以前の標準のコース')
@@ -142,7 +142,7 @@ describe('Preview', () => {
   it('1つ前の版（?v=v7）を開ける。固定コースに戻るリンクがある（#339）', async () => {
     history.replaceState(null, '', '/?v=v7')
     render(<Preview />)
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-b/laps_v7.json'))
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build=')))
     expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8')
     expect(document.querySelector('#verinfo')?.textContent).toContain('教習所')
   })
@@ -199,7 +199,7 @@ describe('Preview', () => {
     // 遷移せず（版はv8のまま）、プレビュー画面で計測済みコースの走行を再生する
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('ppo-fast ／ 鈴鹿サーキット: 1.00 秒'))
     expect(location.search).toBe('?v=v8&course=suzuka-circuit&model=ppo-fast&fastest=1')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-fast/laps_k1.json')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-fast/laps_k1.json?build='))
     expect(document.querySelector('#play')).not.toBeNull()
     expect(btn.getAttribute('aria-checked')).toBe('true')
   })

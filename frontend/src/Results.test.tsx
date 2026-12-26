@@ -74,8 +74,8 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     const title = container.querySelector('.results-title') as HTMLElement
     expect(title.querySelector('h2')?.textContent).toContain('走行履歴')
     expect(title.querySelector('#help')).not.toBeNull() // ❓はタイトルの右隣
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_v8.json')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v8.json?build='))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build='))
   })
 
   it('その版で計測していない結果は、「未完走」ではなく「未計測」と出し、計測した結果の後ろに並べる。詳細にも「未計測」と出す（#339）', async () => {
