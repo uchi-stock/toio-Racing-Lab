@@ -1,3 +1,10 @@
+## [1.105.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.1...v1.105.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **results:** もてぎをメインのコース選択と新しい学習の計測に入れる（[#614](https://github.com/uchi-stock/toio-Racing-Lab/issues/614)） ([#616](https://github.com/uchi-stock/toio-Racing-Lab/issues/616)) ([798ffe2](https://github.com/uchi-stock/toio-Racing-Lab/commit/798ffe2c6f8765c777ea7a576f61518088bb75fa))
+
 ## [1.105.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.0...v1.105.1) (2026-12-26)
 
 
