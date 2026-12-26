@@ -74,6 +74,7 @@ describe('paintCourse', () => {
     expect(calls.stroke).toBeGreaterThanOrEqual(5) // 路面1 + 縁（色・白の破線）×左右 + 中心線
     expect(calls.fill).toBe(12) // スタート線: 6マス×2段
     expect(writes.lineWidth?.[0]).toBeCloseTo(course.width * (400 / view.size), 5) // 路面は、道幅の太さ
+    expect(writes.lineWidth?.[1]).toBeCloseTo(Math.max(4, (400 / view.size) * 2.6), 5) // 紅白ラインは従来の倍（#539）
     expect(writes.fillStyle).toContain('#ffffff') // スタート線のチェッカー
   })
 })

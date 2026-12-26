@@ -78,7 +78,8 @@ export function paintCourse(ctx: CanvasRenderingContext2D, c: Course, e: Edges, 
   trace(c.centerline)
   ctx.stroke()
   const dash = Math.max(4, s * 3.2)
-  ctx.lineWidth = Math.max(2, s * 1.3)
+  // 紅白ライン（縁石）は、従来（1.3ユニット・下限2px）の倍の太さにする（#539）
+  ctx.lineWidth = Math.max(4, s * 2.6)
   ctx.strokeStyle = CURB
   for (const side of [e.L, e.R]) {
     ctx.beginPath()
