@@ -20,8 +20,10 @@ const TABS: { id: TabId; href: string; label: string }[] = [
 export default function Shell({ active, children }: { active?: TabId; children: ReactNode }) {
   const tabsRef = useRef<HTMLElement>(null)
 
-  // 公道・迷路のように初期表示の外にある画面では、選択中のタブが見える位置まで送る
+  // 公道・迷路のように初期表示の外にある画面では、選択中のタブが見える位置まで送る。
+  // 先頭4件の画面で送ると左の余白分だけずれて、5件目（公道）が初期表示に見えてしまう
   useEffect(() => {
+    if (active !== 'urban' && active !== 'maze') return
     const current = tabsRef.current?.querySelector('a.on')
     if (current && typeof current.scrollIntoView === 'function') {
       current.scrollIntoView({ block: 'nearest', inline: 'nearest' })

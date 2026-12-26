@@ -46,8 +46,10 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
     // 横スクロールでき、スクロールバーは出さない
     expect(styles).toContain('overflow-x: auto; overflow-y: hidden; scrollbar-width: none;')
     expect(styles).toContain('.tabs::-webkit-scrollbar { display: none; }')
-    // 各タブは表示幅の4分の1（隙間3つ分を引く）なので、5件目（公道）以降は初期表示の外
-    expect(styles).toContain('flex: 0 0 calc((100% - 12px) / 4);')
+    // 各タブは表示幅の4分の1（右の余白分まで広げる）なので、5件目（公道）以降は初期表示の外
+    expect(styles).toContain('flex: 0 0 calc((100% - 4px) / 4);')
+    // スナップで左の余白分ずれて5件目が見えないよう、スナップ位置も余白に合わせる
+    expect(styles).toContain('scroll-padding-left: 12px;')
   })
 
   it('盤面は上部に固定し、スクロールしても大きさを変えない。再生ボタンはコースに重ねない（#526・#528）', () => {
