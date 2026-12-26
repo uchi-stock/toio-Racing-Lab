@@ -9,6 +9,7 @@ import itertools
 
 import numpy as np
 
+from ..simulator.racing_line import racing_line_offset
 from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import VehicleParams
 
@@ -31,6 +32,7 @@ class PurePursuit:
         lookahead_gain: float = 0.14,
         speed_ratio: float = 0.7,
         curve_slowdown: float = 40.0,
+        line_strength: float = 0.0,
     ):
         self.track = track
         self.params = params or VehicleParams()
@@ -38,7 +40,26 @@ class PurePursuit:
         self.lookahead_gain = lookahead_gain
         self.speed_ratio = speed_ratio
         self.curve_slowdown = curve_slowdown
+        # アウト・イン・アウトの強さ（#561）。0なら中心線上の点を追う（従来どおり）。
+        # 上げるほど、目標点が理想ライン（入口で外・頂点で内・出口で外）上へずれる
+        self.line_strength = float(min(max(line_strength, 0.0), 1.0))
         self._seg: int | None = None
+
+    def _target(self, s: float, ld: float) -> np.ndarray:
+        """弧長 ``s + ld`` の目標点。``line_strength`` の分だけ、理想ライン側へずらす（#561）。"""
+        st = s + ld
+        target = self.track.points_at(st)[0]
+        if self.line_strength <= 0:
+            return target
+        window = 60.0  # 曲がりを見る窓（reward.INNER_LOOKAHEAD と同じ）
+        offset = racing_line_offset(
+            self.track.signed_bend_ahead(st - window, window),
+            self.track.signed_bend_ahead(st, window),
+            self.track.signed_bend_ahead(st + window, window),
+        )
+        heading = self.track.heading_at(st)
+        normal = np.array([-np.sin(heading), np.cos(heading)])  # 左が正（lateral と同じ向き）
+        return target + normal * (self.line_strength * offset * self.track.half_width)
 
     def reset(self) -> None:
         self._seg = None
@@ -52,7 +73,7 @@ class PurePursuit:
         pos = np.array([x, y])
         s, _, _, self._seg = self.track.project(pos, hint=self._seg)
         ld = max(self.lookahead_min, self.lookahead_gain * abs(speed))
-        target = self.track.points_at(s + ld)[0]
+        target = self._target(s, ld)
         dx, dy = target - pos
         dist = max(float(np.hypot(dx, dy)), 1e-6)
         alpha = float(wrap_angle(np.arctan2(dy, dx) - theta))
@@ -107,9 +128,11 @@ class AdaptivePurePursuit(PurePursuit):
         speed_ratio: float = 0.7,
         curve_slowdown: float = 40.0,
         brake_window: float = 0.0,
+        line_strength: float = 0.0,
     ):
         super().__init__(
-            track, params, lookahead_min=lookahead_min, lookahead_gain=0.0, speed_ratio=speed_ratio, curve_slowdown=curve_slowdown
+            track, params, lookahead_min=lookahead_min, lookahead_gain=0.0, speed_ratio=speed_ratio,
+            curve_slowdown=curve_slowdown, line_strength=line_strength,
         )
         if lookahead_max < lookahead_min:
             raise ValueError("lookahead_max は lookahead_min 以上にしてください")
@@ -160,7 +183,7 @@ class AdaptivePurePursuit(PurePursuit):
             ld = self.lookahead_for(speed, bend)
         else:  # PPOが決めた先読み距離。上下限に収める
             ld = float(np.clip(self.lookahead_override, self.lookahead_min, self.lookahead_max))
-        target = self.track.points_at(s + ld)[0]
+        target = self._target(s, ld)
         dx, dy = target - pos
         dist = max(float(np.hypot(dx, dy)), 1e-6)
         alpha = float(wrap_angle(np.arctan2(dy, dx) - theta))

@@ -17,7 +17,7 @@ const bench = { courses: [course('oval', 'オーバル（易しい）'), course(
 const OPTIONS = {
   modes: { quick: 50000, standard: 200000, deep: 1000000 }, max_timesteps: 1000000, budget: 0.1,
   action_modes: ['continuous', 'discrete', 'lookahead', 'lookahead_speed'], reactions: ['none', 'fast', 'human'], hyperparameters: ['learning_rate'],
-  reward_defaults: { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5 },
+  reward_defaults: { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5, racing_line: 0, edge_start: 0.6 },
   limits: { per_user_daily: 50, used_today: 3, remaining_today: 47 },
 }
 

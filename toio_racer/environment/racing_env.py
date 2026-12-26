@@ -26,6 +26,7 @@ from gymnasium import spaces
 from .. import flags
 from ..controller.pure_pursuit import LOOKAHEAD_RANGE, LOOKAHEAD_SPEED, TARGET_SPEED_RANGE, AdaptivePurePursuit, rule_kwargs
 from ..simulator.generator import TRAIN_SEEDS, CourseConditions, generate_track
+from ..simulator.racing_line import racing_line_offset
 from ..simulator.track import Track, wrap_angle
 from ..simulator.vehicle import Vehicle, VehicleParams
 from .actions import ActionSet
@@ -214,7 +215,8 @@ class RacingEnv(gym.Env):
         self._obs_hist = [(0.0, obs)] if self.reaction.delay > 0 else []
         if self.lookahead:  # コースごとに、Pure Pursuitを作り直す。先読みは、中間（0）から始める
             lo, hi = LOOKAHEAD_RANGE
-            self._pp = AdaptivePurePursuit(track, self.vehicle.params, lookahead_min=lo, lookahead_max=hi, **LOOKAHEAD_SPEED)
+            self._pp = AdaptivePurePursuit(track, self.vehicle.params, lookahead_min=lo, lookahead_max=hi,
+                                           line_strength=self.reward_config.racing_line, **LOOKAHEAD_SPEED)
             if self.residual:
                 self._rule = AdaptivePurePursuit(track, self.vehicle.params, **rule_kwargs(track.width))
             self._ld_action = 0.0
@@ -339,8 +341,16 @@ class RacingEnv(gym.Env):
         obs = self._delayed_obs(obs_now)
         du = float(np.linalg.norm(cmd - self._prev_cmd) / 2.0)
         # 境界への近さ（#179）。コースアウトした／再開した直後（中心に戻った）は0。判定は車体の中心（コースアウトの判定と同じ基準）
-        edge = 0.0 if off_track else edge_closeness(lateral / half)
-        inner = 0.0 if (off_track or edge == 0.0) else inner_closeness(lateral, half, track.signed_bend_ahead(s, INNER_LOOKAHEAD))
+        cfg = self.reward_config
+        edge = 0.0 if off_track else edge_closeness(lateral / half, cfg.edge_start)
+        inner = 0.0 if (off_track or edge == 0.0) else inner_closeness(
+            lateral, half, track.signed_bend_ahead(s, INNER_LOOKAHEAD), cfg.edge_start)
+        # 理想ラインの横ずれ（#561）。racing_line が0なら、報酬にも目標点にも効かない
+        line_offset = racing_line_offset(
+            track.signed_bend_ahead(s - INNER_LOOKAHEAD, INNER_LOOKAHEAD),
+            track.signed_bend_ahead(s, INNER_LOOKAHEAD),
+            track.signed_bend_ahead(s + INNER_LOOKAHEAD, INNER_LOOKAHEAD),
+        ) if cfg.racing_line > 0 else 0.0
         reward = step_reward(
             self.reward_config,
             progress=ds_total / (vmax * self._ref_time),
@@ -354,6 +364,7 @@ class RacingEnv(gym.Env):
             turn=yaw / (math.pi / 2.0),  # 前に進まない旋回の減点に使う（#108）
             edge=edge,
             inner=inner,
+            line_offset=line_offset,
         )
         # 再開した分だけ、停止した時間に比例して減点する（時間のロスで損をする。#88）。停止時間は、タイムにも加算済み
         reward -= self.reward_config.respawn_time_loss * self.respawn_penalty * respawned
@@ -372,6 +383,7 @@ class RacingEnv(gym.Env):
             "action_delta": du,
             "edge_closeness": edge,
             "inner_closeness": inner,
+            "racing_line_offset": line_offset,
             "elapsed": self._elapsed,
             "respawns": self._respawns,
             "off_track_events": self._off_events,
