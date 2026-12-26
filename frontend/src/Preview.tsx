@@ -4,12 +4,9 @@ import { formatJst } from './lib/format'
 import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
-import ReplayPlayer from './ReplayPlayer'
+import { CourseButtons, CourseUnmeasuredNotice, ReplayStage } from './PreviewStage'
 import { RunButtonLabel, RunButtons } from './RunPicker'
-import StageFrame from './StageFrame'
 import { APP_VERSION, BUILD_TIME } from './lib/version'
-
-const shortLabel = (c: { label: string }) => c.label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
 
 // 以前は、ここに置いていた。画面のテストや、ほかの画面から使えるよう、lib/data.ts へ移した
 export { pickDefaultRun }
@@ -20,15 +17,6 @@ function UnmeasuredNotice({ runId, courseId }: { runId: string; courseId: string
     <div className="info" id="unmeasured" role="status">
       このモデルは、今の3コースでは、まだ計測していません（{UNMEASURED}）。
       <a className="info-link" href={`?${buildQuery(ARCHIVE_VERSION, courseId, runId)}`}>これまでの走り（{ARCHIVE_VERSION}）を見る →</a>
-    </div>
-  )
-}
-
-/** そのコースだけ計測していないモデルを選んだときの案内（コース集に後から足したコース。PPOのモデルが無い場合） */
-function CourseUnmeasuredNotice() {
-  return (
-    <div className="info" id="unmeasured" role="status">
-      このモデルは、このコースでは、まだ計測していません（{UNMEASURED}）。
     </div>
   )
 }
@@ -61,31 +49,17 @@ interface StageProps {
   real: boolean
 }
 
-/** 盤面の骨組み（読み込み中・失敗時）。旧走行は出さず、盤面上で状態が分かる表示にする（#477） */
-function StagePlaceholder({ error, onRetry }: { error: boolean; onRetry: () => void }) {
-  return (
-    <StageFrame>
-      <div className="preview-stage" aria-busy={!error}>
-        <canvas id="cv" aria-hidden="true" />
-        {error
-          ? (
-            <div className="preview-overlay preview-error" role="alert">
-              <p>データを読み込めませんでした。</p>
-              <button id="retry" type="button" onClick={onRetry}>再試行</button>
-            </div>
-          )
-          : <div className="preview-overlay preview-loading" role="status">読み込み中…</div>}
-      </div>
-    </StageFrame>
-  )
-}
-
 /** 走行の再生。計測していないモデルでは、その案内。切替中は読み込み中表示で、旧走行を再生しない（#477） */
 function Stage({ run, course, lapData, loading, error, onRetry, body, real }: StageProps) {
-  if (run?.unmeasured) return <StageFrame><UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} /></StageFrame>
-  if (error || loading || !lapData) return <StagePlaceholder error={error} onRetry={onRetry} />
-  if (!lapData.lap) return <StageFrame><CourseUnmeasuredNotice /></StageFrame>
-  return <ReplayPlayer course={lapData.course} lap={lapData.lap} dt={lapData.dt} body={body} real={real} overlayPlay />
+  let unmeasured
+  if (run?.unmeasured) unmeasured = <UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} />
+  else if (!error && !loading && lapData && !lapData.lap) unmeasured = <CourseUnmeasuredNotice />
+  return (
+    <ReplayStage
+      course={lapData?.course} lap={lapData?.lap} dt={lapData?.dt ?? 0} body={body} real={real}
+      loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={unmeasured}
+    />
+  )
 }
 
 /** アーカイブ（コース集の画面）と、固定コースの、行き来のリンク。コース選択のすぐ下に出す（#333） */
@@ -232,20 +206,6 @@ function useLap({ version, run, course, runId, courseId, shownRunId, shownCourse
     return () => { alive = false }
   }, [run, runId, course, courseId, version, source, fastestActive, shownRunId, shownCourseId, reloadKey, onError])
   return lapData
-}
-
-/** コース選択のボタン */
-function CourseButtons({ bench, courseId, onSelect }: { bench: Course[]; courseId: string; onSelect: (id: string) => void }) {
-  return (
-    <>
-      <div className="pick" id="courses-label">コース</div>
-      <div className="ctl-row chips" id="courses" role="group" aria-labelledby="courses-label" style={{ marginTop: 0 }}>
-        {bench.map((c) => (
-          <button key={c.id} data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => onSelect(c.id)}>{shortLabel(c)}</button>
-        ))}
-      </div>
-    </>
-  )
 }
 
 /** 今の選択と一致する走行だけを盤面に出す。切替中は null で、旧走行を新しい走行として再生しない（#477） */

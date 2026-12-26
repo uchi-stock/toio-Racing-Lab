@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { jobVersion } from './lib/cloudRuns'
-import { loadCatalog, loadMergedCatalog, loadPlayableCatalog, type Catalog } from './lib/data'
+import { loadCatalog, loadMergedCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { DEFAULT_VERSION, type Version } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
@@ -11,10 +11,8 @@ import {
   type Estimate, type Form, type FormSection, type Job, type Limits, type Options,
 } from './lib/training'
 import type { Run } from './lib/types'
-import type { Laps } from './lib/types'
 import { ExplanationButton } from './Explanation'
 import { RequireLogin, useSession } from './LoginButton'
-import ReplayPlayer from './ReplayPlayer'
 import Shell from './Shell'
 import { CourseCards, ModePicker, ReactionPanel, WeightsPanel } from './TrainForm'
 import { TrainGuide } from './TrainGuide'
@@ -28,12 +26,6 @@ const POLL_MS = 5000
 /** 学習画面。設定して学習を始め、しばらく待つと、固定コースのタイムが出る。「シミュレーター」で、走りを再生できる。 */
 /** APIを呼ぶときに、その時点のログインのトークンを読む（保存された値から。期限切れなら null） */
 const sessionToken = () => readSession()?.token ?? null
-
-/** 結果カードの「シミュレーター」ボタンの文字。開いていれば閉じる、読み込み中ならその旨 */
-const simLabel = (open: boolean, loading: boolean) => {
-  if (open) return 'シミュレーターを閉じる'
-  return loading ? '読み込み中…' : 'シミュレーター'
-}
 
 export default function Train() {
   const session = useSession()
@@ -50,8 +42,7 @@ export default function Train() {
   )
 }
 
-type JobCatalog = { table: Catalog; sim: Catalog }
-type Catalogs = Partial<Record<Version, JobCatalog>>
+type Catalogs = Partial<Record<Version, Catalog>>
 
 /** 学習の結果の表示に使う、固定コースの形。計測した版ごとに読む */
 function useCatalogs(jobs: Job[]): Catalogs {
@@ -60,10 +51,8 @@ function useCatalogs(jobs: Job[]): Catalogs {
   useEffect(() => {
     let alive = true
     for (const v of needed.split(',').filter(Boolean) as Version[]) {
-      // 現在の版は、表は走行履歴と同じ全パターン、シミュレーターはプレビューと同じ3本（#476）
-      const load = v === DEFAULT_VERSION
-        ? Promise.all([loadMergedCatalog(), loadPlayableCatalog(v)]).then(([table, sim]) => ({ table, sim }))
-        : loadCatalog(v).then((c) => ({ table: c, sim: c }))
+      // 現在の版の表は、走行履歴と同じ全パターン（#476）。シミュレーターは別ページで読む（#607）
+      const load = v === DEFAULT_VERSION ? loadMergedCatalog() : loadCatalog(v)
       load.then((c) => alive && setCatalogs((m) => ({ ...m, [v]: c }))).catch(console.error)
     }
     return () => {
@@ -305,58 +294,7 @@ function FixedCoursesTable({ fixed, catalog }: { fixed: Fixed; catalog: Catalog 
   )
 }
 
-/** 「シミュレーター」ボタンと、開いたときの再生（走行データは、開いたときに読む） */
-function JobSimulator({ job, catalog, api }: { job: Job; catalog: Catalog | null; api: Api }) {
-  const [sim, setSim] = useState<{ laps: Laps; courseId: string } | null>(null)
-  const [simError, setSimError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const canSim = job.evaluation_result?.has_laps !== false
-
-  const openSim = async () => {
-    if (sim) { setSim(null); return }
-    if (!api) return
-    setLoading(true)
-    setSimError('')
-    try {
-      const laps = await api.laps(job.training_id)
-      const first = catalog?.bench.find((c) => laps.laps[c.id])?.id ?? Object.keys(laps.laps)[0]
-      setSim({ laps, courseId: first })
-    } catch (e) {
-      setSimError(e instanceof ApiError ? e.message : '走行データを読み込めませんでした')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const course = sim && catalog?.bench.find((c) => c.id === sim.courseId)
-  const lap = sim?.laps.laps[sim.courseId]
-
-  return (
-    <>
-      {canSim && (
-        <button type="button" className="sim-button" data-sim={job.training_id} disabled={loading} onClick={openSim}>
-          {simLabel(sim !== null, loading)}
-        </button>
-      )}
-      {simError && <div className="login-error">{simError}</div>}
-      {sim && course && lap && catalog && (
-        <div className="sim" data-sim-panel={job.training_id}>
-          <div className="ctl-row chips sim-courses">
-            {catalog.bench.filter((c) => sim.laps.laps[c.id]).map((c) => (
-              <button key={c.id} type="button" data-course={c.id} className={c.id === sim.courseId ? 'on' : ''} onClick={() => setSim({ ...sim, courseId: c.id })}>
-                {shortCourseLabel(c.label)}
-              </button>
-            ))}
-          </div>
-          <div className="sub">{lap.completed ? `${(lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（制限時間を超えた）'}</div>
-          <ReplayPlayer course={course} lap={lap} dt={sim.laps.dt} body={catalog.body} />
-        </div>
-      )}
-    </>
-  )
-}
-
-function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onUseSettings }: { job: Job; catalog: JobCatalog | null; api: Api; highlighted?: boolean; best?: boolean; onContinue?: (job: Job) => void; onUseSettings?: (job: Job) => void }) {
+function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onUseSettings }: { job: Job; catalog: Catalog | null; api: Api; highlighted?: boolean; best?: boolean; onContinue?: (job: Job) => void; onUseSettings?: (job: Job) => void }) {
   const fixed = job.evaluation_result?.fixed
   const val = job.evaluation_result?.validation
 
@@ -383,7 +321,7 @@ function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onU
       {job.status === 'COMPLETED' && (
         <>
           <div className="run-total">固定コース <b>{summaryLine(job.evaluation_result)}</b></div>
-          {fixed && catalog && <FixedCoursesTable fixed={fixed} catalog={catalog.table} />}
+          {fixed && catalog && <FixedCoursesTable fixed={fixed} catalog={catalog} />}
           {val && (
             <div className="run-validation">
               広い道（{val.episodes}本）: 完走 {Math.round(val.wide.completion_rate * 100)}%（平均 {formatTime(val.wide.mean_lap_time)} 秒）
@@ -394,7 +332,9 @@ function JobCard({ job, catalog, api, highlighted = false, best, onContinue, onU
             <button type="button" data-use-settings={job.training_id} onClick={() => onUseSettings?.(job)}>この設定を使う</button>
           </div>
           <ExplanationButton job={job} api={api} />
-          <JobSimulator job={job} catalog={catalog?.sim ?? null} api={api} />
+          {job.evaluation_result?.has_laps !== false && (
+            <a className="sim-button" data-sim={job.training_id} href={`simulator.html?job=${encodeURIComponent(job.training_id)}&v=${jobVersion(job)}`}>シミュレーター</a>
+          )}
         </>
       )}
     </article>
