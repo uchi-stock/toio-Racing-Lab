@@ -66,12 +66,36 @@ async function checkGroup(page: Page, group: string, title: string, count: numbe
   expect(texts.size, `${title}: 選択肢ごとに、違う解説が出る`).toBe(count)
 }
 
+/** 学習の量は、タイトル右側のℹ️1つに解説を統合している（#441）。量ごとのℹ️は無い */
+async function checkModes(page: Page) {
+  await expect(page.locator('#modes > button'), '学習の量: 選択肢の数').toHaveCount(3)
+  await expect(page.locator('#modes .choice, #modes .help-btn'), '学習の量: 量ごとのℹ️は無い').toHaveCount(0)
+  const selected = () => page.locator('#modes button.on').allTextContents()
+  const before = await selected()
+  expect(before).toHaveLength(1)
+  const info = page.locator('#modes-label .help-btn')
+  await expect(info, '学習の量: ℹ️はタイトル右側に1つだけ').toHaveCount(1)
+  const box = await info.boundingBox()
+  expect(Math.min(box?.width ?? 0, box?.height ?? 0), '学習の量: ℹ️は、押しやすい大きさ').toBeGreaterThanOrEqual(44)
+  const dialog = page.locator('.sheet[role=dialog]')
+  await info.click()
+  await expect(dialog, '学習の量: ℹ️で、統合した解説が開く').toBeVisible()
+  await expect(dialog.locator('h2')).toContainText('学習の量')
+  await expect(dialog.locator('dl')).toContainText('クイック')
+  await expect(dialog.locator('dl')).toContainText('標準')
+  await expect(dialog.locator('dl')).toContainText('じっくり')
+  await dialog.getByRole('button', { name: '閉じる' }).click()
+  await expect(dialog, '学習の量: 閉じるボタンで閉じる').toBeHidden()
+  await expect(info, '閉じたら、ℹ️へフォーカスが戻る').toBeFocused()
+  expect(await selected(), '学習の量: 解説を開いて閉じても、選択は変わらない').toEqual(before)
+}
+
 test('学習の設定: 全ての選択肢に、ℹ️の解説がある。開いて閉じても、選択は変わらない（#334）', async ({ page }, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   const started = await openTrain(page)
 
-  await checkGroup(page, '#modes', '学習の量', 3)
+  await checkModes(page)
   await checkGroup(page, '#action-modes', '操作のしかた', 5)
   await page.locator('#reaction-panel summary').click()
   await checkGroup(page, '#reactions', '人間らしさ', 3)
