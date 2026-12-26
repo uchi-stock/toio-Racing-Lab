@@ -1,3 +1,11 @@
+# [1.85.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.84.1...v1.85.0) (2026-12-26)
+
+
+### Features
+
+* **results:** 走行履歴の見出しを「筑波／サーキット」に改行する（[#521](https://github.com/uchi-stock/toio-Racing-Lab/issues/521)） ([#523](https://github.com/uchi-stock/toio-Racing-Lab/issues/523)) ([01924a6](https://github.com/uchi-stock/toio-Racing-Lab/commit/01924a639e3ad80f2174235c475ce1b69a26df66))
+* **train,maze:** 学習の開始操作と迷路の再生操作を画面下部に固定表示する（[#478](https://github.com/uchi-stock/toio-Racing-Lab/issues/478)・[#482](https://github.com/uchi-stock/toio-Racing-Lab/issues/482)） ([#522](https://github.com/uchi-stock/toio-Racing-Lab/issues/522)) ([3f43f36](https://github.com/uchi-stock/toio-Racing-Lab/commit/3f43f36d18d782c95ad0a049caa27cbba912e56c))
+
 ## [1.84.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.84.0...v1.84.1) (2026-12-26)
 
 
