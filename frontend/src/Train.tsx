@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
 import { jobVersion } from './lib/cloudRuns'
-import { loadCatalog, type Catalog } from './lib/data'
+import { loadCatalog, loadMergedCatalog, loadPlayableCatalog, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import type { Version } from './lib/query'
+import { DEFAULT_VERSION, type Version } from './lib/query'
 import { formatTime, shortCourseLabel } from './lib/results'
 import {
   ApiError, STATUS_LABEL, buildRequest, configLine, defaultForm,
@@ -45,7 +45,8 @@ export default function Train() {
   )
 }
 
-type Catalogs = Partial<Record<Version, Catalog>>
+type JobCatalog = { table: Catalog; sim: Catalog }
+type Catalogs = Partial<Record<Version, JobCatalog>>
 
 /** 学習の結果の表示に使う、固定コースの形。計測した版ごとに読む */
 function useCatalogs(jobs: Job[]): Catalogs {
@@ -54,7 +55,11 @@ function useCatalogs(jobs: Job[]): Catalogs {
   useEffect(() => {
     let alive = true
     for (const v of needed.split(',').filter(Boolean) as Version[]) {
-      loadCatalog(v).then((c) => alive && setCatalogs((m) => ({ ...m, [v]: c }))).catch(console.error)
+      // 現在の版は、表は走行履歴と同じ全パターン、シミュレーターはプレビューと同じ3本（#476）
+      const load = v === DEFAULT_VERSION
+        ? Promise.all([loadMergedCatalog(), loadPlayableCatalog(v)]).then(([table, sim]) => ({ table, sim }))
+        : loadCatalog(v).then((c) => ({ table: c, sim: c }))
+      load.then((c) => alive && setCatalogs((m) => ({ ...m, [v]: c }))).catch(console.error)
     }
     return () => {
       alive = false
@@ -216,12 +221,13 @@ function FixedCoursesTable({ fixed, catalog }: { fixed: Fixed; catalog: Catalog 
     <table className="run-courses">
       <tbody>
         {catalog.bench.map((c) => {
+          const measured = c.id in fixed.lap_times
           const t = fixed.lap_times[c.id] ?? null
           const n = fixed.respawns?.[c.id]
           return (
             <tr key={c.id}>
               <td>{shortCourseLabel(c.label)}</td>
-              <td className={t == null ? 'fail' : ''}>{formatTime(t)}</td>
+              <td className={t == null ? 'fail' : ''}>{measured ? formatTime(t) : '未計測'}</td>
               <td>{n == null ? '' : `コースアウト ${n}回`}</td>
             </tr>
           )
@@ -282,7 +288,7 @@ function JobSimulator({ job, catalog, api }: { job: Job; catalog: Catalog | null
   )
 }
 
-function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api: Api }) {
+function JobCard({ job, catalog, api }: { job: Job; catalog: JobCatalog | null; api: Api }) {
   const fixed = job.evaluation_result?.fixed
   const val = job.evaluation_result?.validation
 
@@ -303,13 +309,13 @@ function JobCard({ job, catalog, api }: { job: Job; catalog: Catalog | null; api
       {job.status === 'COMPLETED' && (
         <>
           <div className="run-total">固定コース <b>{summaryLine(job.evaluation_result)}</b></div>
-          {fixed && catalog && <FixedCoursesTable fixed={fixed} catalog={catalog} />}
+          {fixed && catalog && <FixedCoursesTable fixed={fixed} catalog={catalog.table} />}
           {val && (
             <div className="run-validation">
               広い道（{val.episodes}本）: 完走 {Math.round(val.wide.completion_rate * 100)}%（平均 {formatTime(val.wide.mean_lap_time)} 秒）
             </div>
           )}
-          <JobSimulator job={job} catalog={catalog} api={api} />
+          <JobSimulator job={job} catalog={catalog?.sim ?? null} api={api} />
         </>
       )}
     </article>

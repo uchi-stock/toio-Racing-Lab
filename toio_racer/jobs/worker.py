@@ -75,7 +75,8 @@ def measure_with_factory(policy_factory, job: TrainingJob) -> tuple[dict, dict]:
     from ..learning import results  # noqa: PLC0415
 
     tc = job.training_config
-    result, laps = results.measure_fixed(policy_factory, benchmark.VERSION, tc["action_mode"], tc["reaction"])
+    result, laps = results.measure_fixed(policy_factory, benchmark.VERSION, tc["action_mode"], tc["reaction"],
+                                         courses=benchmark.load_learning_courses())
     conditions = conditions_from_track_set(job.track_set)
     validation = results.measure_validation(policy_factory, action_mode=tc["action_mode"], reaction=tc["reaction"],
                                             course_conditions=conditions.to_dict() if conditions else None)

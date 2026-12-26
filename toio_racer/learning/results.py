@@ -98,12 +98,13 @@ def measure_validation(policy_factory: PolicyFactory, *, action_mode: str, react
     return out
 
 
-def measure_fixed(policy_factory, version: str, action_mode: str, reaction: str) -> tuple[dict, dict]:
+def measure_fixed(policy_factory, version: str, action_mode: str, reaction: str, courses=None) -> tuple[dict, dict]:
     """固定コース（指定の版）で計測する。戻り値は、``(計測の結果, 走行軌跡）``。走行軌跡は、``laps_<版>.json`` と同じ形。
 
     リポジトリへの保存（``save_run``）と、クラウドの学習ジョブ（``toio_racer.jobs.worker``。#142）が、同じ計測を使う。
+    クラウド学習だけ、鈴鹿南コースを足したコース一覧を渡す（#476）。
     """
-    courses = benchmark.load(benchmark.path_for(version))
+    courses = courses or benchmark.load(benchmark.path_for(version))
     result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
     laps = {
         cid: {
