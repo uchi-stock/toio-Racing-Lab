@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: toio AI Racing Lab - 運用監視（Lambda・ECSの失敗を、メールで通知する #231）
+
+# 注意: このファイルは公開リポジトリに置く。通知先のメールアドレスは、ここに書かない。
+# デプロイのときに、GitHubのSecret（ALARM_EMAIL）から、パラメータ（NoEcho）で渡す。
+# 未登録（空）のときは、条件（HasAlarmEmail）により、通知のリソースを1つも作らない。
+# 費用: SNSのメールはほぼ無料。CloudWatch Alarmは1本で、月 約 $0.10。
+
+Parameters:
+  Prefix:
+    Type: String
+    Default: toio-lab
+    Description: 各リソース名の先頭（infra/api.yml・infra/foundation.yml と同じ）
+  AlarmEmail:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: 失敗の通知先メールアドレス（GitHubのSecret ALARM_EMAIL から渡す。空なら通知を作らない）
+
+Conditions:
+  # 通知先が渡されたときだけ、通知の仕組みを作る（未登録なら、通知の部分だけスキップ）
+  HasAlarmEmail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
+Resources:
+  # 通知の集約先。CloudWatch AlarmとEventBridgeの、どちらもここへ送る
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Condition: HasAlarmEmail
+    Properties:
+      TopicName: !Sub "${Prefix}-alarms"
+      DisplayName: !Sub "${Prefix} alarms"
+
+  # メール購読。作成後に届く確認メールのリンクを押すまでは、通知は届かない（本人の確認が要る）
+  AlarmEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlarmEmail
+    Properties:
+      Protocol: email
+      Endpoint: !Ref AlarmEmail
+      TopicArn: !Ref AlarmTopic
+
+  # CloudWatchとEventBridge（どちらもサービス主体）が、このトピックへ送れるようにする。
+  # 同じアカウントからの送信だけに限る
+  AlarmTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Condition: HasAlarmEmail
+    Properties:
+      Topics:
+        - !Ref AlarmTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAlarmAndEventPublish
+            Effect: Allow
+            Principal:
+              Service:
+                - cloudwatch.amazonaws.com
+                - events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref AlarmTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  # 学習の依頼API（Lambda）がエラーになったら通知する（Errorsが1以上）。
+  # 関数名は infra/api.yml の ApiFunction（${Prefix}-api）と合わせる
+  ApiErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: HasAlarmEmail
+    Properties:
+      AlarmName: !Sub "${Prefix}-api-errors"
+      AlarmDescription: 学習の依頼API（Lambda）でエラーが発生しました。CloudWatch Logsを確認してください。
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Sub "${Prefix}-api"
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      # 呼ばれていない間はデータが無い。それを異常とはみなさない
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref AlarmTopic
+
+  # 学習のECSタスクが、終了コード0以外で止まったら通知する。
+  # クラスター名は infra/foundation.yml の Cluster（${Prefix}-train）と合わせる。
+  # 終了コードが無い失敗（イメージ取得の失敗など、起動できなかった場合）は、ここでは拾わない
+  EcsTaskFailureRule:
+    Type: AWS::Events::Rule
+    Condition: HasAlarmEmail
+    Properties:
+      Name: !Sub "${Prefix}-ecs-task-failed"
+      Description: 学習のECSタスクが異常終了したら、SNSへ通知する（#231）
+      State: ENABLED
+      EventPattern:
+        source:
+          - aws.ecs
+        detail-type:
+          - ECS Task State Change
+        detail:
+          clusterArn:
+            - !Sub "arn:aws:ecs:${AWS::Region}:${AWS::AccountId}:cluster/${Prefix}-train"
+          lastStatus:
+            - STOPPED
+          containers:
+            exitCode:
+              - anything-but: 0
+      Targets:
+        - Id: AlarmTopic
+          Arn: !Ref AlarmTopic
+          # 生のJSONではなく、読める1文でメールに届くようにする（コンテナは train の1つだけ）
+          InputTransformer:
+            InputPathsMap:
+              exitCode: $.detail.containers[0].exitCode
+              stoppedReason: $.detail.stoppedReason
+              taskArn: $.detail.taskArn
+            InputTemplate: '"学習のECSタスクが異常終了しました。終了コード: <exitCode>／理由: <stoppedReason>／タスク: <taskArn>"'
+
+Outputs:
+  AlarmTopicArn:
+    Condition: HasAlarmEmail
+    Value: !Ref AlarmTopic
+  ApiErrorsAlarmArn:
+    Condition: HasAlarmEmail
+    Value: !GetAtt ApiErrorsAlarm.Arn
