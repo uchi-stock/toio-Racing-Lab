@@ -8,14 +8,21 @@ const POSITION = bytes(0x01, 0xc5, 0x02, 0x7f, 0x01, 0x32, 0x01, 0xbc, 0x02, 0x8
 
 function fake(opts: { failWith?: Error } = {}) {
   let notify: (d: DataView) => void = () => {}
+  let battery: (d: DataView) => void = () => {}
   let gone: () => void = () => {}
   const t = {
     connect: vi.fn(async () => { if (opts.failWith) throw opts.failWith }),
     disconnect: vi.fn(),
     onNotify: (cb: (d: DataView) => void) => { notify = cb },
+    onBattery: (cb: (d: DataView) => void) => { battery = cb },
     onDisconnect: (cb: () => void) => { gone = cb },
+    writeMotor: vi.fn(async () => {}),
+    deviceName: () => 'toio-ABC',
   } satisfies BleTransport
-  return { t, emit: (d: DataView) => act(() => notify(d)), drop: () => act(() => gone()) }
+  return {
+    t, emit: (d: DataView) => act(() => notify(d)),
+    emitBattery: (d: DataView) => act(() => battery(d)), drop: () => act(() => gone()),
+  }
 }
 
 const text = (c: HTMLElement, sel: string) => c.querySelector(sel)?.textContent ?? ''
@@ -232,6 +239,29 @@ describe('toioとの接続（確認用の画面）', () => {
     expect(text(container, '#toio-connect')).toBe('もう一度接続する')
     await click(container, '#toio-connect')
     expect(t.connect).toHaveBeenCalledTimes(2)
+  })
+
+  it('機器名・電池・位置の有効性を出し、位置が読めているときだけ低速で操作できる（#40）', async () => {
+    const { t, emit, emitBattery } = fake()
+    const { container } = render(<Toio transport={t} />)
+    await click(container, '#toio-connect')
+    expect(text(container, '#toio-device')).toBe('toio-ABC')
+    emitBattery(bytes(80))
+    expect(text(container, '#toio-battery')).toBe('80%')
+    expect(text(container, '#toio-valid')).toContain('まだ読めていません')
+    expect((container.querySelector('#toio-motor-forward') as HTMLButtonElement).disabled).toBe(true)
+    expect((container.querySelector('#toio-motor-stop') as HTMLButtonElement).disabled).toBe(false)
+    emit(POSITION)
+    expect(text(container, '#toio-valid')).toContain('有効')
+    expect((container.querySelector('#toio-motor-forward') as HTMLButtonElement).disabled).toBe(false)
+    await click(container, '#toio-motor-forward')
+    expect(t.writeMotor).toHaveBeenCalledTimes(1)
+    emit(bytes(0x03)) // マットの外: 無効表示になり、自動で停止を送る
+    expect(text(container, '#toio-valid')).toContain('無効')
+    expect((container.querySelector('#toio-motor-forward') as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect(t.writeMotor).toHaveBeenCalledTimes(2))
+    await click(container, '#toio-motor-stop')
+    expect(t.writeMotor).toHaveBeenCalledTimes(3)
   })
 
   it('画面を離れると（アンマウント）、接続を切る。接続していないなら、何もしない', async () => {
