@@ -1,3 +1,10 @@
+# [1.102.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.101.0...v1.102.0) (2026-12-26)
+
+
+### Features
+
+* **play:** コースの形にスピン・光るの指示を付けたリモコン遊びのデータをダウンロードできるようにする（[#290](https://github.com/uchi-stock/toio-Racing-Lab/issues/290)） ([#586](https://github.com/uchi-stock/toio-Racing-Lab/issues/586)) ([83d3806](https://github.com/uchi-stock/toio-Racing-Lab/commit/83d38065cf5872f9c6bb504c4531646aeb959323))
+
 # [1.101.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.100.0...v1.101.0) (2026-12-26)
 
 
