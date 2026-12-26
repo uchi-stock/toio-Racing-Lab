@@ -21,7 +21,7 @@ export const courseVersion = (version: Version, courseId: string): Version =>
 export function collectionSwitch(version: Version): { href: string; label: string } {
   return version === COLLECTION_VERSION || version === ARCHIVE_VERSION
     ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コースに戻る' }
-    : { href: `?v=${COLLECTION_VERSION}`, label: 'アーカイブ（オーバル・教習所）を見る →' }
+    : { href: `?v=${COLLECTION_VERSION}`, label: 'アーカイブを見る →' }
 }
 
 /** アーカイブの画面で、以前の固定コース（オーバル・教習所）を選んでいるか */
