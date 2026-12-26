@@ -217,7 +217,7 @@ test('似た過去の結果: 近い順に最大3件。全く同じ設定には�
   await items.first().getByRole('button', { name: 'この設定を使う' }).click()
   const notice = page.locator('#imported')
   await expect(notice).toContainText('の設定を入れました')
-  await expect(page.locator('#imported-diffs'), '差分はモーダルを開かなくても分かる').toContainText('学習の量: 標準')
+  await expect(page.locator('#imported-diffs'), '差分はモーダルを開かなくても分かる').toContainText('コース: 難しい')
   await expect(page.locator('#imported-undo')).toBeVisible()
   await expect(page.locator('#imported-reset')).toBeVisible()
   await expect(notice, '長い説明は、画面の上に出さない（#337）').not.toContainText('自動では始まりません')
