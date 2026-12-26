@@ -52,6 +52,98 @@ function PoseRows({ pose }: { pose: Pose }) {
   )
 }
 
+/** 画面上部の大きな状態表示（#481）。診断情報は、この下にまとめる。 */
+function StatusHero({ link, id }: { link: LinkState; id: IdState }) {
+  return (
+    <div className="toio-status-hero" id="toio-status-hero" data-state={link} role="status">
+      <span className="toio-status-label">接続の状態</span>
+      <strong id="toio-link">{LINK_LABELS[link]}</strong>
+      <span id="toio-id">{ID_LABELS[id]}</span>
+    </div>
+  )
+}
+
+/** 座標などの診断情報（#481）。状態表示の下にまとめる。 */
+function Diagnostics({ pose, rateHz, age }: { pose: Pose | null; rateHz: number | null; age: number | null }) {
+  return (
+    <>
+      <h2>診断情報</h2>
+      <dl className="run-params" id="toio-status">
+        {pose && <PoseRows pose={pose} />}
+        <dt>通知の頻度</dt>
+        <dd id="toio-rate">{rateHz == null ? '—' : `${rateHz.toFixed(1)} 回／秒`}</dd>
+        <dt>最後の受信</dt>
+        <dd id="toio-age">{age == null ? '—' : `${(age / 1000).toFixed(1)} 秒前`}</dd>
+      </dl>
+    </>
+  )
+}
+
+/** このページのURLをコピーする。Clipboard APIが使えないときは、一時的な入力欄で試す（#481）。 */
+async function copyPageUrl(): Promise<boolean> {
+  const url = location.href
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+      return true
+    }
+  } catch {
+    // 下の方法で、もう一度試す
+  }
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = url
+    ta.style.position = 'fixed'
+    ta.style.opacity = '0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    ta.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/** 非対応ブラウザから、Bluefyへ移る案内（#481）。URLコピーと、移行の手順をその場に出す。 */
+function UnsupportedGuide() {
+  const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle')
+  return (
+    <div className="info toio-guide" id="toio-unsupported" role="status">
+      <div>このブラウザでは、toioに接続できません（Web Bluetoothが使えません）。iPhoneでは、Web Bluetoothに対応したブラウザアプリ（例: Bluefy）で、このページを開いてください。</div>
+      <ol className="toio-steps">
+        <li>下のボタンで、このページのURLをコピーする</li>
+        <li>Bluefyを開く（入っていないときは、App Storeで入れる）</li>
+        <li>コピーしたURLを貼って開き、「toioに接続する」を押す</li>
+      </ol>
+      <button
+        type="button" id="toio-copy-url"
+        onClick={() => { void copyPageUrl().then((ok) => setCopied(ok ? 'done' : 'failed')) }}
+      >
+        このページのURLをコピー
+      </button>
+      {copied === 'done' && <div id="toio-copied" role="status">コピーしました。Bluefyを開いて、URLを貼ってください。</div>}
+      {copied === 'failed' && <div id="toio-copied" role="status">コピーできませんでした。下のURLを長押ししてコピーしてください。</div>}
+      <div className="toio-url" id="toio-url">{location.href}</div>
+    </div>
+  )
+}
+
+/** 接続エラー・切断のときの、確認の順序（#481）。再接続のボタンは、この直下に出る。 */
+function Troubleshoot({ link }: { link: LinkState }) {
+  return (
+    <div className="info toio-guide" id="toio-troubleshoot">
+      <div>{link === 'disconnected' ? '切断されました。次の順に確かめて、もう一度接続してください。' : '次の順に確かめて、もう一度接続してください。'}</div>
+      <ol className="toio-steps">
+        <li>toioの電源が入っているか</li>
+        <li>この端末のBluetoothがオンか</li>
+        <li>toioがこの端末の近くにあるか</li>
+        <li>toioがマットの上に、平らに置かれているか</li>
+      </ol>
+    </div>
+  )
+}
+
 /**
  * ``transport`` を渡すと、その接続を使う（試験用の偽物）。渡さないと、ブラウザの Web Bluetooth を使う。
  * Web Bluetooth が無いブラウザ（iOS Safari）では、接続できない旨を出す（例外にしない）。
@@ -65,32 +157,21 @@ export default function Toio({ transport }: { transport?: BleTransport | null })
   const age = snap.lastAt == null ? null : Math.max(0, now - snap.lastAt)
   const stale = snap.link === 'connected' && snap.id === 'position' && age != null && age > STALE_MS
   const busy = snap.link === 'connecting' || snap.link === 'connected'
+  const retry = snap.link === 'error' || snap.link === 'disconnected'
   return (
     <Shell>
       <h2>toioとの接続（確認用）</h2>
-      <div className="info" id="toio-privacy">位置の情報は、この端末の中だけで使います。外へは送りません。ログインも、要りません。</div>
-      {snap.link === 'unsupported' && (
-        <div className="info" id="toio-unsupported" role="status">
-          このブラウザでは、toioに接続できません（Web Bluetoothが使えません）。iPhoneでは、Web Bluetoothに対応したブラウザアプリ（例: Bluefy）で、このページを開いてください。
-        </div>
-      )}
+      <StatusHero link={snap.link} id={snap.id} />
+      {stale && <div className="info" id="toio-stale" role="status">位置の通知が止まっています。toioが、マットの上にいるか、確かめてください。</div>}
+      {snap.link === 'unsupported' && <UnsupportedGuide />}
+      {snap.error && <div className="login-error" id="toio-error" role="alert">{snap.error}</div>}
+      {retry && <Troubleshoot link={snap.link} />}
       <div className="ctl-row">
-        <button type="button" id="toio-connect" disabled={snap.link === 'unsupported' || busy} onClick={() => link.connect()}>toioに接続する</button>
+        <button type="button" id="toio-connect" disabled={snap.link === 'unsupported' || busy} onClick={() => link.connect()}>{retry ? 'もう一度接続する' : 'toioに接続する'}</button>
         <button type="button" id="toio-disconnect" disabled={!busy} onClick={() => link.disconnect()}>切断する</button>
       </div>
-      {snap.error && <div className="login-error" id="toio-error" role="alert">{snap.error}</div>}
-      <dl className="run-params" id="toio-status">
-        <dt>接続の状態</dt>
-        <dd id="toio-link">{LINK_LABELS[snap.link]}</dd>
-        <dt>位置の読み取り</dt>
-        <dd id="toio-id">{ID_LABELS[snap.id]}</dd>
-        {snap.pose && <PoseRows pose={snap.pose} />}
-        <dt>通知の頻度</dt>
-        <dd id="toio-rate">{snap.rateHz == null ? '—' : `${snap.rateHz.toFixed(1)} 回／秒`}</dd>
-        <dt>最後の受信</dt>
-        <dd id="toio-age">{age == null ? '—' : `${(age / 1000).toFixed(1)} 秒前`}</dd>
-      </dl>
-      {stale && <div className="info" id="toio-stale" role="status">位置の通知が止まっています。toioが、マットの上にいるか、確かめてください。</div>}
+      <div className="info" id="toio-privacy">位置の情報は、この端末の中だけで使います。外へは送りません。ログインも、要りません。</div>
+      <Diagnostics pose={snap.pose} rateHz={snap.rateHz} age={age} />
       <PrintCheck pose={snap.pose} />
       <div className="run-note">座標の単位は、ミリメートルではありません（toio独自。縮尺は、1ユニット≒1.38mmの導出値で、実機で確かめる途中です）。</div>
     </Shell>

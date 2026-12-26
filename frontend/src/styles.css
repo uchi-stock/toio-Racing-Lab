@@ -130,19 +130,60 @@ td.sum { padding: 9px 4px; }
 td.created { padding: 9px 4px; }
 .created-line { display: block; }
 
-/* 手動運転 */
+/* 手動運転（#479: コース・時間・パッド・開始／再走を、スマホの1画面に収める） */
 .play, .play * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.play canvas { touch-action: none; }
-.play .stat { font-size: 1rem; margin: 8px 0; }
+.play .sub { margin: 4px 0 8px; }
+.play-stage { display: flex; flex-direction: column; gap: 6px; }
+.play-course { position: relative; }
+.play canvas { touch-action: none; width: min(100%, calc(36dvh * 297 / 210)); }
+.play .stat { font-size: 1rem; margin: 0; align-items: center; min-height: 34px; gap: 8px; }
+.play #time { font-weight: 700; font-size: 1.1rem; }
 #state { color: var(--app-accent); font-weight: 700; }
-.pads { display: flex; gap: 12px; margin-top: 6px; }
-.pad { flex: 1; height: 150px; border-radius: 14px; background: #2a2f3a; position: relative; touch-action: none; overflow: hidden; }
-.pad span { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: .8rem; color: var(--app-muted); }
+.play-interrupt { flex: none; min-height: 34px; padding: 0 12px; font-size: .8rem; background: transparent; border: 1px solid #4a5162; color: var(--app-muted); }
+.pads { display: flex; gap: 12px; margin-top: 0; }
+.pad { flex: 1; height: clamp(128px, 24dvh, 180px); border-radius: 14px; background: #2a2f3a; position: relative; touch-action: none; overflow: hidden; }
+.pad span { position: absolute; left: 0; right: 0; text-align: center; font-size: .8rem; color: var(--app-muted); pointer-events: none; }
+.pad .pad-label { top: 8px; }
+.pad .pad-forward { top: 30px; color: #9fd3a8; font-weight: 700; }
+.pad .pad-stop { top: calc(50% - .65em); left: auto; right: 8px; }
+.pad .pad-back { bottom: 10px; color: #ff9a9a; font-weight: 700; }
+.pad .dead-zone { position: absolute; left: 0; right: 0; top: 44%; height: 12%; background: rgba(255, 190, 60, .14); }
 .pad .mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #4a5162; }
 .pad .knob { position: absolute; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; top: 50%; border-radius: 50%; background: #3c7bff; opacity: .9; }
-#go { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
+.play-actions { margin-top: 0; }
+#go { flex: 2; min-height: 52px; font-size: 1.05rem; background: #3c7bff; color: #fff; font-weight: 700; }
+#go:disabled { opacity: .55; }
 #result { font-size: 1rem; line-height: 1.8; margin-top: 10px; }
 #result b { color: var(--app-accent); }
+.play-result { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--app-accent); border-radius: 12px; background: rgba(30, 33, 40, .94); line-height: 1.6; }
+#again { display: block; width: 100%; min-height: 48px; margin-top: 8px; background: #3c7bff; color: #fff; font-weight: 700; font-size: 1.05rem; }
+.play-howto { margin-top: 10px; }
+.play-pickers { margin-top: 8px; }
+.play-pickers summary { min-height: 44px; display: flex; align-items: center; color: #8ab4f8; font-weight: 700; cursor: pointer; }
+.play-pickers h2 { margin-top: 12px; }
+.play-pickers button:disabled, .play-pickers select:disabled { opacity: .55; }
+@media (max-height: 700px) {
+  .play canvas { width: min(100%, calc(30dvh * 297 / 210)); }
+  .pad { height: clamp(112px, 21dvh, 150px); }
+}
+
+/* toio接続（#481: 状態を大きく上に、診断は下に。非対応時はURLコピーと移行手順） */
+.toio-status-hero { margin-top: 10px; padding: 14px; border: 2px solid #4a5162; border-radius: 12px; background: #252a35; display: grid; gap: 4px; }
+.toio-status-label { font-size: .8rem; color: var(--app-muted); }
+.toio-status-hero strong { font-size: 1.35rem; line-height: 1.35; }
+.toio-status-hero #toio-id { color: var(--app-muted); font-size: .9rem; }
+.toio-status-hero[data-state="connected"] { border-color: #3e6b47; }
+.toio-status-hero[data-state="connected"] strong { color: #9fd3a8; }
+.toio-status-hero[data-state="connecting"] { border-color: var(--app-accent); }
+.toio-status-hero[data-state="error"], .toio-status-hero[data-state="disconnected"], .toio-status-hero[data-state="unsupported"] { border-color: #8a4a42; }
+.toio-status-hero[data-state="error"] strong, .toio-status-hero[data-state="disconnected"] strong, .toio-status-hero[data-state="unsupported"] strong { color: #ff9a9a; }
+#toio-stale { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: #3a3320; color: #ffd479; }
+.toio-guide { margin-top: 10px; padding: 12px; border-radius: 12px; background: #252a35; color: var(--app-fg); }
+.toio-steps { margin: 8px 0 0; padding-left: 1.4em; line-height: 1.8; }
+#toio-copy-url { display: block; width: 100%; min-height: 48px; margin-top: 10px; background: #3c7bff; color: #fff; font-weight: 700; }
+#toio-copied { margin-top: 8px; color: #9fd3a8; }
+.toio-url { margin-top: 8px; padding: 8px; border-radius: 8px; background: var(--app-bg); color: var(--app-muted); font-size: .8rem; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#toio-privacy { margin-top: 10px; }
 .archive { margin-top: 8px; }
 .archive summary { min-height: 44px; display: flex; align-items: center; color: #9aa3b5; font-size: 14px; cursor: pointer; }
 

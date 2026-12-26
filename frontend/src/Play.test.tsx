@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Play from './Play'
+import Play, { PlayStage } from './Play'
+import { snapPadValue } from './PlayPad'
 import type { Run } from './lib/types'
 
 const course = (id: string, label: string) => ({ id, label, width: 20, length: 600, min_radius_ratio: 1.2, centerline: [[0, 0], [200, 0], [200, 100], [0, 100]] as [number, number][] })
@@ -45,6 +46,37 @@ describe('Play（手動運転）', () => {
     expect(container.querySelector('#courses button.on')?.textContent).toBe('箱')
     expect(container.querySelector('.tabs a.on')?.textContent).toBe('手動運転')
     expect(container.querySelector('#go')?.textContent).toBe('▶ スタート（3秒前から）')
+    // #479: 選択は折りたたみ、説明は開始前だけ、パッドに前進・後退・停止を明示
+    expect(container.querySelector('#play-pickers summary')?.textContent).toContain('コース・ゴーストを選ぶ')
+    expect((container.querySelector('#play-pickers') as HTMLDetailsElement).open).toBe(false)
+    expect(container.querySelector('#play-howto')?.textContent).toContain('前進')
+    expect(container.querySelector('#padL .pad-forward')?.textContent).toContain('前進')
+    expect(container.querySelector('#padL .pad-back')?.textContent).toContain('後退')
+    expect(container.querySelector('#padL .pad-stop')?.textContent).toBe('停止')
+    expect(container.querySelector('#interrupt')).toBeNull()
+  })
+
+  it('パッド中央の不感帯は停止に吸着する（#479）', () => {
+    expect(snapPadValue(0)).toBe(0)
+    expect(snapPadValue(0.05)).toBe(0)
+    expect(snapPadValue(-0.07)).toBe(0)
+    expect(snapPadValue(0.2)).toBeCloseTo(0.2)
+    expect(snapPadValue(-2)).toBe(-1)
+  })
+
+  it('結果はコース上のシートに大きく出し、その場で「もう一度」できる（#479）', () => {
+    const onStart = vi.fn()
+    const { container } = render(
+      <PlayStage
+        canvasRef={{ current: null }} ui={{ time: '4.20 秒', banner: 'ゴール!' }} pads={[0, 0]} setPad={() => {}}
+        label="↻ もう一度" onStart={onStart} startDisabled={false} phase="done" onInterrupt={() => {}}
+        result={[['あなた: ', { b: '4.20 秒' }], [{ b: 'AIに勝ちました！' }, '（1.00 秒差）']]}
+      />,
+    )
+    expect(container.querySelector('.play-course #result')?.textContent).toContain('4.20 秒')
+    expect(container.querySelector('#result')?.textContent).toContain('AIに勝ちました')
+    fireEvent.click(container.querySelector('#again') as HTMLElement)
+    expect(onStart).toHaveBeenCalledTimes(1)
   })
 
   it('コース集（?v=k1）では、コース集のデータと走りを読み、固定コースとの行き来のリンクを出す（#63）', async () => {
@@ -117,11 +149,24 @@ describe('Play（手動運転）', () => {
     await waitFor(() => expect(container.querySelector('#sub')?.textContent).toContain('自己ベスト 12.35 秒'))
   })
 
-  it('スタートを押すと、カウントが始まる。AIを選び直すと、スタート前に戻る', async () => {
+  it('スタートを押すと、カウントが始まる。走行中は再スタートと選択を無効にし、中断で戻れる（#479）', async () => {
     const { container } = await loaded()
     fireEvent.click(container.querySelector('#go') as HTMLElement)
     expect(hook().state()?.phase).toBe('count')
     await waitFor(() => expect(container.querySelector('#state')?.textContent).toBe('3'))
+    expect((container.querySelector('#go') as HTMLButtonElement).disabled).toBe(true)
+    expect(container.querySelector('#play-howto')).toBeNull() // 説明は開始前だけ
+    expect((container.querySelector('#courses button') as HTMLButtonElement).disabled).toBe(true)
+    expect((container.querySelector('#ghost') as HTMLSelectElement).disabled).toBe(true)
+    fireEvent.click(container.querySelector('#interrupt') as HTMLElement)
+    await waitFor(() => expect(hook().state()?.phase).toBe('ready'))
+    expect((container.querySelector('#go') as HTMLButtonElement).disabled).toBe(false)
+    expect(container.querySelector('#interrupt')).toBeNull()
+    expect(container.querySelector('#play-howto')).not.toBeNull()
+  })
+
+  it('開始前にAIを選び直すと、スタート前に戻る', async () => {
+    const { container } = await loaded()
     fireEvent.change(container.querySelector('#ghost') as HTMLElement, { target: { value: '' } })
     await waitFor(() => expect(hook().state()?.phase).toBe('ready'))
   })

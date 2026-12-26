@@ -3,10 +3,11 @@ import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from '
 import { getJson, loadPlayableCatalog, type Catalog } from './lib/data'
 import {
   DEFAULT_VEHICLE, DT, createGame, ghostFrame, pickDefaultGhost, prepareTrack, resultLines, startGame, stepGame, timeText,
-  type Game, type Ghost, type Line,
+  type Game, type Ghost, type Line, type Phase,
 } from './lib/play'
 import { ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, sourceVersion, type Version } from './lib/query'
 import type { Laps } from './lib/types'
+import { Pad, snapPadValue } from './PlayPad'
 import RunPicker from './RunPicker'
 import { RequireLogin } from './LoginButton'
 import Shell from './Shell'
@@ -18,42 +19,6 @@ const bestKey = (courseId: string) => `toio-best-${courseId}`
 function readBest(courseId: string): number | null {
   const v = parseFloat(localStorage.getItem(bestKey(courseId)) ?? '')
   return Number.isFinite(v) ? v : null
-}
-
-const clamp = (v: number) => Math.max(-1, Math.min(1, v))
-
-/** 左右のモーターのパッド。上に押すと前進、下に押すと後退。離すと止まる。 */
-function Pad({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (v: number) => void }) {
-  const dragging = useRef(false)
-  const fromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    return clamp(-((e.clientY - r.top) / r.height - 0.5) / 0.38)
-  }
-  const release = () => {
-    dragging.current = false
-    onChange(0)
-  }
-  return (
-    <div
-      className="pad"
-      id={id}
-      onPointerDown={(e) => {
-        dragging.current = true
-        e.currentTarget.setPointerCapture?.(e.pointerId)
-        onChange(fromEvent(e))
-        e.preventDefault()
-      }}
-      onPointerMove={(e) => {
-        if (dragging.current) onChange(fromEvent(e))
-      }}
-      onPointerUp={release}
-      onPointerCancel={release}
-    >
-      <span>{label}</span>
-      <div className="mid" />
-      <div className="knob" style={{ top: `${50 - value * 38}%` }} />
-    </div>
-  )
 }
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
@@ -229,17 +194,18 @@ interface PickerProps {
   ghostId: string
   setGhostId: (id: string) => void
   onGhostChanged: () => void
+  disabled: boolean
 }
 
-/** コース選びと、勝負するAI（ゴースト）選び */
-function PlayPickers({ catalog, version, courseId, setCourseId, ghostId, setGhostId, onGhostChanged }: PickerProps) {
+/** コース選びと、勝負するAI（ゴースト）選び。開始前の折りたたみの中に置き、走行中は変えられない（#479） */
+function PlayPickers({ catalog, version, courseId, setCourseId, ghostId, setGhostId, onGhostChanged, disabled }: PickerProps) {
   const other = collectionSwitch(version)
   return (
     <>
         <h2>コース</h2>
         <div className="ctl-row" id="courses">
           {catalog?.bench.map((c) => (
-            <button key={c.id} type="button" data-id={c.id} className={c.id === courseId ? 'on' : ''} onClick={() => setCourseId(c.id)}>
+            <button key={c.id} type="button" data-id={c.id} disabled={disabled} className={c.id === courseId ? 'on' : ''} onClick={() => setCourseId(c.id)}>
               {c.label}
             </button>
           ))}
@@ -248,6 +214,7 @@ function PlayPickers({ catalog, version, courseId, setCourseId, ghostId, setGhos
         <h2>勝負するAI（ゴースト）</h2>
         <RunPicker
           id="ghost"
+          disabled={disabled}
           runs={catalog?.runs ?? []}
           value={ghostId}
           none="なし（ひとりで走る）"
@@ -280,28 +247,100 @@ interface StageProps {
   onStart: () => void
   startDisabled: boolean
   result: Line[]
+  phase: Phase
+  onInterrupt: () => void
 }
 
-/** 走行の画面: コース・時間・左右のパッド・スタートボタン・結果 */
-function PlayStage({ canvasRef, ui, pads, setPad, label, onStart, startDisabled, result }: StageProps) {
+/**
+ * 走行の1画面: コース・時間・左右のパッド・開始／再走ボタン（#479）。
+ * 結果はコース上のシートに大きく出し、その場で「もう一度」できる。
+ * 走行中は開始ボタンを無効にし、中断はパッドから離れた時間の行の小さなボタンに分ける。
+ */
+export function PlayStage({ canvasRef, ui, pads, setPad, label, onStart, startDisabled, result, phase, onInterrupt }: StageProps) {
+  const active = phase === 'count' || phase === 'run' || phase === 'spin'
   return (
-    <>
-        <canvas id="cv" ref={canvasRef} />
+    <div className="play-stage">
+        <div className="play-course">
+          <canvas id="cv" ref={canvasRef} />
+          {result.length > 0 && (
+            <div id="result" className="play-result" role="status">
+              {result.map((line, i) => <div key={i}>{renderLine(line)}</div>)}
+              <button id="again" type="button" onClick={onStart}>{AGAIN_LABEL}</button>
+            </div>
+          )}
+        </div>
         <div className="stat">
           <span id="time">{ui.time}</span>
           <span id="state">{ui.banner}</span>
+          {active && <button id="interrupt" type="button" className="play-interrupt" onClick={onInterrupt}>中断</button>}
         </div>
         <div className="pads">
           <Pad id="padL" label="左モーター" value={pads[0]} onChange={(v) => setPad(0, v)} />
           <Pad id="padR" label="右モーター" value={pads[1]} onChange={(v) => setPad(1, v)} />
         </div>
-        <div className="info">左右のパッドを、上に押すと前進、下に押すと後退します。離すと止まります。両方を上に押して直進、片方だけ押して曲がります。</div>
-        <div className="ctl-row">
+        <div className="ctl-row play-actions">
           <button id="go" type="button" onClick={onStart} disabled={startDisabled}>{label}</button>
         </div>
-        <div id="result">{result.map((line, i) => <div key={i}>{renderLine(line)}</div>)}</div>
+    </div>
+  )
+}
+
+/** 走行中（カウント・走行・スピン）か。開始ボタンと選択欄を止める判定（#479） */
+const isActivePhase = (phase: Phase) => phase === 'count' || phase === 'run' || phase === 'spin'
+
+/** 開始ボタンの文字。走行中は押せないことが分かる文字にする（#479） */
+function startLabel(phase: Phase): string {
+  if (phase === 'done') return AGAIN_LABEL
+  if (phase === 'count') return 'カウント中…'
+  return isActivePhase(phase) ? '走行中…' : START_LABEL
+}
+
+interface ExtrasProps extends PickerProps {
+  phase: Phase
+  course: BenchCourse | null
+}
+
+/** 1画面の下: 開始前だけの説明と、コース・ゴーストの折りたたみ（#479） */
+function PlayExtras({ phase, course, ...pickers }: ExtrasProps) {
+  return (
+    <>
+        {phase === 'ready' && (
+          <div className="info play-howto" id="play-howto">左右のパッドを、上に押すと前進、下に押すと後退します。中央と、離したときは止まります。両方を上に押して直進、片方だけ押して曲がります。</div>
+        )}
+        <details className="play-pickers" id="play-pickers">
+          <summary>コース・ゴーストを選ぶ{course ? `（${course.label}）` : ''}</summary>
+          <PlayPickers {...pickers} />
+          <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
+        </details>
     </>
   )
+}
+
+/** 自己ベスト（コースごと。localStorageに残す） */
+function useBest(course: BenchCourse | null) {
+  const [best, setBest] = useState<number | null>(null)
+  const [bestFor, setBestFor] = useState<string | null>(null)
+  if (course && bestFor !== course.id) {
+    setBestFor(course.id)
+    setBest(readBest(course.id))
+  }
+  const saveBest = useCallback((id: string, value: number) => {
+    localStorage.setItem(bestKey(id), String(value))
+    setBest(value)
+  }, [])
+  return { best, saveBest }
+}
+
+/** 左右のパッドの入力（中央の不感帯で吸着。キーボードは左 W/S、右 I/K） */
+function usePads(inputRef: RefObject<[number, number]>) {
+  const [pads, setPads] = useState<[number, number]>([0, 0])
+  const setPad = useCallback((idx: 0 | 1, raw: number) => {
+    const v = snapPadValue(raw)
+    inputRef.current[idx] = v
+    setPads((p) => (idx === 0 ? [v, p[1]] : [p[0], v]))
+  }, [inputRef])
+  useKeyPads(setPad)
+  return { pads, setPads, setPad }
 }
 
 function PlayGame() {
@@ -313,9 +352,7 @@ function PlayGame() {
   const ghostId = pickedGhost ?? (catalog ? pickDefaultGhost(catalog.runs).id : '')
   const [ui, setUi] = useState({ time: '0.00 秒', banner: '' })
   const [result, setResult] = useState<Line[]>([])
-  const [label, setLabel] = useState(START_LABEL)
-  const [best, setBest] = useState<number | null>(null)
-  const [pads, setPads] = useState<[number, number]>([0, 0])
+  const [phase, setPhase] = useState<Phase>('ready')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const gameRef = useRef<Game | null>(null)
   const inputRef = useRef<[number, number]>([0, 0])
@@ -327,6 +364,8 @@ function PlayGame() {
   const edges = useMemo(() => (course ? makeEdges(course) : null), [course])
   const view = useMemo(() => (course ? makeView(course) : null), [course])
   const vehicle = catalog?.vehicle ?? DEFAULT_VEHICLE
+  const { best, saveBest } = useBest(course)
+  const { pads, setPads, setPad } = usePads(inputRef)
 
   const trackRef = useRef(track)
   const courseRef = useRef(course)
@@ -336,59 +375,51 @@ function PlayGame() {
   }, [track, course])
   const begin = useCallback((make: typeof createGame) => {
     if (!trackRef.current) return
-    gameRef.current = make(trackRef.current)
+    const g = make(trackRef.current)
+    gameRef.current = g
     reportedRef.current = false
+    inputRef.current = [0, 0]
+    setPads([0, 0])
     setResult([])
-  }, [])
+    setUi({ time: '0.00 秒', banner: '' })
+    setPhase(g.phase)
+  }, [setPads])
   const resetGame = useCallback(() => begin(createGame), [begin])
   const start = useCallback(() => begin(startGame), [begin])
   useDebugHook(useMemo(() => ({ setInput: (l: number, r: number) => { inputRef.current = [l, r] }, state: () => gameRef.current, course: () => courseRef.current, start, DT }), [start]))
 
-  // コースを選んだら、最初から（自己ベストと、ボタンの文字も、そのコースのものに戻す）
+  // コースを選んだら、最初から（自己ベストも、そのコースのものに戻す）
   useEffect(() => { if (course) resetGame() }, [course, resetGame])
-  const [bestFor, setBestFor] = useState<string | null>(null)
-  if (course && bestFor !== course.id) {
-    setBestFor(course.id)
-    setBest(readBest(course.id))
-    setLabel(START_LABEL)
-  }
 
   const onDone = useCallback((g: Game, id: string) => {
     const { lines, best: nb } = resultLines(g, ghostRef.current, readBest(id))
-    if (nb != null) {
-      localStorage.setItem(bestKey(id), String(nb))
-      setBest(nb)
-    }
+    if (nb != null) saveBest(id, nb)
     setResult(lines)
-    setLabel(AGAIN_LABEL)
-  }, [ghostRef])
+    setPhase('done')
+  }, [ghostRef, saveBest])
   const onFrame = useCallback((g: Game) => {
     const time = timeText(g, ghostRef.current)
     setUi((u) => (u.time === time && u.banner === g.banner ? u : { time, banner: g.banner }))
+    setPhase((p) => (p === g.phase ? p : g.phase))
   }, [ghostRef])
   useGameLoop({ track, edges, view, course, vehicle, gameRef, inputRef, ghostRef, canvasRef, reportedRef, onDone, onFrame })
 
-  // 入力（左右のパッド。パソコンのキーボードは、左 W/S、右 I/K）
-  const setPad = useCallback((idx: 0 | 1, v: number) => {
-    inputRef.current[idx] = v
-    setPads((p) => (idx === 0 ? [v, p[1]] : [p[0], v]))
-  }, [])
-  useKeyPads(setPad)
-
   if (error) return <div id="msg">データを読み込めませんでした。</div>
+  const active = isActivePhase(phase)
   return (
     <>
       <div className="play">
         <h2 style={{ marginTop: 12 }}>人が走る（AIと勝負）</h2>
         <div className="sub" id="sub">{courseSubtitle(course, best)}</div>
         <PlayStage
-          canvasRef={canvasRef} ui={ui} pads={pads} setPad={setPad} label={label} onStart={start} startDisabled={!track} result={result}
+          canvasRef={canvasRef} ui={ui} pads={pads} setPad={setPad} label={startLabel(phase)} onStart={start}
+          startDisabled={!track || active} result={result} phase={phase} onInterrupt={resetGame}
         />
-        <PlayPickers
-          catalog={catalog} version={version} courseId={courseId} setCourseId={setCourseId} ghostId={ghostId} setGhostId={setGhostId}
+        <PlayExtras
+          phase={phase} course={course} catalog={catalog} version={version} courseId={courseId} setCourseId={setCourseId}
+          ghostId={ghostId} setGhostId={setGhostId} disabled={active}
           onGhostChanged={() => { if (gameRef.current && gameRef.current.phase !== 'run') resetGame() }}
         />
-        <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
       </div>
     </>
   )

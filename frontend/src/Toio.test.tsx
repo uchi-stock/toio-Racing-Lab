@@ -84,6 +84,25 @@ describe('toioとの接続（確認用の画面）', () => {
     expect((container.querySelector('#toio-connect') as HTMLButtonElement).disabled).toBe(true)
     expect((container.querySelector('#toio-disconnect') as HTMLButtonElement).disabled).toBe(true)
     expect(container.querySelector('#toio-pose')).toBeNull()
+    // #481: 状態は大きく上に、URLコピーと移行手順をその場に出す
+    expect(container.querySelector('#toio-status-hero #toio-link')).not.toBeNull()
+    expect(text(container, '#toio-copy-url')).toBe('このページのURLをコピー')
+    expect(text(container, '#toio-unsupported')).toContain('Bluefyを開く')
+    expect(text(container, '#toio-unsupported')).toContain('URLを貼って開き')
+    expect(text(container, '#toio-url')).toContain('/toio.html')
+  })
+
+  it('非対応時は、URLをコピーでき、コピーした旨を出す（#481）', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    try {
+      const { container } = render(<Toio />)
+      await click(container, '#toio-copy-url')
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/toio.html'))
+      await waitFor(() => expect(text(container, '#toio-copied')).toContain('コピーしました'))
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+    }
   })
 
   it('ログイン不要で、位置情報を外へ送らない旨を出す。ログインの入口（ログイン前）の下に、画面がある', () => {
@@ -131,6 +150,8 @@ describe('toioとの接続（確認用の画面）', () => {
     expect(container.querySelector('#toio-stale')).toBeNull()
     await act(async () => { vi.advanceTimersByTime(3000) })
     expect(text(container, '#toio-stale')).toContain('通知が止まっています')
+    // #481: 警告は詳細一覧の下ではなく、状態表示の直下
+    expect(container.querySelector('#toio-stale')?.previousElementSibling?.id).toBe('toio-status-hero')
     emit(POSITION) // 再開したら、消える
     await act(async () => { vi.advanceTimersByTime(500) })
     expect(container.querySelector('#toio-stale')).toBeNull()
@@ -142,6 +163,12 @@ describe('toioとの接続（確認用の画面）', () => {
     await click(container, '#toio-connect')
     drop()
     expect(text(container, '#toio-link')).toBe('切断されました')
+    // #481: 切断時は確認項目と「もう一度接続する」を出す
+    expect(text(container, '#toio-troubleshoot')).toContain('電源')
+    expect(text(container, '#toio-troubleshoot')).toContain('Bluetooth')
+    expect(text(container, '#toio-troubleshoot')).toContain('近く')
+    expect(text(container, '#toio-troubleshoot')).toContain('マットの上')
+    expect(text(container, '#toio-connect')).toBe('もう一度接続する')
     await click(container, '#toio-connect')
     expect(text(container, '#toio-link')).toBe('接続しています')
     await click(container, '#toio-disconnect')
@@ -157,6 +184,13 @@ describe('toioとの接続（確認用の画面）', () => {
     expect(text(container, '#toio-error')).toContain('toioに接続できませんでした')
     expect(container.textContent).not.toContain('internal secret detail')
     expect(text(container, '#toio-link')).toBe('接続できませんでした')
+    // #481: エラー時は確認の順序と「もう一度接続する」を出し、押すと再試行する
+    expect(text(container, '#toio-troubleshoot')).toContain('電源')
+    expect(text(container, '#toio-troubleshoot')).toContain('Bluetooth')
+    expect(text(container, '#toio-troubleshoot')).toContain('マットの上')
+    expect(text(container, '#toio-connect')).toBe('もう一度接続する')
+    await click(container, '#toio-connect')
+    expect(t.connect).toHaveBeenCalledTimes(2)
   })
 
   it('画面を離れると（アンマウント）、接続を切る。接続していないなら、何もしない', async () => {
