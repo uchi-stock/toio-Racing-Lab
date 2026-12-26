@@ -64,11 +64,13 @@ export default function UpdateNotifier({ indexUrl, pollIntervalMs = 5 * 60 * 100
 
   if (!updateAvailable) return null;
 
-  // 下部固定のタブ（#487）と重ならないよう、タブの上に置く
+  // 下部固定のタブ（#487）と重ならないよう、タブの上に置く。
+  // start-50 のまま幅が自動だと、枠が画面右半分までに制限されて文言が
+  // 縦に潰れるため、画面幅いっぱい（上限あり）まで枠を広げる（#569）
   return (
-    <div className="position-fixed bottom-0 start-50 translate-middle-x" style={{ zIndex: 1080, marginBottom: "calc(env(safe-area-inset-bottom) + 72px)" }}>
+    <div className="position-fixed bottom-0 start-50 translate-middle-x" style={{ zIndex: 1080, width: "min(calc(100vw - 24px), 28rem)", marginBottom: "calc(env(safe-area-inset-bottom) + 72px)" }}>
       <div className="alert alert-info d-flex align-items-center gap-2 shadow mb-0" role="alert">
-        <span>新しいバージョンがあります</span>
+        <span className="text-nowrap">新しいバージョンがあります</span>
         <button type="button" className="btn btn-sm btn-primary flex-shrink-0 text-nowrap px-4" style={{ minWidth: "6rem" }} onClick={() => window.location.reload()}>
           更新
         </button>
