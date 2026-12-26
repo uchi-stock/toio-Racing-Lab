@@ -65,6 +65,8 @@ class TrainingJob:
     model_uri: str | None = None
     evaluation_result: dict | None = None
     error: str | None = None
+    explanation_text: str | None = None  # LLMの解説（#168）。保存して再利用し、同じ学習で何度も呼ばない
+    explanation_created_at: str | None = None  # 解説を作った時刻（1日の回数の上限を数える）
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -75,7 +77,9 @@ class TrainingJob:
     def from_dict(cls, d: dict) -> "TrainingJob":
         d = dict(d)
         d["status"] = JobStatus(d["status"])
-        return cls(**d)
+        # 知らない項目は落とす（新しい版が書いた項目を、古い版でも読めるように。項目が無い古い保存も、既定値で読める）
+        known = cls.__dataclass_fields__.keys()
+        return cls(**{k: v for k, v in d.items() if k in known})
 
     def transition(self, new: JobStatus) -> None:
         new = JobStatus(new)
