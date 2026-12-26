@@ -124,12 +124,16 @@ def test_build_all_makes_three_single_page_pdfs_per_fixed_course(tmp_path):
 def test_build_all_for_a3_versions_makes_one_a3_pdf_per_course(tmp_path, version):
     """v6・v7（A3に収まるコース）は、A3横1枚（公式プレイマットの座標どおり）だけを出す（#256・#184）。v7は、v6と同じコース。v8は、教習所の代わりに鈴鹿（#339）。"""
     rows = pc.build_all(tmp_path, version)
-    assert [r["course"] for r in rows] == [c[0] for c in benchmark.COURSES_BY_VERSION[version]]
-    assert {r["style"] for r in rows} == {"a3"}
+    courses = [c[0] for c in benchmark.COURSES_BY_VERSION[version]]
+    assert [r["course"] for r in rows] == [c for c in courses for _ in range(2)]  # 入稿用と開発用マット用
+    assert {r["style"] for r in rows} == {"a3", "a3-devmat"}
     for r in rows:
         _, pages, boxes = media_boxes(tmp_path / r["file"])
-        assert pages == 1 and r["file"].endswith("-a3.pdf")
+        assert pages == 1 and r["file"].endswith("-a3.pdf") or r["file"].endswith("-a3-devmat.pdf")
         (w, h), = boxes
+        if r["style"] == "a3-devmat":  # 開発用マット用は、塗り足しなしの実寸（#509）
+            assert (w, h) == pytest.approx([420 / 25.4 * 72, 297 / 25.4 * 72], abs=0.1)
+            continue
         # 仕上がり420×297mmの外側に、塗り足し3mm＝426×303mm（グラフィック社の入稿テンプレートと同じ。#173）
         assert (w, h) == pytest.approx([426 / 25.4 * 72, 303 / 25.4 * 72], abs=0.1)
         inset = 3 / 25.4 * 72
@@ -186,11 +190,34 @@ def test_mat_pdf_rejects_course_outside_the_mat(tmp_path):
 def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
     # コース集（#63）は、固定コースのv6・v7と同じ、A3横1枚（塗り足し3mm）
     rows = pc.build_collection(tmp_path)
-    assert [r["file"] for r in rows] == ["suzuka-south-a3.pdf", "suzuka-circuit-a3.pdf", "tsukuba-circuit-a3.pdf"]
+    assert [r["file"] for r in rows] == [
+        "suzuka-south-a3.pdf", "suzuka-south-a3-devmat.pdf",
+        "suzuka-circuit-a3.pdf", "suzuka-circuit-a3-devmat.pdf",
+    ]
     pt = 72 / 25.4
     for row in rows:
         _, pages, boxes = media_boxes(tmp_path / row["file"])
         assert pages == 1
         w, h = boxes[0]
-        assert (round(w / pt), round(h / pt)) == (426, 303)  # 420×297mm ＋ 塗り足し3mm
+        size = (420, 297) if row["style"] == "a3-devmat" else (426, 303)  # 開発用マット用は実寸、入稿用は塗り足し3mm
+        assert (round(w / pt), round(h / pt)) == size
         assert row["road_mm"] >= 32  # toio本体（31.8mm）より広い
+
+
+def test_devmat_pdf_uses_cmy_only_without_black(tmp_path):
+    """開発用マット用（#509）は、色がすべてCMYのみ（K=0）で、グレー・RGB指定が無い。
+
+    黒インクで印刷すると、開発用マットに印刷済みの特殊パターンが読めなくなるため。
+    """
+    track = benchmark.load()[0]["track"]
+    out = tmp_path / "devmat.pdf"
+    info = pc.render_mat_pdf(track, out, title="t", style="devmat")
+    assert (info["width_mm"], info["height_mm"]) == (420.0, 297.0)  # A3横・実寸（塗り足しなし）
+    content = page_content(out)
+    cmyk = re.findall(r"([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) [kK]\b", content)
+    assert cmyk, "CMYKの色指定がある"
+    assert all(float(k) == 0 for *_cmy, k in cmyk), "K（黒）は使わない"
+    assert not re.search(r"[\d.]+ [gG]\b", content), "グレー指定は無い"
+    assert not re.search(r"[\d.]+ [\d.]+ [\d.]+ (?:rg|RG)\b", content), "RGB指定は無い"
+    with pytest.raises(ValueError, match="devmat"):
+        pc.render_mat_pdf(track, tmp_path / "x.pdf", title="t", style="devmat", bleed_mm=3.0)
