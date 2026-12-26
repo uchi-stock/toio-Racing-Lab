@@ -137,7 +137,7 @@
 PPOの17件は、モデルのファイル（`model.zip`）がこの環境に無いため、筑波サーキットだけ未計測にした。
 モデルのファイルがある環境で計り直すと、PPOの筑波サーキットの計測が埋まる。
 コマンドは、`--rebuild k1 --from v7 --keep-validation --allow-missing-models` である。
-印刷PDFの配布とPPO17件の計測がそろうまでは、コース選択などに出さない（#530）。
+印刷PDFは追加済みだが、PPO17件の計測がそろうまでは、コース選択などに出さない（#530）。
 作成は後回しでよく、そろったら `frontend/src/lib/data.ts` の `UNREADY_COURSES` から外して戻す。
 
 印刷用のPDFは、`python -m toio_racer.print_course --collection` で生成できる。

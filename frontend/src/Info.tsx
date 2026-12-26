@@ -20,9 +20,9 @@ const ACTION_DETAIL: Record<string, string> = {
 const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
 
 /**
- * 情報画面のコースと結果の一覧を読む（#510）。
+ * 情報画面のコースと結果の一覧を読む（#510・#527）。
  * 現在の版（v8）には、コース集（k1）の完成したコースも足し、印刷用PDFのカードに出す。
- * 未完成コースは出さず（#530）、既存コース（富士スピードウェイなど）は残す。
+ * 未完成コースは出さず（#530）、既存コース（オーバル・富士スピードウェイ・鈴鹿サーキット）は残す。
  */
 async function loadInfoCatalog(version: Version): Promise<Catalog> {
   const catalog = await loadCatalog(version)
