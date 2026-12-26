@@ -42,10 +42,10 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
     expect(styles).toContain('calc(env(safe-area-inset-bottom) + 88px)')
   })
 
-  it('盤面は上部に固定し、張り付いたら縮小する。再生ボタンだけ重ねる', () => {
+  it('盤面は上部に固定し、張り付いたら縮小する。再生ボタンはコースに重ねない（#526）', () => {
     expect(styles).toMatch(/\.preview-sticky \{\n {2}position: sticky;/)
     expect(styles).toContain('.preview-sticky.is-stuck canvas { width: min(58vw, 360px); }')
-    expect(styles).toMatch(/#play\.play-overlay \{\n {2}position: absolute;/)
+    expect(styles).not.toContain('#play.play-overlay')
   })
 
   it('切替中・失敗時は骨組みの盤面に状態を重ねる', () => {

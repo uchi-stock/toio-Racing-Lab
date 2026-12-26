@@ -311,7 +311,7 @@ describe('Preview', () => {
     expect(document.querySelector('#retry')).toBeNull()
   })
 
-  it('盤面は上部固定の枠に入り、再生ボタンだけ重ねる。選択は枠の下にある（#487）', async () => {
+  it('盤面は上部固定の枠に入り、再生ボタンはコース外の盤面の下に置く。選択は枠の下にある（#487・#526）', async () => {
     let notify: IntersectionObserverCallback = () => {}
     vi.stubGlobal('IntersectionObserver', class {
       constructor(cb: IntersectionObserverCallback) { notify = cb }
@@ -323,7 +323,10 @@ describe('Preview', () => {
     const sticky = document.querySelector('.preview-sticky') as HTMLElement
     expect(sticky).not.toBeNull()
     expect(sticky.querySelector('#cv')).not.toBeNull()
-    expect(sticky.querySelector('#play.play-overlay')).not.toBeNull()
+    expect(sticky.querySelector('#play')).not.toBeNull()
+    // 再生／一時停止はコース（盤面）に重ねない（#526）
+    expect(sticky.querySelector('.preview-stage #play')).toBeNull()
+    expect(document.querySelector('#play')?.classList.contains('play-overlay')).toBe(false)
     // 再生位置・速さ・コース／モデル選択は固定枠の外（スクロールで流れる・盤面の下で操作できる）
     expect(sticky.querySelector('#seek')).toBeNull()
     expect(sticky.querySelector('#courses')).toBeNull()
