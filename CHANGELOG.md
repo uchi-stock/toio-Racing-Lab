@@ -1,3 +1,10 @@
+## [1.87.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.87.0...v1.87.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **kart:** 筑波サーキットは印刷PDFとPPO計測がそろうまでコース選択などに出さない（[#530](https://github.com/uchi-stock/toio-Racing-Lab/issues/530)） ([#537](https://github.com/uchi-stock/toio-Racing-Lab/issues/537)) ([52d7f94](https://github.com/uchi-stock/toio-Racing-Lab/commit/52d7f94b5e7587dcdbc80b185f6bc915b15eaaf1))
+
 # [1.87.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.2...v1.87.0) (2026-12-26)
 
 
