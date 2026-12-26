@@ -21,10 +21,12 @@ describe('buildSwConfig', () => {
     expect(a.cacheVersion).not.toBe(b.cacheVersion)
   })
 
-  it('3つの画面を先読みし、印刷PDFは保存せず、画面は常に最新を取る', () => {
+  it('3つの画面を先読みし、印刷PDFと結果データは保存せず、画面は常に最新を取る（#471）', () => {
     const cfg = evalConfig(buildSwConfig({ version: '1.0.0', buildId: 'x' }))
     expect(cfg.precacheUrls).toEqual(expect.arrayContaining(['./', 'results.html', 'runs.html', 'play.html', 'train.html', 'info.html']))
     expect(cfg.noCacheSameOriginPrefixes).toContain('/print/')
+    // 結果データを保存すると、配信直後に古い「未計測」や再生できない走行が残る
+    expect(cfg.noCacheSameOriginPrefixes).toContain('/results/')
     expect(cfg.navigationStrategy).toBe('network-first')
     expect(cfg.apiHostnames).toEqual([])
   })
