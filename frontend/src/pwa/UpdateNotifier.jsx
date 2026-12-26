@@ -64,8 +64,9 @@ export default function UpdateNotifier({ indexUrl, pollIntervalMs = 5 * 60 * 100
 
   if (!updateAvailable) return null;
 
+  // 下部固定のタブ（#487）と重ならないよう、タブの上に置く
   return (
-    <div className="position-fixed bottom-0 start-50 translate-middle-x mb-3" style={{ zIndex: 1080 }}>
+    <div className="position-fixed bottom-0 start-50 translate-middle-x" style={{ zIndex: 1080, marginBottom: "calc(env(safe-area-inset-bottom) + 72px)" }}>
       <div className="alert alert-info d-flex align-items-center gap-2 shadow mb-0" role="alert">
         <span>新しいバージョンがあります</span>
         <button type="button" className="btn btn-sm btn-primary flex-shrink-0 text-nowrap px-4" style={{ minWidth: "6rem" }} onClick={() => window.location.reload()}>

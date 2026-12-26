@@ -6,6 +6,7 @@ import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
 import ReplayPlayer from './ReplayPlayer'
 import { RunButtons } from './RunPicker'
+import StageFrame from './StageFrame'
 import { APP_VERSION, BUILD_TIME } from './lib/version'
 
 const shortLabel = (c: { label: string }) => c.label.replace('易しい', '易').replace('標準', '標').replace('難しい', '難')
@@ -32,17 +33,19 @@ function CourseUnmeasuredNotice() {
   )
 }
 
-/** 1行の説明（モデル・コース・タイム）。読み込み中は、その旨 */
-function subtitle(run: Run | undefined, course: Course | undefined, lap: Lap | undefined, courseUnmeasured = false): string {
+/** 1行の説明（モデル・コース・タイム）。読み込み中・失敗時は、その旨 */
+function subtitle(run: Run | undefined, course: Course | undefined, lap: Lap | undefined, courseUnmeasured = false, error = false): string {
+  if (error) return 'データを読み込めませんでした'
   if (!run || !course || (!lap && !run.unmeasured && !courseUnmeasured)) return '読み込み中…'
   const measured = lap?.completed ? `${(lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（コースアウト等）'
   return `${run.name} ／ ${course.label}: ${run.unmeasured || courseUnmeasured ? UNMEASURED : measured}`
 }
 
-/** 読み込んだ走行。どのモデル・コースのものかも持つ（次の走行を読み込む間、別のコースの走りと取り違えない） */
+/** 読み込んだ走行。どのモデル・コース・版のものかも持つ（次の走行を読み込む間、別の走りと取り違えない） */
 interface LapData {
   runId: string
   course: Course
+  source: Version
   dt: number
   lap: Lap | undefined // そのコースの走行が無い（未計測）ときは、undefined
 }
@@ -50,17 +53,39 @@ interface LapData {
 interface StageProps {
   run: Run | undefined
   course: Course | undefined
-  lapData: LapData | null
+  lapData: LapData | null // 今の選択と一致する走行だけ（切替中は null。旧走行を再生しない。#477）
+  loading: boolean
+  error: boolean
+  onRetry: () => void
   body: number
   real: boolean
 }
 
-/** 走行の再生。計測していないモデルでは、その案内 */
-function Stage({ run, course, lapData, body, real }: StageProps) {
-  if (run?.unmeasured) return <UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} />
-  if (!lapData) return <canvas id="cv" />
-  if (!lapData.lap) return <CourseUnmeasuredNotice />
-  return <ReplayPlayer course={lapData.course} lap={lapData.lap} dt={lapData.dt} body={body} real={real} />
+/** 盤面の骨組み（読み込み中・失敗時）。旧走行は出さず、盤面上で状態が分かる表示にする（#477） */
+function StagePlaceholder({ error, onRetry }: { error: boolean; onRetry: () => void }) {
+  return (
+    <StageFrame>
+      <div className="preview-stage" aria-busy={!error}>
+        <canvas id="cv" aria-hidden="true" />
+        {error
+          ? (
+            <div className="preview-overlay preview-error" role="alert">
+              <p>データを読み込めませんでした。</p>
+              <button id="retry" type="button" onClick={onRetry}>再試行</button>
+            </div>
+          )
+          : <div className="preview-overlay preview-loading" role="status">読み込み中…</div>}
+      </div>
+    </StageFrame>
+  )
+}
+
+/** 走行の再生。計測していないモデルでは、その案内。切替中は読み込み中表示で、旧走行を再生しない（#477） */
+function Stage({ run, course, lapData, loading, error, onRetry, body, real }: StageProps) {
+  if (run?.unmeasured) return <StageFrame><UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} /></StageFrame>
+  if (error || loading || !lapData) return <StagePlaceholder error={error} onRetry={onRetry} />
+  if (!lapData.lap) return <StageFrame><CourseUnmeasuredNotice /></StageFrame>
+  return <ReplayPlayer course={lapData.course} lap={lapData.lap} dt={lapData.dt} body={body} real={real} overlayPlay />
 }
 
 /** アーカイブ（コース集の画面）と、固定コースの、行き来のリンク。コース選択のすぐ下に出す（#333） */
@@ -150,34 +175,42 @@ function useFastestPlay(version: Version, initial: URLSearchParams, data: Catalo
   return { fastestAi, active, run: active ? fastestAi.run : undefined, course, play, selectCourse, stop: () => setOn(false) }
 }
 
-/** 結果の一覧とコースを読む。最初の選択はアドレスから決める */
+/** 結果の一覧とコースを読む。最初の選択はアドレスから決める。失敗時は再試行でき、選択は保つ（#477） */
 function useCatalog(version: Version, initial: URLSearchParams) {
   const [data, setData] = useState<Catalog | null>(null)
   const [error, setError] = useState(false)
   const [runId, setRunId] = useState('')
   const [courseId, setCourseId] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+  const loaded = useRef(false)
   useEffect(() => {
     let alive = true
     loadPlayableCatalog(version)
       .then((c) => {
         if (!alive) return
-        const sel = resolveSelection(initial, c)
-        setData(c); setRunId(sel.runId); setCourseId(sel.courseId)
+        setData(c)
+        if (!loaded.current) { // 再試行の読み直しでは、今の選択をアドレスの初期値へ戻さない
+          loaded.current = true
+          const sel = resolveSelection(initial, c)
+          setRunId(sel.runId); setCourseId(sel.courseId)
+        }
       })
       .catch((e) => { console.error(e); if (alive) setError(true) })
     return () => { alive = false }
-  }, [version, initial])
-  return { data, error, setError, runId, setRunId, courseId, setCourseId }
+  }, [version, initial, reloadKey])
+  // reloadKeyの変化で、一覧と走行の両方の読み込みをやり直す
+  const retry = useCallback(() => { setError(false); setReloadKey((k) => k + 1) }, [])
+  return { data, error, setError, retry, reloadKey, runId, setRunId, courseId, setCourseId }
 }
 
 interface LapArgs {
   version: Version; run: Run | undefined; course: Course | undefined
   runId: string; courseId: string; shownRunId: string; shownCourseId: string
-  source: Version; fastestActive: boolean; onError: () => void
+  source: Version; fastestActive: boolean; reloadKey: number; onError: () => void
 }
 
 /** 選んだ結果の走行を読み込み、頭から再生する。選択はアドレスにも反映する */
-function useLap({ version, run, course, runId, courseId, shownRunId, shownCourseId, source, fastestActive, onError }: LapArgs) {
+function useLap({ version, run, course, runId, courseId, shownRunId, shownCourseId, source, fastestActive, reloadKey, onError }: LapArgs) {
   const [lapData, setLapData] = useState<LapData | null>(null)
   const cache = useRef<Record<string, Laps>>({})
   useEffect(() => {
@@ -192,14 +225,14 @@ function useLap({ version, run, course, runId, courseId, shownRunId, shownCourse
       : getJson<Laps>(`results/${shownRunId}/laps_${source}.json`).then((l) => (cache.current[key] = l))
     load.then((l) => {
       if (!alive) return
-      setLapData({ runId: shownRunId, course, dt: l.dt, lap: l.laps[shownCourseId] })
+      setLapData({ runId: shownRunId, course, source, dt: l.dt, lap: l.laps[shownCourseId] })
       // 最速AIの再生中も版は変えず、この画面のアドレスに fastest=1 を付ける（#464）
       const q = new URLSearchParams(buildQuery(version, shownCourseId, shownRunId))
       if (fastestActive) q.set('fastest', '1')
       history.replaceState(null, '', `?${q.toString()}`)
     }).catch((e) => { console.error(e); if (alive) onError() })
     return () => { alive = false }
-  }, [run, runId, course, courseId, version, source, fastestActive, shownRunId, shownCourseId, onError])
+  }, [run, runId, course, courseId, version, source, fastestActive, shownRunId, shownCourseId, reloadKey, onError])
   return lapData
 }
 
@@ -217,9 +250,14 @@ function CourseButtons({ bench, courseId, onSelect }: { bench: Course[]; courseI
   )
 }
 
+/** 今の選択と一致する走行だけを盤面に出す。切替中は null で、旧走行を新しい走行として再生しない（#477） */
+function shownLapData(lapData: LapData | null, runId: string, course: Course | undefined, source: Version): LapData | null {
+  return lapData?.runId === runId && lapData.course === course && lapData.source === source ? lapData : null
+}
+
 /** 画面に出すモデル・コース（最速AIの再生中はそちら）。選択の操作もここで束ねる */
 function useShown(version: Version, initial: URLSearchParams, catalog: ReturnType<typeof useCatalog>) {
-  const { data, runId, setRunId, courseId, setCourseId, setError } = catalog
+  const { data, runId, setRunId, courseId, setCourseId, setError, reloadKey } = catalog
   const fastest = useFastestPlay(version, initial, data, courseId)
   const course = fastest.course ?? data?.bench.find((c) => c.id === courseId)
   const run = fastest.run ?? data?.runs.find((r) => r.id === runId)
@@ -230,15 +268,17 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
   const onError = useCallback(() => setError(true), [setError])
   const lapData = useLap({
     version, run, course, runId, courseId, shownRunId, shownCourseId, source,
-    fastestActive: fastest.active, onError,
+    fastestActive: fastest.active, reloadKey, onError,
   })
-  const shown = lapData?.runId === shownRunId && lapData.course === course ? lapData : null
+  const shown = shownLapData(lapData, shownRunId, course, source)
   const shownLap = shown?.lap
   const courseUnmeasured = !!shown && !shown.lap
+  const loading = !run?.unmeasured && !shown
   return {
-    fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured,
-    selectCourse: (id: string) => fastest.selectCourse(id, setCourseId),
-    selectRun: (id: string) => { fastest.stop(); setRunId(id) },
+    fastest, course, run, shownRunId, shownCourseId, source, lapData: shown, shownLap, courseUnmeasured, loading,
+    selectCourse: (id: string) => { setError(false); fastest.selectCourse(id, setCourseId) },
+    selectRun: (id: string) => { setError(false); fastest.stop(); setRunId(id) },
+    playFastest: () => { setError(false); fastest.play() },
   }
 }
 
@@ -246,19 +286,27 @@ export default function Preview() {
   const [initial] = useState(() => new URLSearchParams(location.search))
   const version = parseVersion(initial.get('v'))
   const catalog = useCatalog(version, initial)
-  const { data, error, runId, courseId } = catalog
+  const { data, error, retry, runId, courseId } = catalog
   const shown = useShown(version, initial, catalog)
-  const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured } = shown
+  const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured, loading } = shown
 
-  if (error) return <div id="msg">データを読み込めませんでした。</div>
+  // 一覧自体を読めないときは、再試行できる表示だけを出す（#477）
+  if (error && !data) {
+    return (
+      <div id="msg" role="alert">
+        <p>データを読み込めませんでした。</p>
+        <button id="retry" type="button" onClick={retry}>再試行</button>
+      </div>
+    )
+  }
 
   return (
     <>
-      <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured)}</div>
-      <Stage run={run} course={course} lapData={lapData} body={data?.body ?? 18} real={isRealScale(version)} />
+      <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured, error)}</div>
+      <Stage run={run} course={course} lapData={lapData} loading={loading} error={error} onRetry={retry} body={data?.body ?? 18} real={isRealScale(version)} />
       <CourseButtons bench={data?.bench ?? []} courseId={shownCourseId} onSelect={shown.selectCourse} />
       <CollectionLink version={version} />
-      <ModelButtons data={data} runId={fastest.active ? '' : runId} setRunId={shown.selectRun} fastestAi={fastest.fastestAi?.run ?? null} fastestActive={fastest.active} onFastest={fastest.play} />
+      <ModelButtons data={data} runId={fastest.active ? '' : runId} setRunId={shown.selectRun} fastestAi={fastest.fastestAi?.run ?? null} fastestActive={fastest.active} onFastest={shown.playFastest} />
       <div className="info" id="verinfo" style={{ marginTop: 8 }}>{courseInfo(version, courseId)}</div>
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, shownCourseId, shownRunId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>

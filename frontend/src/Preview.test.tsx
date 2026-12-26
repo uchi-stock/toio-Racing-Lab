@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Preview, { pickDefaultRun } from './Preview'
@@ -229,6 +229,113 @@ describe('Preview', () => {
     await user.click(play)
     expect(play.textContent).toContain('再生')
     expect(play.textContent).not.toContain('一時停止')
+  })
+
+  it('モデル切替中は旧走行を再生せず、盤面に読み込み中と出す（#477）', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_')) body = bench
+      else if (url.includes('results/ppo-a/laps_')) await gate // 切替先の走行だけ、読み込みを止める
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('PPO B'))
+    expect(document.querySelector('#play')).not.toBeNull()
+
+    await userEvent.click(document.querySelector('#model [data-run="ppo-a"]') as HTMLElement)
+    // 旧走行（PPO B）の再生・再生位置は消え、読み込み中表示になる
+    expect(document.querySelector('#play')).toBeNull()
+    expect(document.querySelector('#seek')).toBeNull()
+    expect(document.querySelector('.preview-loading')?.textContent).toContain('読み込み中…')
+    expect(document.querySelector('#sub')?.textContent).toBe('読み込み中…')
+
+    release()
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('PPO A'))
+    expect(document.querySelector('.preview-loading')).toBeNull()
+    expect(document.querySelector('#play')).not.toBeNull()
+  })
+
+  it('走行の読み込みに失敗したら再試行でき、選択は保たれる（#477）', async () => {
+    let lapAttempts = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_')) body = bench
+      else if (url.includes('results/ppo-a/laps_') && ++lapAttempts === 1) {
+        return { ok: false, status: 500, json: async () => ({}) } as Response
+      }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('PPO B'))
+
+    await userEvent.click(document.querySelector('#model [data-run="ppo-a"]') as HTMLElement)
+    const retry = await waitFor(() => {
+      const el = document.querySelector('#retry')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    expect(document.querySelector('.preview-error')?.textContent).toContain('データを読み込めませんでした。')
+    expect(document.querySelector('#play')).toBeNull() // 失敗時も旧走行を再生しない
+    expect(document.querySelector('#courses')).not.toBeNull() // 選択は操作できるまま
+
+    await userEvent.click(retry)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('PPO A'))
+    expect(location.search).toContain('model=ppo-a')
+    expect(document.querySelector('#retry')).toBeNull()
+    expect(document.querySelector('#play')).not.toBeNull()
+  })
+
+  it('一覧の読み込みに失敗しても再試行できる（#477）', async () => {
+    let failing = true
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (failing) return { ok: false, status: 404, json: async () => ({}) } as Response
+      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_')) body = bench
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<Preview />)
+    expect(await screen.findByText('データを読み込めませんでした。')).toBeTruthy()
+    failing = false
+    await userEvent.click(document.querySelector('#retry') as HTMLElement)
+    await waitFor(() => expect(document.querySelector('#play')).not.toBeNull())
+    expect(document.querySelector('#retry')).toBeNull()
+  })
+
+  it('盤面は上部固定の枠に入り、再生ボタンだけ重ねる。選択は枠の下にある（#487）', async () => {
+    let notify: IntersectionObserverCallback = () => {}
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(cb: IntersectionObserverCallback) { notify = cb }
+      observe() {}
+      disconnect() {}
+    })
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#play')).not.toBeNull())
+    const sticky = document.querySelector('.preview-sticky') as HTMLElement
+    expect(sticky).not.toBeNull()
+    expect(sticky.querySelector('#cv')).not.toBeNull()
+    expect(sticky.querySelector('#play.play-overlay')).not.toBeNull()
+    // 再生位置・速さ・コース／モデル選択は固定枠の外（スクロールで流れる・盤面の下で操作できる）
+    expect(sticky.querySelector('#seek')).toBeNull()
+    expect(sticky.querySelector('#courses')).toBeNull()
+    expect(sticky.querySelector('#model')).toBeNull()
+    expect(sticky.compareDocumentPosition(document.querySelector('#courses') as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(sticky.compareDocumentPosition(document.querySelector('#model') as Node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // スクロールで張り付いたら is-stuck（CSSでキャンバスを縮小する）
+    act(() => notify([{ isIntersecting: false, boundingClientRect: { top: -10 } } as IntersectionObserverEntry], {} as IntersectionObserver))
+    expect(document.querySelector('.preview-sticky')?.classList.contains('is-stuck')).toBe(true)
+    act(() => notify([{ isIntersecting: true, boundingClientRect: { top: 100 } } as IntersectionObserverEntry], {} as IntersectionObserver))
+    expect(document.querySelector('.preview-sticky')?.classList.contains('is-stuck')).toBe(false)
   })
 
   it('データを読めないときは、その旨を出す', async () => {

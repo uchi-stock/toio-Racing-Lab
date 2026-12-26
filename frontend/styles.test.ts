@@ -26,3 +26,23 @@ describe('共通テーマの踏襲', () => {
     expect(styles).toContain('shared/ui/common-theme.css')
   })
 })
+
+describe('プレビューの盤面とタブ（#477・#487）', () => {
+  it('タブは下部固定ナビで、本文の下余白で隠れない', () => {
+    expect(styles).toMatch(/\.tabs \{\n {2}position: fixed;/)
+    expect(styles).toContain('bottom: 0; z-index: 40;')
+    expect(styles).toContain('calc(env(safe-area-inset-bottom) + 88px)')
+  })
+
+  it('盤面は上部に固定し、張り付いたら縮小する。再生ボタンだけ重ねる', () => {
+    expect(styles).toMatch(/\.preview-sticky \{\n {2}position: sticky;/)
+    expect(styles).toContain('.preview-sticky.is-stuck canvas { width: min(58vw, 360px); }')
+    expect(styles).toMatch(/#play\.play-overlay \{\n {2}position: absolute;/)
+  })
+
+  it('切替中・失敗時は骨組みの盤面に状態を重ねる', () => {
+    expect(styles).toMatch(/\.preview-overlay \{\n {2}position: absolute; inset: 0;/)
+    expect(styles).toContain('.preview-loading::before {')
+    expect(styles).toContain('.preview-error {')
+  })
+})
