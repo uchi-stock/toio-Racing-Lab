@@ -29,7 +29,7 @@ describe('公道モードの画面', () => {
     expect(text(container, '#urban-verdict')).toBe('完走（違反なし）')
     expect(text(container, '#urban-light')).toBe('信号: 赤')
     expect(text(container, '#urban-status')).toContain('赤信号')
-    expect(fetch).toHaveBeenCalledWith('results/urban_u1.json')
+    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('results/urban_u1.json?build='))
   })
 
   it('違反があれば、「違反があります」と出す。公道のタブが、選ばれている', async () => {

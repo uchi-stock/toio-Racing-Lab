@@ -49,8 +49,8 @@ describe('印刷物で確かめる（#173）', () => {
   it('アドレスに版があれば、その版のコースを出す（印刷した教習所を、v7の情報の画面から確かめられる。#339）', async () => {
     history.replaceState(null, '', '/toio.html?v=v7')
     render(<Toio transport={null} />)
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/benchmark_v7.json'))
-    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith('results/benchmark_v8.json')
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/benchmark_v7.json?build=')))
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(expect.stringContaining('results/benchmark_v8.json?build='))
   })
 
   it('期待する座標の近くで読むと「合っています」。離れると「ずれています」と、差を出す', async () => {
