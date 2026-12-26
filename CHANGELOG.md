@@ -1,3 +1,10 @@
+# [1.101.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.100.0...v1.101.0) (2026-12-26)
+
+
+### Features
+
+* **info:** 印刷用紙の購入先と印刷サービスのリンクを付ける（[#590](https://github.com/uchi-stock/toio-Racing-Lab/issues/590)） ([#594](https://github.com/uchi-stock/toio-Racing-Lab/issues/594)) ([3b5fe1b](https://github.com/uchi-stock/toio-Racing-Lab/commit/3b5fe1bd09a041a0da82e6cbb4db3de9b699e6a7))
+
 # [1.100.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.99.0...v1.100.0) (2026-12-26)
 
 
