@@ -42,7 +42,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 開発用マット用PDF（#509）: 現在の版（v9。PDFの置き場所はv8と同じコース形のためprint/v8/）の情報画面にリンクがあり、現在の版とコース集（k2）のファイルを取得できる
   await pg.goto(`${base}/info.html?v=v9&course=suzuka-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/v8/suzuka-circuit-a3-devmat.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v9）: 開発用マット用PDFのリンクがある（#509）"), () => ok(false, "現在の版（v9）: 開発用マット用PDFのリンクがある（#509）"));
-  for (const p of ["print/v8/oval-a3-devmat.pdf", "print/v8/fuji-a3-devmat.pdf", "print/v8/suzuka-circuit-a3-devmat.pdf", "print/collection/suzuka-south-a3-devmat.pdf", "print/collection/suzuka-circuit-a3-devmat.pdf", "print/collection/tsukuba-circuit-a3-devmat.pdf"]) {
+  for (const p of ["print/v8/oval-a3-devmat.pdf", "print/v8/fuji-a3-devmat.pdf", "print/v8/suzuka-circuit-a3-devmat.pdf", "print/collection/suzuka-south-a3-devmat.pdf", "print/collection/suzuka-circuit-a3-devmat.pdf", "print/collection/tsukuba-circuit-a3-devmat.pdf", "print/collection/mobility-resort-motegi-a3-devmat.pdf"]) {
     const pdf = await pg.request.get(`${base}/${p}`);
     ok(pdf.ok(), `開発用マット用PDFを取得できる（${p}・${pdf.status()}）`);
   }
