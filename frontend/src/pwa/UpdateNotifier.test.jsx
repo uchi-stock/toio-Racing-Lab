@@ -26,6 +26,11 @@ describe("UpdateNotifier", () => {
     expect(button.className).toContain("flex-shrink-0");
     expect(button.className).toContain("text-nowrap");
     expect(button.style.minWidth).toBe("6rem");
+    // 枠の幅を広げて文言の改行を減らす（#569）。ボタン自体は変えない
+    const frame = screen.getByRole("alert").parentElement;
+    expect(frame.style.width).toContain("100vw");
+    expect(frame.style.width).toContain("28rem");
+    expect(screen.getByText("新しいバージョンがあります").className).toContain("text-nowrap");
   });
 
   it("初回インストール（制御なし）では表示しない", () => {
