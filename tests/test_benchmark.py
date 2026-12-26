@@ -187,17 +187,46 @@ def test_v9_same_courses_as_v8_but_vehicle_has_steering_slowdown():
     assert "steering_min_speed_ratio" not in json.loads(benchmark.path_for("v8").read_text(encoding="utf-8"))["vehicle"]
 
 
+# 条件（コース・車両・操作・反応・コースアウトの扱い）を変えたら、同じ変更の中で
+# 全結果を計算し直し、現在の版に未計測を残さない（#602）。例外は下の17件だけ。
+# 理由は、モデルのファイル（model.zip）が無く、計測も再生計測もできないためである。
+# 計測できたら、この一覧から外す。新しい未計測や、外し忘れは、テストで失敗させる。
+KNOWN_UNMEASURED_CURRENT = frozenset({
+    "20261222-ppo-200k",
+    "20261222-ppo-discrete-200k",
+    "20261222-ppo-discrete13-narrow-200k",
+    "20261222-ppo-discrete13-respawn-200k",
+    "20261222-ppo-discrete13-timecost-200k",
+    "20261222-ppo-discrete13-timecost01-200k",
+    "20261222-ppo-discrete13-narrow10-18-200k",
+    "20261222-ppo-discrete13-tight-200k",
+    "20261222-ppo-discrete13-resume-sharp-200k",
+    "20261222-ppo-discrete13-idleturn-200k",
+    "20261222-ppo-discrete13-fujilike-200k",
+    "20261222-ppo-discrete13-fujilike2-200k",
+    "20261222-ppo-discrete13-fujilike3-200k",
+    "20261222-ppo-discrete13-fujilike4-progress2-200k",
+    "20261222-ppo-discrete13-fujilike5-speed03-100k",
+    "20261223-ppo-lookahead-speed-200k",
+    "20261223-ppo-lookahead-speed-residual-200k",
+})
+
 def test_v9_and_k2_results_remeasured_with_steering_slowdown():
-    """v9・k2の結果は、走行制約で測り直したもの（#563）。PPOはモデルが無いため未計測。"""
+    """現在の版（v9・k2）は、走行制約で測り直した結果だけを出す（#563・#602）。
+
+    未計測は、既知の例外（KNOWN_UNMEASURED_CURRENT）だけを許す。
+    条件を変えたら、同じ変更の中で全結果を計算し直すこと。
+    """
     for version, course_ids in (("v9", {"oval", "fuji", "suzuka-circuit"}),
                                 ("k2", {"suzuka-south", "suzuka-circuit", "tsukuba-circuit", "mobility-resort-motegi"})):
         runs = json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]
         assert len(runs) == 22, version
+        unmeasured = {r["id"] for r in runs if r.get("unmeasured")}
+        assert unmeasured == KNOWN_UNMEASURED_CURRENT, (version, sorted(unmeasured ^ KNOWN_UNMEASURED_CURRENT))
         for r in runs:
-            if r["kind"] == "ppo":
-                assert r.get("unmeasured") and r["summary"]["lap_times"] == {}, (version, r["id"])
+            if r["id"] in KNOWN_UNMEASURED_CURRENT:
+                assert r["summary"]["lap_times"] == {}, (version, r["id"])
             else:
-                assert not r.get("unmeasured"), (version, r["id"])
                 assert set(r["summary"]["lap_times"]) == course_ids, (version, r["id"])
                 laps = json.loads((benchmark.RESULTS / r["id"] / f"laps_{version}.json").read_text(encoding="utf-8"))["laps"]
                 assert set(laps) == course_ids, (version, r["id"])
