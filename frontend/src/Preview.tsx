@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, shortRunName, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, sourceVersion, type Version } from './lib/query'
@@ -216,9 +216,11 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
   const shownRunId = run?.id ?? runId
   const shownCourseId = course?.id ?? courseId
   const source = fastest.active ? COLLECTION_VERSION : sourceVersion(version, courseId)
+  // 毎描画で変わる関数を渡すと、走行読み込みが繰り返されて画面が固まるため、固定する
+  const onError = useCallback(() => setError(true), [setError])
   const lapData = useLap({
     version, run, course, runId, courseId, shownRunId, shownCourseId, source,
-    fastestActive: fastest.active, onError: () => setError(true),
+    fastestActive: fastest.active, onError,
   })
   const shownLap = lapData?.runId === shownRunId && lapData.course === course ? lapData.lap : undefined
   return {
