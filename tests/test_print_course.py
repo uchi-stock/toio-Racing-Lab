@@ -193,6 +193,7 @@ def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
     assert [r["file"] for r in rows] == [
         "suzuka-south-a3.pdf", "suzuka-south-a3-devmat.pdf",
         "suzuka-circuit-a3.pdf", "suzuka-circuit-a3-devmat.pdf",
+        "tsukuba-circuit-a3.pdf", "tsukuba-circuit-a3-devmat.pdf",
     ]
     pt = 72 / 25.4
     for row in rows:
