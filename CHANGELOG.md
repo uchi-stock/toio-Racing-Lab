@@ -1,3 +1,10 @@
+# [1.87.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.2...v1.87.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** ログイン状態を文字とドットで分かるようにし、十字路は一時停止から始める（[#488](https://github.com/uchi-stock/toio-Racing-Lab/issues/488)・[#489](https://github.com/uchi-stock/toio-Racing-Lab/issues/489)） ([#533](https://github.com/uchi-stock/toio-Racing-Lab/issues/533)) ([a50a6e9](https://github.com/uchi-stock/toio-Racing-Lab/commit/a50a6e9c303d199772d25019427b3a90c01d6a2a))
+
 ## [1.86.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.1...v1.86.2) (2026-12-26)
 
 
