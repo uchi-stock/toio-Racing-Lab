@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  TOIO_ID_CHARACTERISTIC_UUID, TOIO_SERVICE_UUID, ToioLink, createWebBluetoothTransport, parseIdNotification,
+  TOIO_BATTERY_CHARACTERISTIC_UUID, TOIO_ID_CHARACTERISTIC_UUID, TOIO_MOTOR_CHARACTERISTIC_UUID, TOIO_SERVICE_UUID,
+  ToioLink, createWebBluetoothTransport, encodeMotorCommand, parseBatteryNotification, parseIdNotification,
   toioToPageMm, toioToSim, webBluetoothSupported, type BleTransport,
 } from './toio'
 
@@ -50,17 +51,39 @@ describe('座標の変換（toio_racer/mat.py と同じ）', () => {
 })
 
 /** 偽の接続。通知は、手で流す。 */
-function fakeTransport(opts: { failWith?: Error } = {}) {
+function fakeTransport(opts: { failWith?: Error; motorFail?: boolean } = {}) {
   let notify: (d: DataView) => void = () => {}
+  let battery: (d: DataView) => void = () => {}
   let gone: () => void = () => {}
   const t = {
     connect: vi.fn(async () => { if (opts.failWith) throw opts.failWith }),
     disconnect: vi.fn(),
     onNotify: (cb: (d: DataView) => void) => { notify = cb },
+    onBattery: (cb: (d: DataView) => void) => { battery = cb },
     onDisconnect: (cb: () => void) => { gone = cb },
+    writeMotor: vi.fn(async () => { if (opts.motorFail) throw new Error('write failed') }),
+    deviceName: () => 'toio-ABC',
   } satisfies BleTransport
-  return { t, emit: (d: DataView) => notify(d), drop: () => gone() }
+  return { t, emit: (d: DataView) => notify(d), emitBattery: (d: DataView) => battery(d), drop: () => gone() }
 }
+
+describe('モーター指令と電池（#40。技術仕様）', () => {
+  it('時間指定つき制御（0x02）: 左ID1・右ID2、前進1・後退2、指令値は最大115、持続は10ms単位', () => {
+    expect([...encodeMotorCommand({ left: 1, right: -0.5 }, 500)]).toEqual([0x02, 0x01, 0x01, 115, 0x02, 0x02, 58, 50])
+    expect([...encodeMotorCommand({ left: 0, right: 0 })]).toEqual([0x02, 0x01, 0x01, 0, 0x02, 0x01, 0, 50])
+  })
+
+  it('範囲外・小さい出力・無制限の持続は、安全側に丸める（-1〜1、指令値8未満は0、持続10〜2550ms）', () => {
+    expect([...encodeMotorCommand({ left: 9, right: 0.01 }, 0)]).toEqual([0x02, 0x01, 0x01, 115, 0x02, 0x01, 0, 1])
+    expect(encodeMotorCommand({ left: Number.NaN, right: 0 }, 99999)[7]).toBe(255)
+  })
+
+  it('電池は0〜100%の1バイト。形式が合わなければ null', () => {
+    expect(parseBatteryNotification(bytes(80))).toBe(80)
+    expect(parseBatteryNotification(bytes())).toBeNull()
+    expect(parseBatteryNotification(bytes(101))).toBeNull()
+  })
+})
 
 describe('ToioLink（接続の状態と、位置の読み取りの状態は、別）', () => {
   it('接続のない環境（Web Bluetoothが無い）は、unsupported。接続しようとしても、何も起きない（例外にならない）', async () => {
@@ -178,6 +201,83 @@ describe('ToioLink（接続の状態と、位置の読み取りの状態は、�
   })
 })
 
+describe('ToioLink の操作と共通の位置データ（#40・#174）', () => {
+  it('位置は共通の形（x・y・angle・timestamp・isValid）で持つ。読めなくなると無効になり、現在位置と取り違えない', async () => {
+    const { t, emit } = fakeTransport()
+    let now = 1000
+    const link = new ToioLink(t, () => now)
+    await link.connect()
+    expect(link.getSnapshot().deviceName).toBe('toio-ABC')
+    emit(POSITION)
+    expect(link.getObservation()).toEqual({ x: 709, y: 383, angle: 306, timestamp: 1000, isValid: true })
+    now += 2000 // 通知が止まって古くなった
+    expect(link.getObservation()?.isValid).toBe(false)
+    emit(bytes(0x03))
+    expect(link.getSnapshot().position).toMatchObject({ x: 709, isValid: false })
+  })
+
+  it('電池の通知を持つ。形式の合わない電池通知は無視する', async () => {
+    const { t, emitBattery } = fakeTransport()
+    const link = new ToioLink(t)
+    await link.connect()
+    emitBattery(bytes(80))
+    expect(link.getSnapshot().battery).toBe(80)
+    emitBattery(bytes(200))
+    expect(link.getSnapshot().battery).toBe(80)
+  })
+
+  it('位置が新しく読めているときだけ動かせる。マットから外れると自動で停止を送る', async () => {
+    const { t, emit } = fakeTransport()
+    const link = new ToioLink(t, () => 1000)
+    await link.connect()
+    expect(await link.applyAction({ left: 0.3, right: 0.3 })).toBe(false) // まだ位置が無い
+    expect(t.writeMotor).not.toHaveBeenCalled()
+    emit(POSITION)
+    expect(await link.applyAction({ left: 0.3, right: 0.3 })).toBe(true)
+    expect(t.writeMotor).toHaveBeenLastCalledWith(encodeMotorCommand({ left: 0.3, right: 0.3 }))
+    expect(link.getSnapshot().motor).toEqual({ left: 0.3, right: 0.3 })
+    emit(bytes(0x03)) // マットの外
+    await vi.waitFor(() => expect(t.writeMotor).toHaveBeenLastCalledWith(encodeMotorCommand({ left: 0, right: 0 })))
+    expect(link.getSnapshot().motor).toBeNull()
+    expect(await link.applyAction({ left: 0.3, right: 0.3 })).toBe(false)
+  })
+
+  it('停止は接続中なら位置が無くても送れる。切断時は停止を送ってから切る', async () => {
+    const { t, emit } = fakeTransport()
+    const link = new ToioLink(t, () => 1000)
+    expect(await link.stop()).toBe(false)
+    await link.connect()
+    expect(await link.stop()).toBe(true)
+    emit(POSITION)
+    await link.applyAction({ left: 0.3, right: -0.3 })
+    link.disconnect()
+    expect(t.writeMotor).toHaveBeenLastCalledWith(encodeMotorCommand({ left: 0, right: 0 }))
+    expect(t.disconnect).toHaveBeenCalledTimes(1)
+    expect(link.getSnapshot()).toMatchObject({ link: 'disconnected', motor: null })
+    expect(link.getObservation()?.isValid).toBe(false)
+  })
+
+  it('モーターを書けない接続・書き込み失敗では、例外にせず false と短い案内を出す', async () => {
+    const bare = fakeTransport()
+    const noMotor: BleTransport = {
+      connect: bare.t.connect, disconnect: bare.t.disconnect,
+      onNotify: bare.t.onNotify, onDisconnect: bare.t.onDisconnect,
+    }
+    const a = new ToioLink(noMotor, () => 1000)
+    await a.connect()
+    bare.emit(POSITION)
+    expect(await a.applyAction({ left: 0.3, right: 0.3 })).toBe(false)
+
+    const failing = fakeTransport({ motorFail: true })
+    const b = new ToioLink(failing.t, () => 1000)
+    await b.connect()
+    failing.emit(POSITION)
+    expect(await b.applyAction({ left: 0.3, right: 0.3 })).toBe(false)
+    expect(b.getSnapshot().error).toContain('操作できませんでした')
+    expect(b.getSnapshot().motor).toBeNull()
+  })
+})
+
 describe('Web Bluetooth（本物の接続）。フィーチャー検出と、通知の受け渡し', () => {
   it('navigator.bluetooth が無い環境（iOS Safari・jsdom）は、非対応。例外にならず、null', () => {
     expect(webBluetoothSupported({})).toBe(false)
@@ -191,26 +291,47 @@ describe('Web Bluetooth（本物の接続）。フィーチャー検出と、通
   it('toioのサービスで機器を探し、読み取りセンサーの通知を、受け渡す。切断も伝える', async () => {
     const chListeners: Record<string, (e: { target: unknown }) => void> = {}
     const devListeners: Record<string, () => void> = {}
-    const characteristic = {
-      value: POSITION,
-      addEventListener: (n: string, cb: (e: { target: unknown }) => void) => { chListeners[n] = cb },
-      startNotifications: vi.fn(async () => characteristic),
+    const makeCharacteristic = (value: DataView) => {
+      const ch = {
+        value,
+        addEventListener: (n: string, cb: (e: { target: unknown }) => void) => { chListeners[`${value.byteLength}:${n}`] = cb },
+        startNotifications: vi.fn(async () => ch),
+        readValue: vi.fn(async () => bytes(80)),
+        writeValueWithoutResponse: vi.fn(async () => {}),
+      }
+      return ch
     }
-    const getCharacteristic = vi.fn(async () => characteristic)
+    const characteristic = makeCharacteristic(POSITION)
+    const byUuid: Record<string, ReturnType<typeof makeCharacteristic>> = {
+      [TOIO_ID_CHARACTERISTIC_UUID]: characteristic,
+      [TOIO_MOTOR_CHARACTERISTIC_UUID]: makeCharacteristic(bytes()),
+      [TOIO_BATTERY_CHARACTERISTIC_UUID]: makeCharacteristic(bytes(80)),
+    }
+    const getCharacteristic = vi.fn(async (uuid: string) => byUuid[uuid])
     const server = { connected: true, connect: vi.fn(async () => server), disconnect: vi.fn(), getPrimaryService: vi.fn(async () => ({ getCharacteristic })) }
-    const device = { gatt: server, addEventListener: (n: string, cb: () => void) => { devListeners[n] = cb } }
+    const device = { name: 'toio-ABC', gatt: server, addEventListener: (n: string, cb: () => void) => { devListeners[n] = cb } }
     const requestDevice = vi.fn(async () => device)
     const transport = createWebBluetoothTransport({ bluetooth: { requestDevice } })!
     const got: DataView[] = []
+    const batteries: DataView[] = []
     const gone = vi.fn()
     transport.onNotify((d) => got.push(d))
+    transport.onBattery?.((d) => batteries.push(d))
     transport.onDisconnect(gone)
     await transport.connect()
     expect(requestDevice).toHaveBeenCalledWith({ filters: [{ services: [TOIO_SERVICE_UUID] }] })
     expect(server.getPrimaryService).toHaveBeenCalledWith(TOIO_SERVICE_UUID)
     expect(getCharacteristic).toHaveBeenCalledWith(TOIO_ID_CHARACTERISTIC_UUID)
+    expect(getCharacteristic).toHaveBeenCalledWith(TOIO_MOTOR_CHARACTERISTIC_UUID)
+    expect(getCharacteristic).toHaveBeenCalledWith(TOIO_BATTERY_CHARACTERISTIC_UUID)
     expect(characteristic.startNotifications).toHaveBeenCalledTimes(1)
-    chListeners.characteristicvaluechanged({ target: characteristic })
+    expect(byUuid[TOIO_BATTERY_CHARACTERISTIC_UUID].startNotifications).toHaveBeenCalledTimes(1)
+    expect(batteries.map((d) => parseBatteryNotification(d))).toEqual([80]) // 接続時に1回読む
+    expect(transport.deviceName?.()).toBe('toio-ABC')
+    const command = encodeMotorCommand({ left: 0.3, right: 0.3 })
+    await transport.writeMotor?.(command)
+    expect(byUuid[TOIO_MOTOR_CHARACTERISTIC_UUID].writeValueWithoutResponse).toHaveBeenCalledWith(command)
+    chListeners['13:characteristicvaluechanged']({ target: characteristic })
     expect(got).toEqual([POSITION])
     devListeners.gattserverdisconnected()
     expect(gone).toHaveBeenCalledTimes(1)
@@ -218,8 +339,10 @@ describe('Web Bluetooth（本物の接続）。フィーチャー検出と、通
     expect(server.disconnect).toHaveBeenCalledTimes(1)
   })
 
-  it('UUID は、公式の仕様どおり（サービス・読み取りセンサー）', () => {
+  it('UUID は、公式の仕様どおり（サービス・読み取りセンサー・モーター・電池）', () => {
     expect(TOIO_SERVICE_UUID).toBe('10b20100-5b3b-4571-9508-cf3efcd7bbae')
     expect(TOIO_ID_CHARACTERISTIC_UUID).toBe('10b20101-5b3b-4571-9508-cf3efcd7bbae')
+    expect(TOIO_MOTOR_CHARACTERISTIC_UUID).toBe('10b20102-5b3b-4571-9508-cf3efcd7bbae')
+    expect(TOIO_BATTERY_CHARACTERISTIC_UUID).toBe('10b20108-5b3b-4571-9508-cf3efcd7bbae')
   })
 })

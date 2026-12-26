@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import PrintCheck from './PrintCheck'
 import Shell from './Shell'
 import {
-  ToioLink, createWebBluetoothTransport, toioToPageMm, toioToSim, type BleTransport, type IdState, type LinkState, type Pose,
+  POSITION_STALE_MS, ToioLink, createWebBluetoothTransport, toioToPageMm, toioToSim,
+  type BleTransport, type IdState, type LinkState, type Pose, type ToioSnapshot,
 } from './lib/toio'
 
 // toioとの接続の確認用の画面（#174）。接続・位置の読み取りの状態と、座標を見る。
@@ -22,7 +23,7 @@ const ID_LABELS: Record<IdState, string> = {
   standard: 'カード（Standard ID）の上にいます',
   none: '読めていません（マットの外か、浮いています）',
 }
-const STALE_MS = 1500 // 位置を読めている状態で、これより長く通知が来なければ、止まっているとみなす
+const MOTOR_SPEED = 0.3 // 確認用の低速（左右モーター出力 -1〜1）。1回の押下で、短時間だけ動く
 
 /** 一定の間隔で、いまの時刻を返す（active のときだけ）。最後の受信からの時間の表示に使う。 */
 function useNow(intervalMs: number, active: boolean): number {
@@ -64,17 +65,44 @@ function StatusHero({ link, id }: { link: LinkState; id: IdState }) {
 }
 
 /** 座標などの診断情報（#481）。状態表示の下にまとめる。 */
-function Diagnostics({ pose, rateHz, age }: { pose: Pose | null; rateHz: number | null; age: number | null }) {
+function Diagnostics({ snap, age }: { snap: ToioSnapshot; age: number | null }) {
+  let valid = '無効（最後に読めた位置）'
+  if (snap.position == null) valid = 'まだ読めていません'
+  else if (snap.position.isValid && snap.id === 'position') valid = '有効（現在位置）'
   return (
     <>
       <h2>診断情報</h2>
       <dl className="run-params" id="toio-status">
-        {pose && <PoseRows pose={pose} />}
+        <dt>接続したtoio</dt>
+        <dd id="toio-device">{snap.deviceName ?? '—'}</dd>
+        <dt>電池の残り</dt>
+        <dd id="toio-battery">{snap.battery == null ? '—' : `${snap.battery}%`}</dd>
+        <dt>位置の有効性</dt>
+        <dd id="toio-valid">{valid}</dd>
+        {snap.pose && <PoseRows pose={snap.pose} />}
         <dt>通知の頻度</dt>
-        <dd id="toio-rate">{rateHz == null ? '—' : `${rateHz.toFixed(1)} 回／秒`}</dd>
+        <dd id="toio-rate">{snap.rateHz == null ? '—' : `${snap.rateHz.toFixed(1)} 回／秒`}</dd>
         <dt>最後の受信</dt>
         <dd id="toio-age">{age == null ? '—' : `${(age / 1000).toFixed(1)} 秒前`}</dd>
       </dl>
+    </>
+  )
+}
+
+/** 実機の操作の確認（#40）。低速で短時間だけ動かす。位置が読めていないときは、停止以外を押せない。 */
+function MotorControls({ link, canDrive, connected }: { link: ToioLink; canDrive: boolean; connected: boolean }) {
+  const drive = (left: number, right: number) => { void link.applyAction({ left, right }) }
+  return (
+    <>
+      <h2>モーターの操作（確認用）</h2>
+      <div className="info" id="toio-motor-note">低速で、短時間だけ動きます。位置が読めなくなると、自動で止まります。広い場所で確かめてください。</div>
+      <div className="ctl-row">
+        <button type="button" id="toio-motor-forward" disabled={!canDrive} onClick={() => drive(MOTOR_SPEED, MOTOR_SPEED)}>前進</button>
+        <button type="button" id="toio-motor-back" disabled={!canDrive} onClick={() => drive(-MOTOR_SPEED, -MOTOR_SPEED)}>後退</button>
+        <button type="button" id="toio-motor-left" disabled={!canDrive} onClick={() => drive(-MOTOR_SPEED, MOTOR_SPEED)}>左回転</button>
+        <button type="button" id="toio-motor-right" disabled={!canDrive} onClick={() => drive(MOTOR_SPEED, -MOTOR_SPEED)}>右回転</button>
+        <button type="button" id="toio-motor-stop" disabled={!connected} onClick={() => { void link.stop() }}>停止</button>
+      </div>
     </>
   )
 }
@@ -155,7 +183,7 @@ export default function Toio({ transport }: { transport?: BleTransport | null })
   useEffect(() => () => link.disconnect(), [link]) // 画面を離れたら、切る
 
   const age = snap.lastAt == null ? null : Math.max(0, now - snap.lastAt)
-  const stale = snap.link === 'connected' && snap.id === 'position' && age != null && age > STALE_MS
+  const stale = snap.link === 'connected' && snap.id === 'position' && age != null && age > POSITION_STALE_MS
   const busy = snap.link === 'connecting' || snap.link === 'connected'
   const retry = snap.link === 'error' || snap.link === 'disconnected'
   return (
@@ -171,7 +199,8 @@ export default function Toio({ transport }: { transport?: BleTransport | null })
         <button type="button" id="toio-disconnect" disabled={!busy} onClick={() => link.disconnect()}>切断する</button>
       </div>
       <div className="info" id="toio-privacy">位置の情報は、この端末の中だけで使います。外へは送りません。ログインも、要りません。</div>
-      <Diagnostics pose={snap.pose} rateHz={snap.rateHz} age={age} />
+      <Diagnostics snap={snap} age={age} />
+      <MotorControls link={link} canDrive={snap.link === 'connected' && snap.id === 'position' && !stale} connected={snap.link === 'connected'} />
       <PrintCheck pose={snap.pose} />
       <div className="run-note">座標の単位は、ミリメートルではありません（toio独自。縮尺は、1ユニット≒1.38mmの導出値で、実機で確かめる途中です）。</div>
     </Shell>
