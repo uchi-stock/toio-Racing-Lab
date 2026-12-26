@@ -1,0 +1,54 @@
+diff --git a/.github/workflows/aws-deploy.yml b/.github/workflows/aws-deploy.yml
+index eaeaff0..9ab33ab 100644
+--- a/.github/workflows/aws-deploy.yml
++++ b/.github/workflows/aws-deploy.yml
+@@ -112,6 +112,8 @@ jobs:
+         env:
+           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+           TRAINING_START_INPUT: ${{ inputs.training_start }}
++          # 解説（#168）のBedrockモデルID。鍵ではないためVariablesで渡す。未設定なら今の設定を保つ
++          EXPLANATION_MODEL_ID_INPUT: ${{ vars.EXPLANATION_MODEL_ID }}
+         run: |
+           test -n "$GOOGLE_CLIENT_ID" || { echo "GOOGLE_OAUTH_CLIENT_ID が、Secretsにありません"; exit 1; }
+           # 学習の起動: 手動で on / off を選んだときだけ変える。それ以外（自動のデプロイ・keep）は、今の設定のまま（新規は off）
+@@ -119,6 +121,11 @@ jobs:
+           case "$CURRENT" in on|off) ;; *) CURRENT=off ;; esac
+           case "$TRAINING_START_INPUT" in on|off) START="$TRAINING_START_INPUT" ;; *) START="$CURRENT" ;; esac
+           echo "学習の起動: $START（前: $CURRENT）"
++          # 解説のモデルID: Variablesにあればそれを使い、無ければ今の設定を保つ（新規は空＝準備中）
++          MODEL=$(aws cloudformation describe-stacks --stack-name "$STACK" --query "Stacks[0].Parameters[?ParameterKey=='ExplanationModelId'].ParameterValue" --output text 2>/dev/null || true)
++          case "$MODEL" in None) MODEL="" ;; esac
++          if [ -n "$EXPLANATION_MODEL_ID_INPUT" ]; then MODEL="$EXPLANATION_MODEL_ID_INPUT"; fi
++          if [ -n "$MODEL" ]; then echo "解説のモデル: 設定あり"; else echo "解説のモデル: 未設定（準備中）"; fi
+           for v in "$EXEC_ROLE" "$TASK_ROLE"; do echo "::add-mask::$v"; done
+           aws cloudformation deploy \
+             --stack-name "$STACK" \
+@@ -127,7 +134,7 @@ jobs:
+             --no-fail-on-empty-changeset \
+             --parameter-overrides "GoogleClientId=$GOOGLE_CLIENT_ID" "CodeBucket=$BUCKET" "CodeKey=$KEY" \
+               "JobTable=$JOB_TABLE" "ClusterName=$CLUSTER" "TaskFamily=$FAMILY" "ExecutionRoleArn=$EXEC_ROLE" "TaskRoleArn=$TASK_ROLE" \
+-              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=$START"
++              "VpcId=$VPC" "SubnetIds=$SUBNETS" "TrainingStart=$START" "ExplanationModelId=$MODEL"
+       - name: 動作確認（ログイン前の呼び出しが、401で断られること）
+         run: |
+           URL=$(aws cloudformation describe-stacks --stack-name "$STACK" \
+diff --git a/tests/test_api_infra.py b/tests/test_api_infra.py
+index 4287958..0cff858 100644
+--- a/tests/test_api_infra.py
++++ b/tests/test_api_infra.py
+@@ -165,3 +165,15 @@ def test_explanation_is_off_until_a_model_is_chosen_and_limits_match_the_decisio
+     assert len(statements) == 1 and statements[0]["Action"] == "bedrock:InvokeModel"  # 呼ぶだけ
+     resources = [r["Sub"] for r in statements[0]["Resource"]]
+     assert all("bedrock" in r and not r.endswith(":*") for r in resources)
++
++
++def test_deploy_passes_the_explanation_model_id_from_variables():
++    """解説（#168）のモデルIDは、Variables（EXPLANATION_MODEL_ID）から渡すこと。
++
++    未設定のときは今の設定を保ち、新規では空（準備中）のままになる形を守る。
++    新しいAPI鍵は登録しない（Bedrockを使う）。
++    """
++    wf = (ROOT / ".github/workflows/aws-deploy.yml").read_text(encoding="utf-8")
++    assert "vars.EXPLANATION_MODEL_ID" in wf
++    assert "\"ExplanationModelId=$MODEL\"" in wf
++    assert "ParameterKey=='ExplanationModelId'" in wf  # 今の設定を読む

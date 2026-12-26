@@ -27,13 +27,20 @@
 - 入力が範囲外（学習回数・未知の設定など）は `400`。起動できなかったときは `503`（利用者には、同じ案内。詳細はログ）
 - 数え方は、ジョブの全件を読む。件数が増えたら、日ごとの集計に変える
 
+## 学習結果の解説（#168）
+- 完了した学習のカードから、解説を見られる。押したときだけ作り、同じ学習では保存した文章を再利用する
+- 回数の上限は、利用者ごとに10回/日、全体で50回/日である。個人情報は、モデルへ渡さない
+- 使うモデルは、Amazon Bedrockである。新しいAPI鍵は、登録しない
+- モデルIDは、GitHubのVariables（`EXPLANATION_MODEL_ID`）で渡す。渡す配線は、`.github/pending-workflow-patches/168.patch` の適用後に有効になる
+- モデルIDが空の間と、利用許可が無い間は、「準備中」を返す。学習の機能には、影響しない
+
 ## 学習の起動（オン・オフ）
 `TRAINING_START`（`infra/api.yml` の `TrainingStart`）が `off` の間は、依頼を受け付けず、保存もしない（`503`・準備中）。学習のコンテナのイメージ（#142）ができたら、`on` にする。
 
 ## 構成のメモ
 - 保存先は、土台（`infra/foundation.yml`）のジョブのテーブル。ジョブ全体をJSONで1項目に入れ、利用者ごとの一覧は索引 `by-user` で引く（`toio_racer/jobs/dynamo_store.py`）
 - LambdaのロールがDynamoDBで使えるのは、取得・保存・検索だけ。起動できるのは、学習のタスクだけ（決まったクラスター）。S3は `results/` の読み出しだけ
-- Lambdaの配布物は、`scripts/lambda_files.txt` の部品とnumpyだけ（学習・描画の重い部品は入れない）。足りないとLambdaが起動できないので、`tests/test_lambda_package.py` が、その一覧だけで読み込めることを確かめる。配布物の中身（`toio_racer/jobs/`・`toio_racer/environment/reward.py` など）が変わったら、`aws-deploy.yml` が起動して配備し直す。起動条件が配布物を覆わないと、画面だけ新しくなり、古いLambdaが新しい報酬設定を断る（#581）
+- Lambdaの配布物は、`scripts/lambda_files.txt` の部品とnumpyだけ（学習・描画の重い部品は入れない）。足りないとLambdaが起動できないので、`tests/test_lambda_package.py` が、その一覧だけで読み込めることを確かめる。配布物の中身が変わったら配備し直す起動条件は、`.github/pending-workflow-patches/581.patch` の適用後に有効になる。適用前は、画面だけ新しくなり、古いLambdaが新しい報酬設定を断ることがある（#581）
 - 学習のタスクは、既定のVPCのサブネットに、公開IPつきで置く（入ってくる通信は、受けない）
 
 ## 学習の実行（コンテナ。#142）

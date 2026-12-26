@@ -19,7 +19,7 @@ toio AI Racing Lab の構成を説明する。概要・設計の全体像は[`RE
 | ジョブ・設定・進捗・モデル情報 | DynamoDB |
 | 学習実行 | ECS Fargate Spot（APIがタスクを直接起動する） |
 | モデル・結果・ログ | Amazon S3（モデルと走行データ）・CloudWatch Logs |
-| 監視 | CloudWatch Logs。失敗はSNS経由でメール通知する（#231、[`docs/aws-infra.md`](aws-infra.md)） |
+| 監視 | CloudWatch Logs。失敗のメール通知は、配備と購読の確認後に有効になる（#231、[`docs/aws-infra.md`](aws-infra.md)） |
 | CI/CD | GitHub Actions（AWS認証は、登録済みのアクセスキーをSecretsから読む。OIDCへの移行は後で行う） |
 
 ### 処理フロー

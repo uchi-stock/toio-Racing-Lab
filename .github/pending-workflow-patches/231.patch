@@ -1,0 +1,64 @@
+diff --git a/.github/workflows/aws-deploy.yml b/.github/workflows/aws-deploy.yml
+index eaeaff0..dab3e9b 100644
+--- a/.github/workflows/aws-deploy.yml
++++ b/.github/workflows/aws-deploy.yml
+@@ -153,3 +153,39 @@ jobs:
+           aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
+           aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
+             --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
++
++  monitoring:
++    name: AWS 運用監視のデプロイ（失敗のメール通知）
++    needs: api
++    runs-on: ubuntu-latest
++    env:
++      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
++      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
++      AWS_DEFAULT_REGION: ap-northeast-1
++      STACK: toio-lab-monitoring
++      # 通知先は公開リポジトリに書かない。Secretが未登録なら空で渡り、通知のリソースは作られない（#231）
++      ALARM_EMAIL: ${{ secrets.ALARM_EMAIL }}
++    steps:
++      - uses: actions/checkout@v7
++      - name: アカウントIDをマスクする
++        run: |
++          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
++          echo "::add-mask::$ACCOUNT"
++      - name: テンプレートを検証する
++        run: |
++          aws cloudformation validate-template --template-body file://infra/monitoring.yml > /dev/null
++          echo "テンプレート: OK"
++      - name: スタックを作成・更新する（未登録なら通知は作らない）
++        run: |
++          if [ -n "$ALARM_EMAIL" ]; then echo "通知先: 登録あり（購読の確認が済むまで届かない）"; else echo "通知先: 未登録のため、通知のリソースは作らない"; fi
++          aws cloudformation deploy \
++            --stack-name "$STACK" \
++            --template-file infra/monitoring.yml \
++            --no-fail-on-empty-changeset \
++            --parameter-overrides "AlarmEmail=$ALARM_EMAIL"
++      - name: 結果（リソースの状態だけ表示する）
++        if: always()
++        run: |
++          aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text || true
++          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 30 \
++            --query 'StackEvents[?contains(ResourceStatus, `FAILED`)].[LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output text 2>/dev/null | cut -c1-300 || true
+diff --git a/tests/test_monitoring_infra.py b/tests/test_monitoring_infra.py
+index bb86b6d..33cd4db 100644
+--- a/tests/test_monitoring_infra.py
++++ b/tests/test_monitoring_infra.py
+@@ -108,3 +108,15 @@ def test_docs_describe_the_secret_subscription_and_audit_condition():
+     docs = (ROOT / "docs" / "aws-infra.md").read_text(encoding="utf-8")
+     for word in ("infra/monitoring.yml", "ALARM_EMAIL", "NoEcho", "購読", "運用監視"):
+         assert word in docs, word
++
++
++def test_deploy_workflow_deploys_the_monitoring_stack_from_the_secret():
++    """監視のスタックは、aws-deploy が Secret（ALARM_EMAIL）から渡して配備すること（#231）。
++
++    テンプレートだけでは通知は動かない。未登録（空）でも配備は成功し、
++    条件（HasAlarmEmail）で通知のリソースを作らない形を、ここで守る。
++    """
++    wf = (ROOT / ".github" / "workflows" / "aws-deploy.yml").read_text(encoding="utf-8")
++    assert "monitoring:" in wf and "needs: api" in wf
++    assert "secrets.ALARM_EMAIL" in wf and '"AlarmEmail=$ALARM_EMAIL"' in wf
++    assert "infra/monitoring.yml" in wf and "toio-lab-monitoring" in wf
