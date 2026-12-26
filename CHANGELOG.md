@@ -1,3 +1,10 @@
+## [1.105.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.0...v1.105.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deploy:** 運用監視と解説モデルIDのデプロイ配線をpending patchで用意する（[#231](https://github.com/uchi-stock/toio-Racing-Lab/issues/231)・[#168](https://github.com/uchi-stock/toio-Racing-Lab/issues/168)） ([#615](https://github.com/uchi-stock/toio-Racing-Lab/issues/615)) ([896654c](https://github.com/uchi-stock/toio-Racing-Lab/commit/896654cf185bfb61f7e5e55da472be9343b60525)), closes [#581](https://github.com/uchi-stock/toio-Racing-Lab/issues/581)
+
 # [1.105.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.2...v1.105.0) (2026-12-26)
 
 
