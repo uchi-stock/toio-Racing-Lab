@@ -9,9 +9,9 @@ from toio_racer.simulator.generator import TRAIN_SEEDS
 
 
 def test_current_fixed_courses_are_the_three_hand_designed_ones():
-    """現在の版（v8）は、3本。オーバル・富士スピードウェイ・鈴鹿サーキット（#339）。"""
+    """現在の版（v9）は、3本。オーバル・富士スピードウェイ・鈴鹿サーキット（#339・#563）。"""
     courses = benchmark.load()
-    assert benchmark.VERSION == "v8"
+    assert benchmark.VERSION == "v9"
     assert [c["id"] for c in courses] == [c[0] for c in benchmark.COURSES] == ["oval", "fuji", "suzuka-circuit"]
     assert [c["label"] for c in courses] == ["オーバル", "富士スピードウェイ", "鈴鹿サーキット"]
     assert all(c["note"] for c in courses)  # アプリの情報欄に出す説明
@@ -169,3 +169,35 @@ def test_save_run_writes_files_and_replaces_same_id(tmp_path):
     assert len(index["runs"]) == 1 and index["runs"][0]["name"] == "基準2"
     laps = json.loads((tmp_path / "r1" / f"laps_{benchmark.VERSION}.json").read_text(encoding="utf-8"))
     assert set(laps["laps"]) == {c[0] for c in benchmark.COURSES}
+
+
+def test_v9_same_courses_as_v8_but_vehicle_has_steering_slowdown():
+    """v9は、v8と同じ形・大きさ・道幅。違うのは、走行制約（#563）だけ。k2も同じ車両で測る。"""
+    v8 = {c["id"]: c for c in benchmark.load(benchmark.path_for("v8"))}
+    v9 = {c["id"]: c for c in benchmark.load(benchmark.path_for("v9"))}
+    assert list(v8) == list(v9)
+    for cid in v8:
+        assert v9[cid]["centerline"] == v8[cid]["centerline"] and v9[cid]["width"] == v8[cid]["width"], cid
+        assert v8[cid]["vehicle_params"].steering_min_speed_ratio == 1.0  # v8は、走行制約なし
+        assert v9[cid]["vehicle_params"].steering_min_speed_ratio == 0.2
+    assert benchmark.vehicle_params_for("k1").steering_min_speed_ratio == 1.0
+    assert benchmark.vehicle_params_for("k2").steering_min_speed_ratio == 0.2
+    data = json.loads(benchmark.path_for("v9").read_text(encoding="utf-8"))
+    assert data["vehicle"]["steering_min_speed_ratio"] == 0.2  # アプリが、走行制約を知るため
+    assert "steering_min_speed_ratio" not in json.loads(benchmark.path_for("v8").read_text(encoding="utf-8"))["vehicle"]
+
+
+def test_v9_and_k2_results_remeasured_with_steering_slowdown():
+    """v9・k2の結果は、走行制約で測り直したもの（#563）。PPOはモデルが無いため未計測。"""
+    for version, course_ids in (("v9", {"oval", "fuji", "suzuka-circuit"}),
+                                ("k2", {"suzuka-south", "suzuka-circuit", "tsukuba-circuit"})):
+        runs = json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]
+        assert len(runs) == 22, version
+        for r in runs:
+            if r["kind"] == "ppo":
+                assert r.get("unmeasured") and r["summary"]["lap_times"] == {}, (version, r["id"])
+            else:
+                assert not r.get("unmeasured"), (version, r["id"])
+                assert set(r["summary"]["lap_times"]) == course_ids, (version, r["id"])
+                laps = json.loads((benchmark.RESULTS / r["id"] / f"laps_{version}.json").read_text(encoding="utf-8"))["laps"]
+                assert set(laps) == course_ids, (version, r["id"])

@@ -87,26 +87,28 @@ def test_course_is_a_closed_loop_with_only_the_designed_crossings(course, points
 
 
 def test_pure_pursuit_finishes_without_leaving_the_road():
-    courses = [{"id": c.id, "track": K.build_track(c), "vehicle_params": benchmark.vehicle_params_for("v7")} for c in K.KART_COURSES]
+    courses = [{"id": c.id, "track": K.build_track(c), "vehicle_params": benchmark.vehicle_params_for("v9")} for c in K.KART_COURSES]
     summary = benchmark.run_benchmark(pure_pursuit_factory, courses=courses)["summary"]  # 連続値のPure Pursuit
     assert summary["completed"] == len(courses)  # 完走した
     assert summary["respawns"] == {c["id"]: 0 for c in courses}  # コースアウトも、なし
 
 
 def test_collection_is_a_benchmark_version_the_app_reads():
-    # コース集（k1）は、固定コース（v1〜v7）と同じ仕組みで、アプリが読む（benchmark_k1.json・index_k1.json・各結果のlaps_k1.json。#63）
+    # コース集（k2）は、固定コースと同じ仕組みで、アプリが読む（benchmark_k2.json・index_k2.json・各結果のlaps_k2.json。#63・#563）
     from toio_racer import benchmark
 
-    assert K.PATH == benchmark.path_for("k1")
+    assert K.PATH == benchmark.path_for("k2")
     loaded = benchmark.load(K.PATH)
     assert [c["id"] for c in loaded] == [c.id for c in K.KART_COURSES]
-    assert loaded[0]["vehicle_params"] == benchmark.vehicle_params_for("v7")  # 旋回の限界つきの、現在の車両で計る
-    index = json.loads((K.PATH.parent / "index_k1.json").read_text(encoding="utf-8"))
-    assert index["benchmark_version"] == "k1" and index["runs"]
+    assert loaded[0]["vehicle_params"] == benchmark.vehicle_params_for("v9")  # 走行制約つきの、現在の車両で計る
+    index = json.loads((K.PATH.parent / "index_k2.json").read_text(encoding="utf-8"))
+    assert index["benchmark_version"] == "k2" and index["runs"]
     for run in index["runs"]:
-        laps = json.loads((K.PATH.parent / run["id"] / "laps_k1.json").read_text(encoding="utf-8"))
-        # PPOは、モデルのファイルが無いため、筑波サーキットだけ未計測（モデルがある環境で計り直すと、埋まる）
-        measured = set(COURSES) - ({"tsukuba-circuit"} if run["kind"] == "ppo" else set())
-        assert set(laps["laps"]) == measured and all(v["frames"] for v in laps["laps"].values())
-        assert set(run["summary"]["lap_times"]) == measured
+        if run["kind"] == "ppo":
+            # PPOは、モデルのファイルが無いため未計測（モデルがある環境で計り直すと、埋まる。#563）
+            assert run.get("unmeasured") and run["summary"]["lap_times"] == {}
+            continue
+        laps = json.loads((K.PATH.parent / run["id"] / "laps_k2.json").read_text(encoding="utf-8"))
+        assert set(laps["laps"]) == set(COURSES) and all(v["frames"] for v in laps["laps"].values())
+        assert set(run["summary"]["lap_times"]) == set(COURSES)
         assert run["summary"]["courses"] == len(COURSES)

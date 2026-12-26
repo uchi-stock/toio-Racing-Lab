@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 from toio_racer.simulator.vehicle import (
-    DEFAULT_MAX_LATERAL_ACCEL, LEGACY_PARAMS, UNLIMITED_TURN_PARAMS, Vehicle, VehicleParams,
+    DEFAULT_MAX_LATERAL_ACCEL, LEGACY_PARAMS, NO_STEERING_SLOWDOWN_PARAMS, UNLIMITED_TURN_PARAMS, Vehicle, VehicleParams,
 )
 
 
@@ -26,7 +26,7 @@ def test_既定は旋回の限界あり_旧い車両と制限なしの車両は�
 def test_速いまま急カーブに入ると曲がりきれず外へ膨らむ():
     # 右の車輪を速く、左を遅く: 速さ（平均）が高く、旋回も強い。運動学の最大の積は、約1,670
     action = [0.2, 1.0]  # 平均 0.6×253.6 ≒ 152、旋回 10.5rad/s → 積 ≒ 1,600 > 1,000
-    limited = run(VehicleParams(), action)
+    limited = run(NO_STEERING_SLOWDOWN_PARAMS, action)
     free = run(UNLIMITED_TURN_PARAMS, action)
     assert limited.yaw_rate < free.yaw_rate  # 実際の旋回は、弱い
     # 限界ちょうどの旋回（積 = 上限）になる
@@ -38,7 +38,7 @@ def test_速いまま急カーブに入ると曲がりきれず外へ膨らむ()
 
 def test_遅ければ曲がれる_上限の内側は制限なしと同じ():
     action = [0.1, 0.3]  # 平均 0.2×253.6 ≒ 51、旋回 (0.2×253.6)/19.28 ≒ 2.6 → 積 ≒ 134 < 2300
-    a, b = run(VehicleParams(), action), run(UNLIMITED_TURN_PARAMS, action)
+    a, b = run(NO_STEERING_SLOWDOWN_PARAMS, action), run(UNLIMITED_TURN_PARAMS, action)
     assert (a.x, a.y, a.theta) == (b.x, b.y, b.theta)
 
 
@@ -55,8 +55,8 @@ def test_後退でも同じ上限が効く():
 
 
 def test_上限は設定で変えられる():
-    strict = run(VehicleParams(max_lateral_accel=500.0), [0.2, 1.0])
-    loose = run(VehicleParams(max_lateral_accel=5000.0), [0.2, 1.0])
+    strict = run(VehicleParams(max_lateral_accel=500.0, steering_min_speed_ratio=1.0), [0.2, 1.0])
+    loose = run(VehicleParams(max_lateral_accel=5000.0, steering_min_speed_ratio=1.0), [0.2, 1.0])
     assert abs(strict.yaw_rate) < abs(loose.yaw_rate)
 
 

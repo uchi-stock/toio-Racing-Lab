@@ -31,7 +31,7 @@ describe('印刷物で確かめる（#173）', () => {
   beforeEach(() => {
     const course = (id: string, label: string, y: number) => ({ id, label, width: 30, length: 100, min_radius_ratio: 1, centerline: [[250, y], [260, y], [270, y]] })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('benchmark_v8') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
+      const body = url.includes('benchmark_v9') ? { courses: [course('a', 'コースA', 250), course('b', 'コースB', 300)], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } } : { runs: [] }
       return { ok: true, json: async () => body }
     }))
   })
@@ -50,7 +50,7 @@ describe('印刷物で確かめる（#173）', () => {
     history.replaceState(null, '', '/toio.html?v=v7')
     render(<Toio transport={null} />)
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/benchmark_v7.json?build=')))
-    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(expect.stringContaining('results/benchmark_v8.json?build='))
+    expect(vi.mocked(fetch)).not.toHaveBeenCalledWith(expect.stringContaining('results/benchmark_v9.json?build='))
   })
 
   it('期待する座標の近くで読むと「合っています」。離れると「ずれています」と、差を出す', async () => {
@@ -68,7 +68,7 @@ describe('印刷物で確かめる（#173）', () => {
   })
 
   it('アドレスのコースを引き継いで初期選択にし、判定バナーに対象コース名が出る（#491）', async () => {
-    history.replaceState(null, '', '/toio.html?v=v8&course=b')
+    history.replaceState(null, '', '/toio.html?v=v9&course=b')
     const { container } = render(<Toio transport={null} />)
     await waitFor(() => expect(text(container, '#toio-expect')).toBe('x 250・y 200・向き 0°')) // 先頭(a)ではなくb
     expect((container.querySelector('#toio-check-courses button[data-id="b"]') as HTMLElement).getAttribute('aria-pressed')).toBe('true')
@@ -82,14 +82,14 @@ describe('印刷物で確かめる（#173）', () => {
   })
 
   it('アドレスのコースがその版に無ければ、先頭のコースにする（#491）', async () => {
-    history.replaceState(null, '', '/toio.html?v=v8&course=nope')
+    history.replaceState(null, '', '/toio.html?v=v9&course=nope')
     const { container } = render(<Toio transport={null} />)
     await waitFor(() => expect(text(container, '#toio-expect')).toBe('x 250・y 250・向き 0°'))
     expect(text(container, '#toio-check-hint')).toContain('対象: コースA')
   })
 
   it('判定バナーに、対象コース名と位置差・向き差と目安が大きく出る（#491）', async () => {
-    history.replaceState(null, '', '/toio.html?v=v8&course=b')
+    history.replaceState(null, '', '/toio.html?v=v9&course=b')
     const { t, emit } = fake()
     const { container } = render(<Toio transport={t} />)
     await waitFor(() => expect(container.querySelector('#toio-expect')).not.toBeNull())

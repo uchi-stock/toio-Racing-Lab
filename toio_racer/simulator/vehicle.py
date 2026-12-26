@@ -11,6 +11,13 @@
 旋回の限界（#184）: 速さと旋回の速さ（角速度）の積＝横方向の加速度に、上限（``max_lateral_accel``）を置く。
 上限を超える旋回は、できない。指令どおりに曲がれず、外へ膨らむ（速いまま急カーブに入ると、曲がりきれない）。
 その場の旋回（速さがほぼ0）は、積が小さいので、制限されない。0は、制限なし（固定コース v3〜v6 の計測は、これで行った）。
+
+走行制約（#563）: 直進が最も速く、ハンドルを切るほど遅くなる。左右の車輪速度の差の割合
+（``|v_R - v_L| / (|v_R| + |v_L|)``。直進で0、片輪が止まる最も急なハンドルで1）に応じて、
+両輪を同じ割合で落とす。最も急なハンドルでは、速度は今の ``steering_min_speed_ratio`` 倍
+（既定0.2。1/5）になる。曲がる半径は変わらず、速さだけが落ちる。
+その場の旋回（前進速度が0）は対象外で、コースアウト時のスピン（環境側で記録する動き）も変わらない。
+1.0は、制限なし（固定コース v1〜v8・コース集 k1 の計測は、これで行った）。
 """
 
 from __future__ import annotations
@@ -38,10 +45,13 @@ class VehicleParams:
     motor_lag: float = 0.0  # モーター応答の一次遅れ時定数 [s]。0で無効
     # 横方向の加速度の上限 [unit/s^2]。0で制限なし。既定は、仮置き（実機で測れたら差し替える: #40）
     max_lateral_accel: float = DEFAULT_MAX_LATERAL_ACCEL
+    # 走行制約（#563）。最も急なハンドルでの速度の割合。1.0で制限なし
+    steering_min_speed_ratio: float = 0.2
 
 
-LEGACY_PARAMS = VehicleParams(wheel_base=26.0, max_speed=100.0, max_lateral_accel=0.0)  # 旧い仮置きの値（v1・v2の計測時）
-UNLIMITED_TURN_PARAMS = VehicleParams(max_lateral_accel=0.0)  # 旋回の限界が無い、実寸の車両（v3〜v6の計測時）
+LEGACY_PARAMS = VehicleParams(wheel_base=26.0, max_speed=100.0, max_lateral_accel=0.0, steering_min_speed_ratio=1.0)  # 旧い仮置きの値（v1・v2の計測時）
+UNLIMITED_TURN_PARAMS = VehicleParams(max_lateral_accel=0.0, steering_min_speed_ratio=1.0)  # 旋回の限界が無い、実寸の車両（v3〜v6の計測時）
+NO_STEERING_SLOWDOWN_PARAMS = VehicleParams(steering_min_speed_ratio=1.0)  # 走行制約が無い、実寸の車両（v7・v8・k1の計測時）
 
 
 class Vehicle:
@@ -74,6 +84,11 @@ class Vehicle:
             return max(-cap, min(cap, w))
         return w
 
+    def _apply_steering_slowdown(self) -> None:
+        ratio = steering_speed_ratio(self.v_l, self.v_r, self.params.steering_min_speed_ratio)
+        self.v_l *= ratio
+        self.v_r *= ratio
+
     def step(self, action, dt: float) -> None:
         """``action = [left, right]``（各-1.0〜1.0）で ``dt`` 秒進める。"""
         p = self.params
@@ -84,8 +99,21 @@ class Vehicle:
             self.v_r += k * (target[1] - self.v_r)
         else:
             self.v_l, self.v_r = float(target[0]), float(target[1])
+        self._apply_steering_slowdown()
         v, w = self.speed, self.yaw_rate
         mid = self.theta + w * dt / 2.0
         self.x += v * np.cos(mid) * dt
         self.y += v * np.sin(mid) * dt
         self.theta = float(wrap_angle(self.theta + w * dt))
+
+
+def steering_speed_ratio(v_l: float, v_r: float, min_ratio: float = 0.2) -> float:
+    """走行制約（#563）の速度の割合。直進で1、最も急なハンドル（片輪が止まる）で ``min_ratio``。
+
+    その場の旋回（前進速度が0）は対象外で、1を返す。コースアウト時のスピンも、ここを通らない。
+    """
+    denom = abs(v_l) + abs(v_r)
+    if denom <= 1e-9 or abs(v_l + v_r) <= 1e-9 or min_ratio >= 1.0:
+        return 1.0
+    steer = abs(v_r - v_l) / denom  # 0（直進）〜1（最も急なハンドル）
+    return 1.0 - (1.0 - min_ratio) * steer

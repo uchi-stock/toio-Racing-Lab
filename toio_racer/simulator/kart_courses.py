@@ -31,7 +31,7 @@ from . import svg_layouts
 from .layouts import catmull_rom_closed
 from .track import Track
 
-VERSION = "k1"  # コース集の版。固定コース（v1〜v7）と同じ仕組みで、アプリが読む（benchmark_k1.json・index_k1.json）
+VERSION = "k2"  # コース集の版。k1と同じコースで、走行制約（#563）のある車両で測り直す。アプリが読む（benchmark_k2.json・index_k2.json）
 PATH = Path(__file__).resolve().parents[2] / "app" / "results" / f"benchmark_{VERSION}.json"
 MAX_STRETCH = 1.3  # 縦を、横に対して、最大何倍まで引き延ばすか
 GAP_TARGET = 1.2  # 並走する道の中心線の間隔を、道幅の何倍以上にするか（押し広げの目標）。富士は、約1.13倍
@@ -367,7 +367,7 @@ def build_collection(page: str = "a3") -> dict:
     return {
         "version": VERSION,
         "courses": [course_dict(c, page) for c in KART_COURSES],
-        "vehicle": benchmark.build("v7")["vehicle"],
+        "vehicle": benchmark.build("v9")["vehicle"],
     }
 
 

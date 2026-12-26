@@ -19,8 +19,11 @@
 - v7: v6と同じ3本のコース（形・大きさ・道幅）で、車両に旋回の限界（横方向の加速度の上限。#184）を入れた。
   速いまま急カーブに入ると、曲がりきれず、外へ膨らむ。v3〜v6は、旋回の限界が無い車両（``UNLIMITED_TURN_PARAMS``）で計測した。結果を混ぜない。
   コースは、v6と同じなので、印刷（``print/v6/``）は、そのまま使える
-- v8: v7の教習所を、鈴鹿サーキット（コース集k1と同じ形。``simulator/kart_courses.py``）に入れ替えた（#339）。現在の版。
+- v8: v7の教習所を、鈴鹿サーキット（コース集k1と同じ形。``simulator/kart_courses.py``）に入れ替えた（#339）。
   オーバル・富士は、v7と同じ形・大きさ・道幅。車両も、v7と同じ。教習所は、v7に残る
+- v9: v8と同じ3本のコース（形・大きさ・道幅）で、車両に走行制約（#563）を入れた。現在の版。
+  直進が最も速く、ハンドルを切るほど遅くなり、最も急なハンドルでは速度が今の1/5になる。
+  コースアウト時のスピンは、従来どおり。コース集も、同じ制約で k2 として測り直す
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
 学習には一度も使われない。
@@ -42,10 +45,10 @@ from .mat import CUBE_BODY_MM, mm_to_units
 from .simulator.generator import CourseConditions, generate_track
 from .simulator.layouts import layout_track
 from .simulator.track import Track
-from .simulator.vehicle import LEGACY_PARAMS, UNLIMITED_TURN_PARAMS, VehicleParams
+from .simulator.vehicle import LEGACY_PARAMS, NO_STEERING_SLOWDOWN_PARAMS, UNLIMITED_TURN_PARAMS, VehicleParams
 
-VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8")
-VERSION = "v8"  # 現在の版
+VERSIONS = ("v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9")
+VERSION = "v9"  # 現在の版
 # アプリに載る結果（計測・再生）の条件（#82）。学習（訓練）は、これと別で、今までどおり（ゲームオーバー・制限時間は既定）
 OFFTRACK_MODE = "respawn"  # コースアウトしたら、その場で1回転して再開する
 TIME_LIMIT_RATIO = 0.1 / 2.25  # 最高速度の約4.4%の平均速度で走れば間に合う長さ（#112で10%の1.5倍、#129でさらに1.5倍＝10%の2.25倍の長さ。環境の既定の25%の、約5.6倍）
@@ -106,6 +109,12 @@ COURSES_BY_VERSION = {
         ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
         ("suzuka-circuit", "鈴鹿サーキット", "hard", None, "suzuka-circuit"),
     ],
+    # v8と同じ3本。走行制約（#563）のある車両で、測り直す
+    "v9": [
+        ("oval", "オーバル", "easy", None, "oval"),
+        ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
+        ("suzuka-circuit", "鈴鹿サーキット", "hard", None, "suzuka-circuit"),
+    ],
     "v4": [
         ("oval", "オーバル", "easy", None, "oval"),
         ("fuji", "富士スピードウェイ", "standard", None, "fuji"),
@@ -134,6 +143,10 @@ V8_NOTES = {  # 鈴鹿サーキットの説明は、コース集（k1）のも�
     "oval": "v7と同じ形・大きさです。ゆるいカーブなら、最高速度のまま曲がれます。",
     "fuji": "v7と同じ形・大きさです。急なカーブには、速度を落として入らないと、外へ膨らみます。",
 }
+V9_NOTES = {  # 鈴鹿サーキットの説明は、コース集（k2）のものを使う
+    "oval": "v8と同じ形・大きさです。走行制約で、直進が最も速く、カーブではハンドルを切るほど遅くなります。",
+    "fuji": "v8と同じ形・大きさです。走行制約で、直進が最も速く、急なカーブほど遅くなります。",
+}
 V6_NOTES = {
     "oval": "v5と同じ楕円の形を、A3に収まる最大の大きさにしました（道幅は約52mm）。",
     "fuji": "v5と同じ、富士スピードウェイの図（SVG）の形を、A3に収まる最大の大きさにしました。道幅も、A4版の約1.44倍（約32mm）です。曲がりがきつすぎる所だけ、少し丸めています。",
@@ -147,17 +160,23 @@ V4_NOTES = {
 
 
 def vehicle_params_for(version: str) -> VehicleParams:
-    """その版のコースを計測したときの車両。v1・v2は旧い仮置き、v3〜v6は実寸（旋回の限界なし）、v7以降は旋回の限界あり。"""
+    """その版のコースを計測したときの車両。
+
+    v1・v2は旧い仮置き、v3〜v6は実寸（旋回の限界なし）、v7・v8・k1は旋回の限界あり（走行制約なし）、
+    v9・k2以降は旋回の限界と走行制約（#563）の両方あり。
+    """
     if version in ("v1", "v2"):
         return LEGACY_PARAMS
-    return UNLIMITED_TURN_PARAMS if version in ("v3", "v4", "v5", "v6") else VehicleParams()
+    if version in ("v3", "v4", "v5", "v6"):
+        return UNLIMITED_TURN_PARAMS
+    return NO_STEERING_SLOWDOWN_PARAMS if version in ("v7", "v8", "k1") else VehicleParams()
 
 
 def build(version: str = VERSION) -> dict:
     courses = []
     for entry in COURSES_BY_VERSION[version]:
         cid, label, level, seed = entry[:4]
-        if version == "v8" and cid not in V8_NOTES:  # コース集のコース（鈴鹿サーキット）
+        if version in ("v8", "v9") and cid not in (V8_NOTES if version == "v8" else V9_NOTES):  # コース集のコース（鈴鹿サーキット）
             from .simulator import kart_courses
 
             source = next(c for c in kart_courses.KART_COURSES if c.id == entry[4])
@@ -165,8 +184,8 @@ def build(version: str = VERSION) -> dict:
             continue
         if version == "v1":
             t = generate_track(seed)
-        elif version in ("v4", "v5", "v6", "v7", "v8"):
-            t = layout_track(entry[4], page="a3" if version in ("v6", "v7", "v8") else "a4")
+        elif version in ("v4", "v5", "v6", "v7", "v8", "v9"):
+            t = layout_track(entry[4], page="a3" if version in ("v6", "v7", "v8", "v9") else "a4")
         else:
             base = V3_CONDITIONS if version == "v3" else V2_CONDITIONS
             t = generate_track(seed, conditions=replace(base, shape=entry[4]))
@@ -183,13 +202,13 @@ def build(version: str = VERSION) -> dict:
         }
         if version != "v1":
             course["shape"] = entry[4]
-        if version in ("v4", "v5", "v6", "v7", "v8"):
-            course["note"] = {"v4": V4_NOTES, "v5": V5_NOTES, "v6": V6_NOTES, "v7": V7_NOTES, "v8": V8_NOTES}[version][cid]
-        if version in ("v6", "v7", "v8"):
+        if version in ("v4", "v5", "v6", "v7", "v8", "v9"):
+            course["note"] = {"v4": V4_NOTES, "v5": V5_NOTES, "v6": V6_NOTES, "v7": V7_NOTES, "v8": V8_NOTES, "v9": V9_NOTES}[version][cid]
+        if version in ("v6", "v7", "v8", "v9"):
             course["page"] = "a3"  # 用紙（A3横）。印刷の案内に使う
         courses.append(course)
     out = {"version": version, "courses": courses}
-    if version in ("v3", "v4", "v5", "v6", "v7", "v8"):  # アプリが、車の大きさ・速さを知るため
+    if version in ("v3", "v4", "v5", "v6", "v7", "v8", "v9"):  # アプリが、車の大きさ・速さを知るため
         p = vehicle_params_for(version)
         out["vehicle"] = {
             "wheel_base": round(p.wheel_base, 3),
@@ -198,6 +217,8 @@ def build(version: str = VERSION) -> dict:
         }
         if p.max_lateral_accel > 0:
             out["vehicle"]["max_lateral_accel"] = p.max_lateral_accel  # 旋回の限界（v7以降。#184）
+        if p.steering_min_speed_ratio < 1.0:
+            out["vehicle"]["steering_min_speed_ratio"] = p.steering_min_speed_ratio  # 走行制約（v9以降。#563）
     return out
 
 
@@ -221,7 +242,7 @@ def load_learning_courses() -> list[dict]:
     courses = load()
     if any(c["id"] == "suzuka-south" for c in courses):
         return courses
-    south = next(c for c in load(path_for("k1")) if c["id"] == "suzuka-south")
+    south = next(c for c in load(path_for("k2")) if c["id"] == "suzuka-south")
     return [*courses, south]
 
 

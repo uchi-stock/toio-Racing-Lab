@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNT, DEFAULT_VEHICLE, DT, SPIN, SPIN_SHARE, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, timeText, type Ghost } from './play'
+import { COUNT, DEFAULT_VEHICLE, DT, SPIN, SPIN_SHARE, createGame, ghostFrame, pickDefaultGhost, prepareTrack, project, resultLines, startGame, stepGame, steeringSpeedRatio, timeText, type Ghost } from './play'
 import type { Course } from './types'
 
 // 横200・縦100の長方形のコース（反時計回り）。道幅20
@@ -46,6 +46,17 @@ describe('走行', () => {
     h.phase = 'run'
     stepGame(h, track, V, [0, 1]) // 右だけ → 左へ曲がる
     expect(h.th).toBeGreaterThan(0)
+  })
+
+  it('走行制約: 直進が最も速く、急ハンドルほど遅く、最も急で1/5（#563）', () => {
+    expect(steeringSpeedRatio(1, 1)).toBe(1)
+    expect(steeringSpeedRatio(0.8, 1)).toBeGreaterThan(steeringSpeedRatio(0.4, 1))
+    expect(steeringSpeedRatio(0, 1)).toBeCloseTo(0.2)
+    expect(steeringSpeedRatio(-1, 1)).toBe(1) // その場の旋回は対象外
+    const g = startGame(track)
+    g.phase = 'run'
+    stepGame(g, track, V, [0, 1]) // 最も急なハンドル
+    expect(g.vr).toBeCloseTo(V.maxSpeed * 0.2)
   })
 
   it('コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開する（合わせて2秒。タイムに加算）', () => {
