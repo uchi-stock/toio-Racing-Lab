@@ -1,3 +1,10 @@
+## [1.84.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.84.0...v1.84.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **preview:** 切替中は旧走行を再生せず読み込み中表示にし、盤面とタブを固定して走行を見ながら切り替えられるようにする（[#477](https://github.com/uchi-stock/toio-Racing-Lab/issues/477)・[#487](https://github.com/uchi-stock/toio-Racing-Lab/issues/487)） ([#518](https://github.com/uchi-stock/toio-Racing-Lab/issues/518)) ([ee7e09f](https://github.com/uchi-stock/toio-Racing-Lab/commit/ee7e09f8dfc4947e4156ac92bb9f7d2c04519c27))
+
 # [1.84.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.83.0...v1.84.0) (2026-12-26)
 
 
