@@ -1,3 +1,10 @@
+# [1.98.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.97.0...v1.98.0) (2026-12-26)
+
+
+### Features
+
+* **vehicle:** 走行制約を追加し、各コース・モデルをv9・k2で測り直す（[#563](https://github.com/uchi-stock/toio-Racing-Lab/issues/563)） ([#579](https://github.com/uchi-stock/toio-Racing-Lab/issues/579)) ([92600bc](https://github.com/uchi-stock/toio-Racing-Lab/commit/92600bc124abe451340365790d3a48a8a20b90e8))
+
 # [1.97.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.1...v1.97.0) (2026-12-26)
 
 
