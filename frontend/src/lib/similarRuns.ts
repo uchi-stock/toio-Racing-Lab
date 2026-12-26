@@ -1,5 +1,5 @@
 import { jobToRun, jobVersion } from './cloudRuns'
-import { ARCHIVE_VERSION, DEFAULT_VERSION, type Version } from './query'
+import { PREVIOUS_VERSION, DEFAULT_VERSION, type Version } from './query'
 import { DEFAULT_HYPERPARAMETERS, DEFAULT_REWARD } from './runs'
 import { OLD_COURSE_CHOICES, REWARD_FIELDS, courseChoiceOfRun, type Form, type Job, type Options } from './training'
 import type { Run } from './types'
@@ -39,7 +39,7 @@ export const cloudCandidates = (jobs: Job[]): Candidate[] =>
 
 /** 公開している結果。今の版で計測していないもの（#339）は、1つ前の版で計測した結果を使う */
 export function publishedCandidates(current: Run[], archive: Run[]): Candidate[] {
-  const byId = new Map<string, Candidate>(archive.map((run) => [run.id, { run, version: ARCHIVE_VERSION }]))
+  const byId = new Map<string, Candidate>(archive.map((run) => [run.id, { run, version: PREVIOUS_VERSION }]))
   for (const run of current) {
     if (!run.unmeasured || !byId.has(run.id)) byId.set(run.id, { run, version: DEFAULT_VERSION })
   }

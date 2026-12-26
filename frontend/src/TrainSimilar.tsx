@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { loadCatalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { ARCHIVE_VERSION, DEFAULT_VERSION } from './lib/query'
+import { PREVIOUS_VERSION, DEFAULT_VERSION } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import { cloudCandidates, findSimilarRuns, oldCourseLabel, publishedCandidates, type Candidate, type SimilarRun } from './lib/similarRuns'
 import type { Form, Job, Options } from './lib/training'
@@ -13,7 +13,7 @@ function usePublished(): { published: Candidate[]; state: 'loading' | 'ready' | 
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   useEffect(() => {
     let alive = true
-    Promise.all([loadCatalog(DEFAULT_VERSION), loadCatalog(ARCHIVE_VERSION)])
+    Promise.all([loadCatalog(DEFAULT_VERSION), loadCatalog(PREVIOUS_VERSION)])
       .then(([current, archive]) => {
         if (!alive) return
         setPublished(publishedCandidates(current.runs, archive.runs))

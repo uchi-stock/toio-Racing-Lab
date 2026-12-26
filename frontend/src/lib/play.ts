@@ -7,6 +7,16 @@ export const SPIN = 2.0 // コースアウトしたときの停止時間（秒�
 export const SPIN_SHARE = 0.75 // 停止時間のうち、その場でスピンする割合（シミュレーターの SPIN_SHARE と同じ。#107）
 // コースアウトの再開の回数に、上限は無い（#134）。終わるのは、ゴールしたときだけ
 export const COUNT = 3 // スタートまでのカウント（秒）
+export const STEERING_MIN_SPEED_RATIO = 0.2 // 走行制約（#563）: 最も急なハンドルでの速度の割合（1/5）。シミュレーターと同じ
+
+/** 走行制約（#563）の速度の割合。直進で1、最も急なハンドル（片輪が止まる）で STEERING_MIN_SPEED_RATIO。
+ * その場の旋回（前進速度が0）は対象外。コースアウト時のスピンは stepSpin で、ここを通らない。 */
+export function steeringSpeedRatio(vl: number, vr: number): number {
+  const denom = Math.abs(vl) + Math.abs(vr)
+  if (denom <= 1e-9 || Math.abs(vl + vr) <= 1e-9) return 1
+  const steer = Math.abs(vr - vl) / denom // 0（直進）〜1（最も急なハンドル）
+  return 1 - (1 - STEERING_MIN_SPEED_RATIO) * steer
+}
 const GO_FLASH = 0.6 // 「GO!」を出しておく秒数
 
 export interface Vehicle {
@@ -170,8 +180,10 @@ function stepRun(g: Game, t: Track, v: Vehicle, input: readonly [number, number]
     g.goLeft -= DT
     if (g.goLeft <= 0) g.banner = ''
   }
-  g.vl = input[0] * v.maxSpeed
-  g.vr = input[1] * v.maxSpeed
+  // 走行制約（#563）: 直進が最も速く、急ハンドルほど遅くなる。両輪を同じ割合で落とす
+  const ratio = steeringSpeedRatio(input[0], input[1])
+  g.vl = input[0] * v.maxSpeed * ratio
+  g.vr = input[1] * v.maxSpeed * ratio
   const speed = (g.vl + g.vr) / 2
   const w = (g.vr - g.vl) / v.wheelBase
   const mid = g.th + (w * DT) / 2

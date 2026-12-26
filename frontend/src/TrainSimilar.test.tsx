@@ -25,9 +25,9 @@ const job: Job = {
 
 let published: Record<string, Run[]>
 beforeEach(() => {
-  published = { v8: [], v7: [] }
+  published = { v9: [], v8: [] }
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const runs = published[url.includes('_v8') ? 'v8' : 'v7']
+    const runs = published[url.includes('_v9') ? 'v9' : 'v8']
     return { ok: true, status: 200, json: async () => (url.includes('index_') ? { runs } : { courses: [] }) } as Response
   }))
 })
@@ -36,23 +36,23 @@ const q = (sel: string) => document.querySelector(sel) as HTMLElement
 
 describe('似た過去の結果の欄（#335）', () => {
   it('タイム・完走・学習の量・日時・違いと、詳細と引き継ぎのリンクが出る。以前のコースで計測した結果は、その旨も出る', async () => {
-    published.v7 = [run('a', { timesteps: 200000 })]
-    published.v8 = [run('a', { timesteps: 200000, unmeasured: true }), run('b', { unmeasured: true, reward_config: { ...defaults, speed: 0.2 } })]
+    published.v8 = [run('a', { timesteps: 200000 })]
+    published.v9 = [run('a', { timesteps: 200000, unmeasured: true }), run('b', { unmeasured: true, reward_config: { ...defaults, speed: 0.2 } })]
     render(<SimilarRuns form={form()} options={OPTIONS} jobs={[]} onApply={vi.fn()} />)
     await waitFor(() => expect(q('#similar-toggle').textContent).toContain('2件')) // 件数だけ出して折りたたむ（#485）
     expect(q('[data-similar]')).toBeNull()
     await userEvent.setup().click(q('#similar-toggle'))
     await waitFor(() => expect(q('[data-similar="a"]')).toBeTruthy())
     const a = q('[data-similar="a"]')
-    for (const text of ['モデル a', '合計 20.0 秒（完走 3/3）', '以前のコース（v7）で計測', '200,000ステップ', '2026-12-22 10:00 (JST)', '違い: 学習の量']) expect(a.textContent).toContain(text)
-    expect([...a.querySelectorAll('a')].map((x) => x.getAttribute('href'))).toEqual(['results.html?v=v7&run=a'])
+    for (const text of ['モデル a', '合計 20.0 秒（完走 3/3）', '以前のコース（v8）で計測', '200,000ステップ', '2026-12-22 10:00 (JST)', '違い: 学習の量']) expect(a.textContent).toContain(text)
+    expect([...a.querySelectorAll('a')].map((x) => x.getAttribute('href'))).toEqual(['results.html?v=v8&run=a'])
     expect(a.querySelector('[data-use-similar="a"]')?.textContent).toBe('この設定を使う') // 遷移せず反映（#485）
     expect(q('[data-similar="b"]').textContent).toContain('未計測')
     expect(q('#same-setting')).toBeNull()
   })
 
   it('全く同じ設定の結果があると、日時・タイムと、種の注意が出る。設定を変えると、消える', async () => {
-    published.v8 = [run('a')]
+    published.v9 = [run('a')]
     const { rerender } = render(<SimilarRuns form={form()} options={OPTIONS} jobs={[]} />)
     await waitFor(() => expect(q('#same-setting')).toBeTruthy())
     expect(q('#same-setting').textContent).toContain('同じ設定の学習が、すでにあります（2026-12-22 10:00 (JST)・合計 20.0 秒（完走 3/3））。もう一度回すと、時間と費用がかかります')
@@ -65,7 +65,7 @@ describe('似た過去の結果の欄（#335）', () => {
   })
 
   it('設定の記録が足りない古い結果は、除いた件数だけを出す', async () => {
-    published.v8 = [run('old', { reward_config: { progress: 1 } })]
+    published.v9 = [run('old', { reward_config: { progress: 1 } })]
     render(<SimilarRuns form={form()} options={OPTIONS} jobs={[]} />)
     await waitFor(() => expect(q('#similar-excluded')).toBeTruthy())
     expect(q('#similar-excluded').textContent).toContain('1件')

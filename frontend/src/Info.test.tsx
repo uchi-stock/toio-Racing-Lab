@@ -96,14 +96,14 @@ describe('InfoScreen', () => {
     }
   })
 
-  it('現在の版（v8）の印刷用PDFには鈴鹿南と筑波も並び、富士も残り、全て新規タブで開く（#510・#527・#538）', async () => {
+  it('現在の版（v9）の印刷用PDFには鈴鹿南と筑波も並び、富士も残り、全て新規タブで開く（#510・#527・#538）', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
       if (url.includes('index_')) body = { runs: [pp] }
-      if (url.includes('benchmark_k1')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット')], vehicle: { body: 23 } }
+      if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット')], vehicle: { body: 23 } }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
-    history.replaceState(null, '', '/info.html?v=v8&course=suzuka-south&model=pure-pursuit')
+    history.replaceState(null, '', '/info.html?v=v9&course=suzuka-south&model=pure-pursuit')
     render(<InfoScreen />)
     await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(5))
     const cards = [...document.querySelectorAll('.print-card')]
@@ -115,7 +115,7 @@ describe('InfoScreen', () => {
     const fuji = document.querySelector('.print-card[data-course="fuji"] a.btn-link')
     expect(fuji?.getAttribute('href'), '富士スピードウェイの印刷カードが復元されている').toBe('print/v8/fuji-a3.pdf')
     expect(document.querySelector('.print-card[data-course="tsukuba-circuit"] a.btn-link')?.getAttribute('href'), '筑波サーキットはコース集のPDF').toBe('print/collection/tsukuba-circuit-a3.pdf')
-    expect(document.querySelector('#info a[href="toio.html?v=k1&course=suzuka-south"]'), '鈴鹿南はコース集の版で引き継ぐ（#491）').not.toBeNull()
+    expect(document.querySelector('#info a[href="toio.html?v=k2&course=suzuka-south"]'), '鈴鹿南はコース集の版で引き継ぐ（#491）').not.toBeNull()
     for (const a of document.querySelectorAll('.print-card a.btn-link')) {
       expect(a.getAttribute('target'), '印刷用PDFは新規タブで開く').toBe('_blank')
       expect(a.getAttribute('rel')).toBe('noopener noreferrer')

@@ -47,18 +47,18 @@ describe('Results（走行履歴: タイム表の部分）', () => {
   it('過去コース（v5）でも、版のボタンは最下部に並び、アーカイブ欄は無い（#439）', async () => {
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr')).toHaveLength(3))
-    expect([...container.querySelectorAll('#ver button')].map((b) => b.getAttribute('data-ver'))).toEqual(['v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1'])
+    expect([...container.querySelectorAll('#ver button')].map((b) => b.getAttribute('data-ver'))).toEqual(['v9', 'v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1'])
     expect(container.querySelector('#archive-link, #main-link')).toBeNull()
     const table = container.querySelector('#table') as HTMLElement
     expect(table.compareDocumentPosition(container.querySelector('#ver') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy() // ボタンは表より下（最下部）
   })
 
-  it('走行履歴はv8とコース集の統合表で、最下部に版のボタンがあり、アーカイブ欄は無い（#431・#439）。❓はタイトルの右隣（#432）', async () => {
+  it('走行履歴はv9とコース集の統合表で、最下部に版のボタンがあり、アーカイブ欄は無い（#431・#439）。❓はタイトルの右隣（#432）', async () => {
     history.replaceState(null, '', '/results.html')
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const isK1 = url.includes('_k1')
-      const courses = isK1 ? [course('suzuka-south', '鈴鹿南コース'), course('fuji', '富士スピードウェイ')] : [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')]
-      const runs = isK1
+      const isK2 = url.includes('_k2')
+      const courses = isK2 ? [course('suzuka-south', '鈴鹿南コース'), course('fuji', '富士スピードウェイ')] : [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')]
+      const runs = isK2
         ? [run('pp', 'Pure Pursuit', { 'suzuka-south': 4.0, fuji: 3.65 }), run('ppo', 'PPO A', { 'suzuka-south': 5.0, fuji: null })]
         : RUNS
       const body = url.includes('index_') ? { runs } : { courses, vehicle: { body: 23 } }
@@ -66,7 +66,7 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     }))
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
-    expect(container.querySelector('#ver button[data-ver="v8"]')?.classList.contains('on')).toBe(true) // 版のボタンは最下部（#439）
+    expect(container.querySelector('#ver button[data-ver="v9"]')?.classList.contains('on')).toBe(true) // 版のボタンは最下部（#439）
     const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent?.replace(/ [▲▼]$/, ''))
     expect(heads).toEqual(['モデル', 'オーバル', '富士スピードウェイ', '鈴鹿南コース', '合計', '日時']) // 全パターンを1つの表に
     expect(container.querySelector('#archive-link')).toBeNull() // アーカイブ欄は削除（#439）
@@ -74,8 +74,8 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     const title = container.querySelector('.results-title') as HTMLElement
     expect(title.querySelector('h2')?.textContent).toContain('走行履歴')
     expect(title.querySelector('#help')).not.toBeNull() // ❓はタイトルの右隣
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v8.json?build='))
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build='))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v9.json?build='))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k2.json?build='))
   })
 
   it('その版で計測していない結果は、「未完走」ではなく「未計測」と出し、計測した結果の後ろに並べる。詳細にも「未計測」と出す（#339）', async () => {
