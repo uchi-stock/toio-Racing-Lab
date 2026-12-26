@@ -103,7 +103,7 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   expect(tabsBox && urbanBox && urbanBox.x >= tabsBox.x + tabsBox.width - 1).toBe(true)
   await page.locator('nav.tabs').evaluate((el) => { el.scrollLeft = el.scrollWidth })
   await expect(page.locator('nav.tabs a[href="maze.html"]')).toBeInViewport()
-  await expect(page.locator('#model + #results-link')).toContainText('走行履歴')
+  await expect(page.locator('#results-link')).toHaveCount(0) // 走行履歴は下部タブにあるため、プレビュー中のリンクは無い（#575）
   // v8のAIは全て計測済み（#468）。アドレスで開くと、そのまま走りを再生できる
   await page.goto('/?v=v8&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
   await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット: 6\.70 秒/)
