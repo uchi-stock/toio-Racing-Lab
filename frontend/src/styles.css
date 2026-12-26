@@ -93,7 +93,10 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 .pick { display: block; font-size: .8rem; color: var(--app-muted); margin: 12px 0 4px; }
 select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: var(--app-surface); color: var(--app-fg); font-size: 1rem; padding: 0 10px; }
 .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
-.model-buttons button { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228） */
+.model-buttons button { flex: 1 1 auto; padding: 6px 12px; white-space: nowrap; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228）。下に成績・未計測を添える（#493） */
+.model-buttons .run-meta { font-size: .68rem; line-height: 1.3; color: var(--app-muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+.model-buttons button.on .run-meta { color: inherit; opacity: .75; }
+.model-buttons .unmeasured-badge { font-size: .65rem; line-height: 1.5; font-weight: 400; border: 1px solid currentColor; border-radius: 999px; padding: 0 7px; opacity: .85; }
 /* コースとモデルの情報（#275）: 区切り・項目の行・印刷のボタン */
 .info-section { margin-top: 16px; padding: 12px; border-radius: 10px; background: #252a35; }
 .info-section h3 { margin: 0 0 8px; font-size: .95rem; color: #e6e9f0; }
@@ -124,6 +127,16 @@ td.best { color: var(--app-accent); font-weight: 700; }
 td.fail { color: #ff8a80; }
 td.sum { padding: 9px 4px; }
 td.created { padding: 9px 4px; }
+/* 走行履歴の表（#483）: 列幅を固定配分（colgroup）し、スマホ幅でも合計列まで見切れない。
+   モデル名はハイフンの区切りで折り返し、長い区切りだけ途中で割る（1文字ずつにしない） */
+#table { table-layout: fixed; font-size: .74rem; }
+#table th, #table td { padding-left: 2px; padding-right: 2px; }
+#table th { white-space: normal; overflow-wrap: anywhere; }
+#table th:first-child, #table td:first-child { width: auto; padding-left: 4px; padding-right: 4px; }
+#table td a { padding-left: 2px; padding-right: 2px; }
+#table a.name-link { padding-left: 0; padding-right: 0; overflow-wrap: break-word; line-height: 1.35; }
+#table td.sum { white-space: normal; overflow-wrap: anywhere; }
+#table td .tag { display: inline-block; margin: 2px 4px 0 0; }
 .created-line { display: block; }
 
 /* 手動運転（#479: コース・時間・パッド・開始／再走を、スマホの1画面に収める） */

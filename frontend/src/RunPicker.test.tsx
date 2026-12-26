@@ -2,7 +2,7 @@ import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { shortRunName, splitRuns } from './lib/data'
 import type { Run } from './lib/types'
-import RunPicker, { RunButtons } from './RunPicker'
+import RunPicker, { RunButtons, runButtonMeta } from './RunPicker'
 
 const run = (id: string, archived = false): Run =>
   ({ id, name: `モデル${id}`, kind: 'ppo', created: '', summary: { completed: 1, total_time: 1 }, ...(archived ? { archived: true } : {}) }) as Run
@@ -47,14 +47,15 @@ describe('RunPicker', () => {
 })
 
 describe('RunButtons（#228）', () => {
-  it('メインのモデルが、名前だけのボタンで並ぶ。カッコ付きの補足は無い', () => {
+  it('メインのモデルが、名前と成績のボタンで並ぶ。カッコ付きの補足は無い（#493）', () => {
     const runs = [
       { ...run('a'), name: 'PPO（選択式13種類・最速）' }, { ...run('b'), name: 'Pure Pursuit（選択式）' },
       { ...run('c'), name: 'Adaptive Pure Pursuit（先読み調整）' }, run('old', true),
     ]
     const { container } = render(<RunButtons id="model" runs={runs} value="a" onChange={() => {}} />)
     const buttons = [...container.querySelectorAll('#model button')]
-    expect(buttons.map((b) => b.textContent)).toEqual(['PPO', 'Pure Pursuit', 'Adaptive Pure Pursuit'])
+    expect(buttons.map((b) => b.querySelector('.model-name')?.textContent)).toEqual(['PPO', 'Pure Pursuit', 'Adaptive Pure Pursuit'])
+    expect(buttons.map((b) => b.querySelector('.run-meta')?.textContent)).toEqual(['合計 1.0秒', '合計 1.0秒', '合計 1.0秒'])
     expect(buttons.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false'])
     expect(container.querySelector('#model-archive, details.archive')).toBeNull() // アーカイブ（過去のモデル）のリンクは出さない（#462）
   })
@@ -70,6 +71,23 @@ describe('RunButtons（#228）', () => {
     const { container } = render(<RunButtons id="model" runs={RUNS} value="b" onChange={() => {}} />)
     expect(container.querySelector('details.archive')).toBeNull()
     expect([...container.querySelectorAll('#model button')].every((b) => b.getAttribute('aria-checked') === 'false')).toBe(true)
+  })
+
+  it('今のコースのタイムを出し、未計測にはバッジを付ける（#493）', () => {
+    const runs: Run[] = [
+      { ...run('a'), summary: { completed: 2, total_time: 20, lap_times: { fuji: 12.34, oval: null } } },
+      { ...run('b'), unmeasured: true, summary: { completed: 0, total_time: null, lap_times: {} } },
+      { ...run('c'), unmeasuredCourses: ['fuji'], summary: { completed: 1, total_time: 9, lap_times: { oval: 9 } } },
+    ]
+    const { container } = render(<RunButtons id="model" runs={runs} value="a" courseId="fuji" onChange={() => {}} />)
+    expect(container.querySelector('[data-run="a"] .run-meta')?.textContent).toBe('12.34秒')
+    expect(container.querySelector('[data-run="b"] .unmeasured-badge')?.textContent).toBe('未計測')
+    expect(container.querySelector('[data-run="c"] .unmeasured-badge')?.textContent).toBe('未計測') // このコースだけ未計測
+    // コースを変えると、そのコースの成績になる。未完走と未計測は分ける
+    expect(runButtonMeta(runs[0], 'oval')).toEqual({ text: '未完走', unmeasured: false })
+    expect(runButtonMeta(runs[2], 'oval')).toEqual({ text: '9.00秒', unmeasured: false })
+    // コース別タイムが無い結果は、合計タイムを出す
+    expect(runButtonMeta(run('x'), 'fuji')).toEqual({ text: '合計 1.0秒', unmeasured: false })
   })
 
   it('shortRunName: 全角・半角のカッコの補足を外す。補足だけの名前は、そのまま', () => {

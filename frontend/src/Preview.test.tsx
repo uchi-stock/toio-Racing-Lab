@@ -63,6 +63,8 @@ describe('Preview', () => {
     render(<Preview />)
     await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
     expect(document.querySelector('#model [aria-checked="true"]')?.getAttribute('data-run')).toBe('pure-pursuit')
+    // モデルボタンに成績を添える（#493。コース別タイムが無いデータでは合計）
+    expect(document.querySelector('#model [data-run="ppo-b"] .run-meta')?.textContent).toBe('合計 12.0秒')
     expect(document.querySelector('#courses button.on')?.getAttribute('data-id')).toBe('fuji')
     await waitFor(() => expect(location.search).toContain('course=fuji'))
 
@@ -209,7 +211,8 @@ describe('Preview', () => {
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
-    expect(btn.textContent, 'ボタン名はモデル名だけ').toBe('ppo-fast')
+    expect(btn.querySelector('.model-name')?.textContent, 'ボタン名はモデル名').toBe('ppo-fast')
+    expect(btn.querySelector('.run-meta')?.textContent, '成績も添える（#493。今のコースのタイム）').toBe('5.50秒')
     expect(btn.getAttribute('href'), 'アーカイブのコース画面へのリンクではない').toBeNull()
     expect(document.querySelector('#model [data-run="ppo-fast"]')).toBe(btn)
     await userEvent.click(btn)

@@ -52,14 +52,53 @@ interface ButtonsProps {
   runs: Run[]
   value: string
   onChange: (id: string) => void
+  courseId?: string // 今のコース。ボタンの成績は、このコースのタイムを優先する（#493）
   extra?: ReactNode // メインのボタンの並びに足すもの（AI最速ボタン。#438）
 }
 
+/** モデルボタンに添える成績（#493）。未計測はバッジ、それ以外は小さな文字で出す */
+export interface RunButtonMeta {
+  text: string
+  unmeasured: boolean
+}
+
 /**
- * モデルのボタン（#228）。メインのモデルを、ボタンで選ぶ。名前だけで、カッコ付きの補足は付けない。
+ * ボタンの成績。今のコースのタイムがあればそれ、無ければ合計タイム。
+ * その版・そのコースで計測していないものは「未計測」、計測して完走していないものは「未完走」。
+ */
+export function runButtonMeta(run: Run, courseId?: string): RunButtonMeta {
+  if (run.unmeasured || (courseId && run.unmeasuredCourses?.includes(courseId))) {
+    return { text: UNMEASURED, unmeasured: true }
+  }
+  const lapTimes = run.summary.lap_times
+  if (courseId && lapTimes && courseId in lapTimes) {
+    const t = lapTimes[courseId]
+    return { text: t == null ? '未完走' : `${t.toFixed(2)}秒`, unmeasured: false }
+  }
+  if (run.summary.total_time != null) {
+    return { text: `合計 ${run.summary.total_time.toFixed(1)}秒`, unmeasured: false }
+  }
+  return { text: '未完走', unmeasured: false }
+}
+
+/** モデル名＋成績（#493）。AI最速ボタン（Preview）でも同じ形で出す */
+export function RunButtonLabel({ run, courseId }: { run: Run; courseId?: string }) {
+  const meta = runButtonMeta(run, courseId)
+  return (
+    <>
+      <span className="model-name">{shortRunName(run.name)}</span>
+      {meta.unmeasured
+        ? <span className="unmeasured-badge">{meta.text}</span>
+        : <small className="run-meta">{meta.text}</small>}
+    </>
+  )
+}
+
+/**
+ * モデルのボタン（#228）。メインのモデルを、ボタンで選ぶ。カッコ付きの補足は付けず、成績と未計測を添える（#493）。
  * アーカイブ（過去のモデル）のリンクは出さない（#462）。アドレスで指定された場合は、そのまま表示する。
  */
-export function RunButtons({ id, runs, value, onChange, extra }: ButtonsProps) {
+export function RunButtons({ id, runs, value, onChange, courseId, extra }: ButtonsProps) {
   const { main } = splitRuns(runs)
   return (
     <div className="ctl-row chips model-buttons" id={id} role="radiogroup" aria-labelledby={`${id}-label`} style={{ marginTop: 0 }}>
@@ -68,7 +107,7 @@ export function RunButtons({ id, runs, value, onChange, extra }: ButtonsProps) {
           key={r.id} type="button" role="radio" aria-checked={r.id === value} data-run={r.id}
           className={r.id === value ? 'on' : ''} onClick={() => onChange(r.id)}
         >
-          {shortRunName(r.name)}
+          <RunButtonLabel run={r} courseId={courseId} />
         </button>
       ))}
       {extra}
