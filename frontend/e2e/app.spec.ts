@@ -56,7 +56,7 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
 test('コース（鈴鹿南コース）: プレビューで再生でき、A3の印刷リンクが出て、固定コースへ戻れる', async ({ page }, testInfo) => {
   await page.goto('/?v=k1&course=suzuka-south')
   await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)
-  expect(await page.locator('#courses button').count(), 'コース集の3コースと、オーバル・教習所が出る（#333・#452・#506）').toBe(5)
+  expect(await page.locator('#courses button').count(), 'コース集の2コースと、オーバル・教習所が出る。筑波サーキットは未完成のため出さない（#333・#452・#530）').toBe(4)
   await loaded(page)
   const timeBefore = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(timeBefore)
@@ -123,8 +123,8 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await expect(link, 'コース選択のすぐ下に出る').toContainText('アーカイブ')
   await link.click()
   await page.waitForURL(/v=k1/)
-  await expect(page.locator('#courses button')).toHaveCount(5)
-  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'oval', 'driving-school'])
+  await expect(page.locator('#courses button')).toHaveCount(4)
+  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
   for (const [id, label] of [['driving-school', '教習所'], ['oval', 'オーバル']]) {
     await page.click(`#courses button[data-id="${id}"]`)
     await expect(page.locator('#sub')).toHaveText(new RegExp(`${label}: \\d+\\.\\d\\d 秒`))

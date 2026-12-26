@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { getJson, loadCatalog, resolveSelection, type Catalog } from './lib/data'
+import { getJson, isReadyCourse, loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { CONTROLLER_LABELS } from './lib/runs'
 import { COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, isA3Only, isRealScale, parseVersion, printDir, sourceVersion, type Version } from './lib/query'
@@ -21,14 +21,14 @@ const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, late
 
 /**
  * 情報画面のコースと結果の一覧を読む（#510・#527）。
- * 現在の版（v8）には、コース集（k1）のコース（鈴鹿南コース・筑波サーキット）も足し、
- * 印刷用PDFのカードに出す。既存コース（オーバル・富士スピードウェイ・鈴鹿サーキット）は残す。
+ * 現在の版（v8）には、コース集（k1）の完成したコースも足し、印刷用PDFのカードに出す。
+ * 未完成コースは出さず（#530）、既存コース（オーバル・富士スピードウェイ・鈴鹿サーキット）は残す。
  */
 async function loadInfoCatalog(version: Version): Promise<Catalog> {
   const catalog = await loadCatalog(version)
   if (version !== DEFAULT_VERSION) return catalog
   const collection = await getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)
-  const added = collection.courses.filter((c) => !catalog.bench.some((x) => x.id === c.id))
+  const added = collection.courses.filter((c) => isReadyCourse(c) && !catalog.bench.some((x) => x.id === c.id))
   return { ...catalog, bench: [...catalog.bench, ...added] }
 }
 
