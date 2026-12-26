@@ -1,3 +1,10 @@
+# [1.83.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.82.0...v1.83.0) (2026-12-26)
+
+
+### Features
+
+* **info:** 印刷用PDFを新規タブで開き、鈴鹿南コースを追加する（[#510](https://github.com/uchi-stock/toio-Racing-Lab/issues/510)） ([#514](https://github.com/uchi-stock/toio-Racing-Lab/issues/514)) ([5b46c67](https://github.com/uchi-stock/toio-Racing-Lab/commit/5b46c67de7b7cf14b43afb3972740fafb2b318d8))
+
 # [1.82.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.81.0...v1.82.0) (2026-12-26)
 
 
