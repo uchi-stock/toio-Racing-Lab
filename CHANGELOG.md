@@ -1,3 +1,10 @@
+## [1.104.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.0...v1.104.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **results:** 条件変更時は全結果を計算し直す決まりを固定する（[#602](https://github.com/uchi-stock/toio-Racing-Lab/issues/602)） ([#605](https://github.com/uchi-stock/toio-Racing-Lab/issues/605)) ([cb392be](https://github.com/uchi-stock/toio-Racing-Lab/commit/cb392be2f895309cc1f4ae388cc345a07af30ff0))
+
 # [1.104.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.103.0...v1.104.0) (2026-12-26)
 
 
