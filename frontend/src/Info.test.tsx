@@ -57,7 +57,7 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info')?.textContent).toContain('426×303mm') // 塗り足し3mm込み（入稿テンプレートと同じ。#173）
     expect(document.querySelector('#info')?.textContent).toContain('Position ID')
     expect(document.querySelector('#print-template')?.getAttribute('href')).toBe('https://www.graphic.jp/download/templates/224')
-    expect(document.querySelector('#info a[href="toio.html?v=v7"]')).not.toBeNull()
+    expect(document.querySelector('#info a[href="toio.html?v=v7&course=fuji"]'), '選んだコースを引き継ぐ（#491）').not.toBeNull()
   })
 
   it('先読み方式の結果は、操作の欄に、AIが決めるものを出す（#287）', async () => {
@@ -115,6 +115,7 @@ describe('InfoScreen', () => {
     const fuji = document.querySelector('.print-card[data-course="fuji"] a.btn-link')
     expect(fuji?.getAttribute('href'), '富士スピードウェイの印刷カードが復元されている').toBe('print/v8/fuji-a3.pdf')
     expect(document.querySelector('.print-card[data-course="tsukuba-circuit"]'), '未完成の筑波サーキットは出ない').toBeNull()
+    expect(document.querySelector('#info a[href="toio.html?v=k1&course=suzuka-south"]'), '鈴鹿南はコース集の版で引き継ぐ（#491）').not.toBeNull()
     for (const a of document.querySelectorAll('.print-card a.btn-link')) {
       expect(a.getAttribute('target'), '印刷用PDFは新規タブで開く').toBe('_blank')
       expect(a.getAttribute('rel')).toBe('noopener noreferrer')

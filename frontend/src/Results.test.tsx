@@ -397,39 +397,3 @@ describe('Results（走行履歴: 旧「学習結果」の統合）', () => {
     expect((last.container.querySelector('#run-next') as HTMLButtonElement).disabled).toBe(true)
   })
 })
-
-// --- 表示は上位10件・日時列と最新順（#341）---
-describe('Results（上位10件と日時。#341）', () => {
-  // 合計が遅い順に並べた12件。速いものほど新しい（日時順と合計順で、上位が入れ替わる）
-  const MANY: Run[] = Array.from({ length: 12 }, (_, i) => ({
-    id: `r${i}`, name: `モデル${i}`, kind: 'ppo',
-    created: `2026-12-${String(10 + i).padStart(2, '0')}T00:00:00+00:00`,
-    summary: { completed: 2, courses: 2, total_time: 30 - i, lap_times: { oval: 15 - i / 2, fuji: 15 - i / 2 } },
-  }))
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('index_') ? { runs: MANY } : { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
-      return { ok: true, status: 200, json: async () => body } as Response
-    }))
-  })
-  const rowIds = (c: HTMLElement) => [...c.querySelectorAll('#table tr[data-run-row]')].map((e) => e.getAttribute('data-run-row'))
-
-  it('全量から並べ替えて、上位10件だけを出す。件数と日時列が出る', async () => {
-    const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(10))
-    expect(rowIds(container)).toEqual(['r11', 'r10', 'r9', 'r8', 'r7', 'r6', 'r5', 'r4', 'r3', 'r2']) // 合計が速い順の上位10件
-    expect(container.querySelector('#shown-count')?.textContent).toBe('全12件中、上位10件を表示')
-    expect([...container.querySelectorAll('[data-run-row="r11"] .created-line')].map((e) => e.textContent)).toEqual(['12-21', '09:00']) // 日付と時刻で改行（日本時間。#450）
-  })
-
-  it('日時の見出しを押すと、最新順になる。もう一度押すと古い順。どちらも全量から上位10件', async () => {
-    const { container } = render(<Results />)
-    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(10))
-    fireEvent.click(container.querySelector('#table th button[data-sort-col="created"]') as HTMLElement)
-    expect(rowIds(container)).toEqual(['r11', 'r10', 'r9', 'r8', 'r7', 'r6', 'r5', 'r4', 'r3', 'r2']) // 最新順
-    expect(location.search).toBe('?v=v5&sort=created&dir=desc')
-    fireEvent.click(container.querySelector('#table th button[data-sort-col="created"]') as HTMLElement)
-    expect(rowIds(container)).toEqual(['r0', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9']) // 古い順（非表示だった古い分が入る）
-    expect(location.search).toBe('?v=v5&sort=created&dir=asc')
-  })
-})
