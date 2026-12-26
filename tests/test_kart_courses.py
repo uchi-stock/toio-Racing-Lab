@@ -32,7 +32,7 @@ def test_collection_has_official_facts_and_a_source():
     ids = [c.id for c in K.KART_COURSES]
     assert len(ids) == len(set(ids))
     for c in K.KART_COURSES:
-        assert not c.label.endswith("風")  # 実在のコース名は、言い切りにする（「〇〇風」とはしない。#448）
+        assert not c.label.endswith("風")  # コース名は「〇〇風」でなく、言い切りにする（#448）
         assert c.length_m > 0 and c.width_m > 0
         assert c.source_url.startswith("https://") and c.location
         assert len(c.points) >= 50 and len(set(c.points)) == len(c.points)
