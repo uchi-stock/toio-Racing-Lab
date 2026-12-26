@@ -29,7 +29,7 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
 
 /**
  * 走行履歴の現在の表（#431）。v8とコース集（k1）を、1つの表に統合する。
- * コースは重ならない全パターン（鈴鹿サーキット風は共通なので1列）。結果は同じidを1行にまとめ、
+ * コースは重ならない全パターン（鈴鹿サーキットは共通なので1列）。結果は同じidを1行にまとめ、
  * タイムはコースごとに合わせる。片方で計測していないコースは「未計測」にする。
  */
 export function mergeCatalogs(main: Catalog, collection: Catalog): Catalog {

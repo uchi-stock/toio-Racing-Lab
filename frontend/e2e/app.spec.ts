@@ -53,14 +53,14 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
   await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
 })
 
-test('コース（鈴鹿南コース風）: プレビューで再生でき、A3の印刷リンクが出て、固定コースへ戻れる', async ({ page }, testInfo) => {
+test('コース（鈴鹿南コース）: プレビューで再生でき、A3の印刷リンクが出て、固定コースへ戻れる', async ({ page }, testInfo) => {
   await page.goto('/?v=k1&course=suzuka-south')
   await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)
   expect(await page.locator('#courses button').count(), 'コース集の2コースと、オーバル・教習所が出る（#333・#452）').toBe(4)
   await loaded(page)
   const timeBefore = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(timeBefore)
-  await captureScreenshot(page, testInfo, 'collection', 'プレビュー（コース: 鈴鹿南コース風）')
+  await captureScreenshot(page, testInfo, 'collection', 'プレビュー（コース: 鈴鹿南コース）')
   await page.click('#info-link')
   await page.waitForFunction(() => document.querySelector('#info')?.textContent?.includes('登録日時'))
   await expect(page.locator("#info a[href='print/collection/suzuka-south-a3.pdf']"), 'A3の印刷用PDFのリンクがある').toHaveCount(1)
@@ -75,7 +75,7 @@ test('コース（鈴鹿南コース風）: プレビューで再生でき、A3�
   await expect(page.locator('#courses button[data-id="suzuka-south"]'), '固定コースへ戻れる').toHaveCount(1)
 })
 
-test('標準のコース: 富士・鈴鹿サーキット風・鈴鹿南コース風が並び、鈴鹿を選ぶと再生できる。未計測のAIは、これまでの走りを見られる（#339・#452）', async ({ page }, testInfo) => {
+test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが並び、鈴鹿を選ぶと再生できる。未計測のAIは、これまでの走りを見られる（#339・#452）', async ({ page }, testInfo) => {
   await page.goto('/')
   await page.waitForFunction(() => document.querySelectorAll('#courses button').length > 0 && document.querySelectorAll('#model button').length > 1)
   const ids = () => page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))
@@ -83,10 +83,10 @@ test('標準のコース: 富士・鈴鹿サーキット風・鈴鹿南コース
   const names = await page.locator('#model button').allTextContents()
   expect(new Set(names).size, '同じ名前のボタンが、並ばない').toBe(names.length)
   await page.click('#courses button[data-id="suzuka-circuit"]')
-  await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット風: \d+\.\d\d 秒/)
+  await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット: \d+\.\d\d 秒/)
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
-  await captureScreenshot(page, testInfo, 'preview-suzuka', 'プレビュー（標準の3コース。鈴鹿サーキット風を再生中）')
+  await captureScreenshot(page, testInfo, 'preview-suzuka', 'プレビュー（標準の3コース。鈴鹿サーキットを再生中）')
   // 計測していないAIを選ぶと、「未計測」と、これまでの走りへのリンクが出る
   await page.locator('details.archive summary').click()
   await page.selectOption('#model-archive', '20261223-ppo-lookahead-speed-residual-200k')
@@ -108,7 +108,7 @@ test('プレビュー: AI最速ボタンがあり、押すと最速AIの走行�
   await page.waitForLoadState('networkidle')
   await btn.click()
   await page.waitForURL(/v=k1/)
-  await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 鈴鹿サーキット風: \d+\.\d\d 秒/)
+  await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 鈴鹿南コース: \d+\.\d\d 秒/)
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
   await page.waitForLoadState('networkidle')

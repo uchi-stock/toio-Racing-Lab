@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import Modal from './Modal'
 import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, loadMergedCatalog, type Catalog } from './lib/data'
 import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, courseVersion, isArchiveVersion, parseVersion, type Version } from './lib/query'
 import { formatJstShort } from './lib/format'
-import { UNMEASURED, bestTimes, lapTimeText, shortCourseLabel } from './lib/results'
+import { UNMEASURED, bestTimes, courseHeaderLines, lapTimeText } from './lib/results'
 import {
   DEFAULT_SORT, KIND_FILTER_LABELS, filterByKind, isSortCol, kindLabel, nextSort,
   parseSort, sortQuery, sortTable, type KindFilter, type TableSort,
@@ -229,7 +229,7 @@ interface TableProps {
 }
 
 /** 並べ替えできる見出し。今の列に、向きの矢印が付く（aria-sort も付ける） */
-function SortTh({ col, label, sort, onSort }: { col: string; label: string; sort: TableSort; onSort: (col: string) => void }) {
+function SortTh({ col, label, sort, onSort }: { col: string; label: ReactNode; sort: TableSort; onSort: (col: string) => void }) {
   const on = sort.col === col
   const ascending = sort.dir === 'asc'
   let ariaSort: 'none' | 'ascending' | 'descending' = 'none'
@@ -267,7 +267,10 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
             <>
               <tr>
                 <SortTh col="name" label="モデル" sort={sort} onSort={onSort} />
-                {courses.map((c) => <SortTh key={c.id} col={c.id} label={shortCourseLabel(c.label)} sort={sort} onSort={onSort} />)}
+                {courses.map((c) => (
+                  <SortTh key={c.id} col={c.id} sort={sort} onSort={onSort}
+                    label={courseHeaderLines(c.label).map((line, i) => <span key={line} className="course-head-line">{i > 0 && <br />}{line}</span>)} />
+                ))}
                 <SortTh col="total" label="合計" sort={sort} onSort={onSort} />
                 <SortTh col="created" label="日時" sort={sort} onSort={onSort} />
               </tr>
@@ -298,7 +301,7 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       )
                     })}
                     <td className={`sum${all || r.unmeasured || r.unmeasuredCourses?.length ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
-                    <td className="created">{formatJstShort(r.created)}</td>
+                    <td className="created">{formatJstShort(r.created).split(' ').map((part) => <span key={part} className="created-line">{part}</span>)}</td>
                   </tr>
                 )
               })}

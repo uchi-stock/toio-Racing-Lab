@@ -42,7 +42,7 @@ CROSS_COS = 0.8  # 2本の道の向きの角のcosが、これより小さい（
 @dataclass(frozen=True)
 class KartCourse:
     id: str
-    label: str  # 実在のコース名は、「〇〇風」とする（簡略化した形であることを、名前で示す）
+    label: str  # 実在のコース名は、言い切りにする（「〇〇風」とはしない）
     location: str
     length_m: int  # 実際の全長 [m]（公式）
     width_m: int  # 実際の幅員 [m]（公式）
@@ -111,7 +111,7 @@ SUZUKA_CIRCUIT = (
 KART_COURSES: tuple[KartCourse, ...] = (
     KartCourse(
         id="suzuka-south",
-        label="鈴鹿南コース風",
+        label="鈴鹿南コース",
         location="三重県鈴鹿市",
         length_m=1264,
         width_m=10,
@@ -125,7 +125,7 @@ KART_COURSES: tuple[KartCourse, ...] = (
     ),
     KartCourse(
         id="suzuka-circuit",
-        label="鈴鹿サーキット風",
+        label="鈴鹿サーキット",
         location="三重県鈴鹿市",
         length_m=5807,
         width_m=10,

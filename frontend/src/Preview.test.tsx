@@ -175,7 +175,7 @@ describe('Preview', () => {
       { ...run('ppo-slow', 'ppo-slow', 'ppo', 2, 30), summary: { completed: 2, total_time: 30, lap_times: { 'suzuka-south': 15, 'suzuka-circuit': 15 } } },
       { ...run('ppo-fast', 'ppo-fast', 'ppo', 2, 11), summary: { completed: 2, total_time: 11, lap_times: { 'suzuka-south': 5.5, 'suzuka-circuit': 5.5 } } },
     ] }
-    const bench8 = { courses: [course('oval', 'オーバル'), course('suzuka-circuit', '鈴鹿サーキット風')], vehicle: { body: 23 } }
+    const bench8 = { courses: [course('oval', 'オーバル'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { dt: 0.05, laps: { oval: lap, 'suzuka-circuit': lap } }
       if (url.includes('index_k1')) body = k1
@@ -190,7 +190,7 @@ describe('Preview', () => {
       return el as HTMLElement
     })
     expect(btn.textContent).toBe('AI最速（ppo-fast）')
-    // 今のコース（オーバル）は未計測なので、今の版にもある計測済みコース（鈴鹿サーキット風）を開く
+    // 今のコース（オーバル）は未計測なので、今の版にもある計測済みコース（鈴鹿サーキット）を開く
     expect(btn.getAttribute('href')).toBe('?v=k1&course=suzuka-circuit&model=ppo-fast')
     expect(document.querySelector('#model [data-run="ppo-fast"]')).toBe(btn)
   })

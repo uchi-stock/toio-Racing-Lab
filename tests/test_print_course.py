@@ -97,7 +97,7 @@ def test_fixed_courses_are_centered_on_the_mat_center():
         pts = np.asarray(course["track"].points)
         center = (pts.max(0) + pts.min(0)) / 2.0
         # 生成のあと、最寄りの点に揃えるため、数分の1ユニットずれる。路面の幅（約30）に比べて十分に小さい。
-        # 鈴鹿サーキット風（v8。コース集と同じ形）は、約0.14ユニット（約0.2mm）
+        # 鈴鹿サーキット（v8。コース集と同じ形）は、約0.14ユニット（約0.2mm）
         assert center == pytest.approx(mat.MAT_CENTER, abs=0.2), course["id"]
 
 
