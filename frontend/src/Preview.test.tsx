@@ -23,11 +23,13 @@ const index = {
   ],
 }
 const bench = { courses: [course('oval', 'オーバル（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
+const collectionBench = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap } }
+    let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
     if (url.includes('index_')) body = index
+    else if (url.includes('benchmark_k1')) body = collectionBench
     else if (url.includes('benchmark_')) body = bench
     return { ok: true, status: 200, json: async () => body } as Response
   }))
@@ -73,7 +75,8 @@ describe('Preview', () => {
 
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
-    await waitFor(() => expect(location.search).toBe('?v=v8&course=oval&model=ppo-b'))
+    // オーバルはアーカイブへ移したため、既定のコースは富士（#452）
+    await waitFor(() => expect(location.search).toBe('?v=v8&course=fuji&model=ppo-b'))
     // 最速AIがすでにメインのボタンにあるときは、AI最速ボタンを重ねない（#438）
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/index_k1.json'))
     expect(document.querySelector('#fastest-ai')).toBeNull()
@@ -104,14 +107,15 @@ describe('Preview', () => {
     expect(document.querySelector('#courses')?.nextElementSibling?.id).toBe('collection-link')
   })
 
-  it('アーカイブでは、教習所（v7）も選べる。走行はv7のデータを読み、読み込む間、前のコースのタイムを出さない（#333）', async () => {
+  it('アーカイブでは、オーバル・教習所（v7）も選べる。走行はv7のデータを読み、読み込む間、前のコースのタイムを出さない（#333）', async () => {
     let release = () => {}
     const gate = new Promise<void>((resolve) => { release = resolve })
     const old = { courses: [course('oval', 'オーバル'), course('driving-school', '教習所')], vehicle: { body: 23 } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap } }
+      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
       if (url.includes('index_')) body = index
       else if (url.includes('benchmark_v7')) body = old
+      else if (url.includes('benchmark_k1')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       else if (url.includes('laps_v7')) {
         await gate
@@ -123,7 +127,7 @@ describe('Preview', () => {
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
     const ids = [...document.querySelectorAll('#courses button')].map((b) => b.getAttribute('data-id'))
-    expect(ids, 'コース集のコースの後ろに、教習所だけが並ぶ').toEqual(['oval', 'fuji', 'driving-school'])
+    expect(ids, 'コース集のコースの後ろに、オーバル・教習所が並ぶ').toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
 
     await userEvent.click(document.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
     expect(document.querySelector('#sub')?.textContent).toBe('読み込み中…')

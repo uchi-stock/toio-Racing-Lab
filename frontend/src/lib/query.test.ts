@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, courseVersion, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion } from './query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, courseVersion, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -29,18 +29,22 @@ describe('版ごとの扱い', () => {
     expect(courseVersion('v5', 'suzuka-south')).toBe('v5')
   })
   it('固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンクを作る', () => {
-    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブ（教習所・鈴鹿南コース風）を見る →' })
+    expect(collectionSwitch('v8')).toEqual({ href: '?v=k1', label: 'アーカイブ（オーバル・教習所）を見る →' })
     expect(collectionSwitch(COLLECTION_VERSION).href).toBe('?v=v8')
     expect(collectionSwitch(ARCHIVE_VERSION).href, 'v7からも、固定コースに戻る').toBe('?v=v8')
     expect(collectionSwitch('v5').href).toBe('?v=k1')
   })
-  it('アーカイブの画面の教習所だけは、v7のデータを読み、v7のコースだと説明する（#333）', () => {
-    expect(sourceVersion('k1', ARCHIVED_COURSE)).toBe('v7')
+  it('アーカイブの画面のオーバル・教習所は、v7のデータを読み、v7のコースだと説明する（#333・#452）', () => {
+    expect(ARCHIVED_COURSES).toEqual(['oval', 'driving-school'])
+    expect(sourceVersion('k1', 'oval')).toBe('v7')
+    expect(sourceVersion('k1', 'driving-school')).toBe('v7')
     expect(sourceVersion('k1', 'suzuka-south')).toBe('k1')
-    expect(sourceVersion('v5', ARCHIVED_COURSE), 'ほかの版の教習所は、その版のまま').toBe('v5')
-    expect(courseInfo('k1', ARCHIVED_COURSE)).toContain('以前の標準のコース（v7）')
+    expect(sourceVersion('v8', 'suzuka-south'), 'メインの鈴鹿南コースは、コース集の走行データを読む').toBe('k1')
+    expect(sourceVersion('v5', 'driving-school'), 'ほかの版の教習所は、その版のまま').toBe('v5')
+    expect(courseInfo('k1', 'oval')).toContain('オーバルは、以前の標準のコース（v7）')
+    expect(courseInfo('k1', 'driving-school')).toContain('教習所は、以前の標準のコース（v7）')
     expect(courseInfo('k1', 'suzuka-south')).toBe(VERSION_INFO.k1)
-    expect(courseInfo('v5', ARCHIVED_COURSE)).toBe(VERSION_INFO.v5)
+    expect(courseInfo('v5', 'driving-school')).toBe(VERSION_INFO.v5)
   })
   it('印刷PDFの置き場所は、v5・v6が版ごとのフォルダ。v7は、同じコースのv6のPDFを使う（#184）', () => {
     expect(printDir('v5')).toBe('print/v5/')
