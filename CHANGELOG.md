@@ -1,3 +1,10 @@
+## [1.89.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.89.0...v1.89.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **preview:** 一時停止ボタンをコースに重ねず盤面の下に置く（[#526](https://github.com/uchi-stock/toio-Racing-Lab/issues/526)） ([#548](https://github.com/uchi-stock/toio-Racing-Lab/issues/548)) ([0f4bbf5](https://github.com/uchi-stock/toio-Racing-Lab/commit/0f4bbf59a0eb79e1c8df890db4f8ad911c1ce9b0))
+
 # [1.89.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.88.0...v1.89.0) (2026-12-26)
 
 
