@@ -1,5 +1,5 @@
 diff --git a/.github/workflows/cd.yml b/.github/workflows/cd.yml
-index c8cacfa..7524892 100644
+index 9aa7940..56c94f2 100644
 --- a/.github/workflows/cd.yml
 +++ b/.github/workflows/cd.yml
 @@ -47,3 +47,37 @@ jobs:
@@ -20,7 +20,7 @@ index c8cacfa..7524892 100644
 +      actions: read # 失敗した工程の名前と、直前に成功した実行のリンクを、本文に書くため
 +    steps:
 +      - name: イシューで知らせる
-+        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.250.1
++        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.273.0
 +        with:
 +          github-token: ${{ secrets.GITHUB_TOKEN }}
 +
@@ -36,7 +36,7 @@ index c8cacfa..7524892 100644
 +      issues: write
 +    steps:
 +      - name: 成功に戻ったことをコメントする
-+        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.250.1
++        uses: bamiyanapp/dev-standards/.github/actions/notify-cd-failure@v2.273.0
 +        with:
 +          github-token: ${{ secrets.GITHUB_TOKEN }}
 +          status: success
