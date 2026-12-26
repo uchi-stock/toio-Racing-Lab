@@ -301,7 +301,7 @@ test('迷路モード: ログインなしで開け、条件プログラムで自
   expect(((await page.locator('nav.tabs a.on').textContent()) ?? '').trim()).toBe('迷路')
   await expect(page.locator('[data-pattern="stop"]').first()).toBeVisible() // 壁は止まるパターン
   await expect(page.locator('[data-pattern="straight"]').first()).toBeVisible() // 通路はまっすぐ進むパターン
-  await expect(page.locator('[data-pattern="goal"]')).toHaveCount(1)
+  await expect(page.locator('[data-pattern="goal"]')).toHaveCount(4) // 半分ブロック2つ分×2つ分
   await page.locator('#maze-play').click()
   await expect(page.locator('#maze-result')).toContainText('ゴールに着きました', { timeout: 30_000 })
   await captureScreenshot(page, testInfo, 'maze', '迷路モード（ゴールに着いたところ）')

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DEFAULT_MAZE_PROGRAM, generateMaze, patternForCell, printPatterns, simulateMaze,
+  DEFAULT_MAZE_PROGRAM, buildMazeTrajectory, generateMaze, mazeBlockPatterns, mazeBlockSize,
+  mazeCellCenter, mazePoseAt, patternForCell, printPatterns, simulateMaze,
 } from './maze'
 
 describe('迷路の生成（#429）', () => {
@@ -95,5 +96,70 @@ describe('条件プログラムの自動走行（#429）', () => {
     const result = simulateMaze(maze, { onBump: 'turn-left', onRightOpen: 'straight', onGoal: 'stop' }, 3)
     expect(result.reason).toBe('max-steps')
     expect(result.steps).toBe(3)
+  })
+})
+
+describe('半分ブロックで統一（#457）', () => {
+  it('壁は半分ブロック1つ分、通路は半分ブロック2つ分で、全ブロックが同じ大きさ', () => {
+    const maze = generateMaze(42)
+    const size = mazeBlockSize(maze)
+    // 13列は壁7列×1＋通路6列×2、9行は壁5行×1＋通路4行×2
+    expect(size).toEqual({ width: 19, height: 13 })
+    const blocks = mazeBlockPatterns(maze)
+    expect(blocks).toHaveLength(13)
+    blocks.forEach((row) => expect(row).toHaveLength(19))
+    // 外周の壁は半分ブロック1つ分の厚さ
+    expect(blocks[0].every((pattern) => pattern === 'stop')).toBe(true)
+    expect(blocks[1][0]).toBe('stop')
+    // スタートは半分ブロック2つ分×2つ分
+    expect(blocks.flat().filter((pattern) => pattern === 'start')).toHaveLength(4)
+    expect(blocks.flat().filter((pattern) => pattern === 'goal')).toHaveLength(4)
+  })
+})
+
+describe('滑らかな自動走行（#457）', () => {
+  it('位置と向きが連続的に変わり、ブロック単位で飛ばない', () => {
+    const maze = generateMaze(42)
+    const result = simulateMaze(maze, DEFAULT_MAZE_PROGRAM)
+    const trajectory = buildMazeTrajectory(result.frames)
+    expect(trajectory.durationSeconds).toBeGreaterThan(0)
+    expect(mazePoseAt(trajectory, 0)).toEqual({
+      ...mazeCellCenter(maze.start.x, maze.start.y),
+      angleDeg: 0,
+    })
+    const end = mazePoseAt(trajectory, trajectory.durationSeconds)
+    expect(end.x).toBeCloseTo(mazeCellCenter(maze.goal.x, maze.goal.y).x)
+    expect(end.y).toBeCloseTo(mazeCellCenter(maze.goal.x, maze.goal.y).y)
+
+    // 細かい時間刻みで見ても、位置と向きは少しずつしか変わらない
+    let prev = mazePoseAt(trajectory, 0)
+    for (let t = 0.05; t <= trajectory.durationSeconds; t += 0.05) {
+      const pose = mazePoseAt(trajectory, t)
+      expect(Math.hypot(pose.x - prev.x, pose.y - prev.y)).toBeLessThan(0.6)
+      const turn = Math.abs(((pose.angleDeg - prev.angleDeg + 540) % 360) - 180)
+      expect(turn).toBeLessThan(30)
+      prev = pose
+    }
+  })
+
+  it('途中の位置はブロックの中心に限らず、角は丸く曲がる', () => {
+    const maze = generateMaze(42)
+    const result = simulateMaze(maze, DEFAULT_MAZE_PROGRAM)
+    const trajectory = buildMazeTrajectory(result.frames)
+    const centers = new Set(result.frames.map((f) => {
+      const center = mazeCellCenter(f.x, f.y)
+      return `${center.x},${center.y}`
+    }))
+    let offCenter = 0
+    let diagonal = 0
+    for (let t = 0.1; t < trajectory.durationSeconds; t += 0.1) {
+      const pose = mazePoseAt(trajectory, t)
+      if (!centers.has(`${pose.x},${pose.y}`)) offCenter += 1
+      const angle = ((pose.angleDeg % 90) + 90) % 90
+      if (angle > 5 && angle < 85) diagonal += 1
+    }
+    expect(offCenter).toBeGreaterThan(0)
+    // 曲がっている最中は、東西南北以外の向きになる
+    expect(diagonal).toBeGreaterThan(0)
   })
 })

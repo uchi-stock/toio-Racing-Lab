@@ -13,17 +13,39 @@ describe('迷路モード（#429）', () => {
     expect(screen.getByRole('heading', { name: '迷路モード' })).toBeTruthy()
     expect(document.querySelectorAll('[data-pattern="stop"]').length).toBeGreaterThan(0)
     expect(document.querySelectorAll('[data-pattern="straight"]').length).toBeGreaterThan(0)
-    expect(document.querySelectorAll('[data-pattern="start"]')).toHaveLength(1)
-    expect(document.querySelectorAll('[data-pattern="goal"]')).toHaveLength(1)
+    // スタートとゴールも、半分ブロック2つ分×2つ分で表す
+    expect(document.querySelectorAll('[data-pattern="start"]')).toHaveLength(4)
+    expect(document.querySelectorAll('[data-pattern="goal"]')).toHaveLength(4)
+    expect(screen.getByText('スタート')).toBeTruthy()
+    expect(screen.getByText('ゴール')).toBeTruthy()
     expect(screen.getByRole('button', { name: '迷路を印刷する' })).toBeTruthy()
   })
 
-  it('壁の厚さは通路の半分（#440）', () => {
+  it('全ブロックが半分の大きさで統一され、壁の厚さは通路の半分（#440・#457）', () => {
     render(<Maze />)
     const grid = document.querySelector('.maze-grid') as HTMLElement
-    // 偶数番目の壁列・壁行は0.5fr、奇数番目の通路列・通路行は1fr
-    expect(grid.style.gridTemplateColumns).toBe('0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr')
-    expect(grid.style.gridTemplateRows).toBe('0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr 1fr 0.5fr')
+    // 壁は半分ブロック1つ分、通路は半分ブロック2つ分。どのブロックも同じ1fr
+    expect(grid.style.gridTemplateColumns).toBe('repeat(19, 1fr)')
+    expect(grid.style.gridTemplateRows).toBe('repeat(13, 1fr)')
+    expect(document.querySelectorAll('.maze-cell')).toHaveLength(19 * 13)
+  })
+
+  it('toioはブロックに張り付かず、連続座標の上を滑らかに動く（#457）', () => {
+    vi.useFakeTimers()
+    render(<Maze />)
+    const agent = document.querySelector('.maze-agent') as HTMLElement
+    const startLeft = agent.style.left
+    fireEvent.click(screen.getByRole('button', { name: '▶ プレイ' }))
+    act(() => {
+      vi.advanceTimersByTime(350)
+    })
+    // 途中の位置は、ブロックの中心ではない連続した位置になる
+    expect(agent.style.left).not.toBe(startLeft)
+    expect(agent.style.transform).toContain('rotate(')
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(screen.getByRole('status').textContent).toContain('ゴールに着きました')
   })
 
   it('条件プログラムを組める（もしぶつかったら右へ90度回転）', () => {
