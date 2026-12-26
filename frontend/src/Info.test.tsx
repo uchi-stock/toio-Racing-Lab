@@ -122,6 +122,36 @@ describe('InfoScreen', () => {
     }
   })
 
+  it('アンカーチップがあり、印刷カードは選択中だけ展開・他と入稿条件は折りたたみ。zipは新規タブ（#496）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const body = url.includes('index_')
+        ? { runs: [{ ...ppo, model: 'models/ppo-a.zip', validation: { episodes: 20, wide: { completion_rate: 1, mean_lap_time: 9.58 } } }] }
+        : { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/info.html?v=v5&course=fuji&model=ppo-a')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(2))
+    const chips = [...document.querySelectorAll('.info-anchors a')]
+    expect(chips.map((a) => a.textContent)).toEqual(['コース', '印刷', 'モデル', '検証'])
+    expect(chips.map((a) => a.getAttribute('href'))).toEqual(['#info-course', '#info-print', '#info-model', '#info-validation'])
+    for (const id of ['info-course', 'info-print', 'info-model', 'info-validation']) {
+      expect(document.querySelector(`#${id}`), id).not.toBeNull()
+    }
+    const selected = document.querySelector('.print-card[data-course="fuji"]') as HTMLElement
+    expect(selected.tagName, '選択中コースだけ展開').toBe('DIV')
+    const other = document.querySelector('.print-card[data-course="oval"]') as HTMLDetailsElement
+    expect(other.tagName, '他コースは折りたたみ').toBe('DETAILS')
+    expect(other.open).toBe(false)
+    expect(other.querySelector('a.btn-link[href="print/v5/oval-a4.pdf"]'), '開けばPDFボタンがある').not.toBeNull()
+    const note = document.querySelector('.print-note') as HTMLDetailsElement
+    expect(note.open, '入稿・印刷の条件は折りたたみ').toBe(false)
+    expect(note.textContent).toContain('自宅のプリンター用')
+    const zip = document.querySelector('#info a[href="models/ppo-a.zip"]')
+    expect(zip?.getAttribute('target'), 'zipは新規タブで開く').toBe('_blank')
+    expect(zip?.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+
   it('v7は、A3用PDFのボタンだけ（v6のPDFを使う）。プレビューへ戻るリンクも無い', async () => {
     history.replaceState(null, '', '/info.html?v=v7&course=oval&model=pure-pursuit')
     render(<InfoScreen />)

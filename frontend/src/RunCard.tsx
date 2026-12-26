@@ -59,7 +59,11 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
               <tr key={c.id}>
                 <td>{shortCourseLabel(c.label)}</td>
                 <td className={t == null && !run.unmeasured && !run.unmeasuredCourses?.includes(c.id) ? 'fail' : ''}>
-                  <a href={`./?${buildQuery(courseVersion(version, c.id), c.id, run.id)}`}>{lapTimeText(run, c.id)}</a>
+                  {/* タイムは再生へのリンク。「再生 ›」を付けて、押せることを伝える（#495） */}
+                  <a href={`./?${buildQuery(courseVersion(version, c.id), c.id, run.id)}`} aria-label={`${shortCourseLabel(c.label)}の走行を再生`}>
+                    {lapTimeText(run, c.id)}
+                    {t != null && <span className="replay-cue">再生 ›</span>}
+                  </a>
                 </td>
                 <td>{n == null ? '' : `コースアウト ${n}回`}</td>
               </tr>
