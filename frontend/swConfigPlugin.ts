@@ -15,10 +15,8 @@ export function buildSwConfig({ version, buildId }: SwConfigOptions): string {
     // インストール時に、先読みして保存する画面（オフラインでも、一度開いた画面と結果の再生を動かすため）
     precacheUrls: ['./', 'info.html', 'results.html', 'runs.html', 'play.html', 'train.html', 'toio.html', 'urban.html'],
     apiHostnames: [] as string[],
-    // 印刷用のPDFは、大きく、都度開くため、保存しない（以前の Service Worker と同じ）。
-    // 結果データも保存しない。保存すると、配信直後の表示で古い結果が先に返り、
-    // 計測済みになった後も「未計測」が残ったり、走行を再生できなかったりする（#471）
-    noCacheSameOriginPrefixes: ['/print/', '/results/'],
+    // 印刷用のPDFは、大きく、都度開くため、保存しない（以前の Service Worker と同じ）
+    noCacheSameOriginPrefixes: ['/print/'],
     noCacheApiPathPrefixes: [] as string[],
     // 画面（HTML）は、常に最新を取る。取れないとき（圏外）だけ、保存したものを使う
     navigationStrategy: 'network-first',

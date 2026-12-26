@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, type Catalog } from './data'
+import { loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, resultsUrl, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -10,6 +10,17 @@ const catalog: Catalog = {
   runs: [run('pp', 'pure-pursuit', 3, 10), run('a', 'ppo', 2, 8), run('b', 'ppo', 3, 12)],
   body: 23,
 }
+
+describe('resultsUrl（結果データの最新化。#471）', () => {
+  it('結果データへビルド時刻を付け、配信ごとに保存へ当たらないようにする', () => {
+    expect(resultsUrl('results/index_v8.json', '2026-12-26T01:45:16.000Z')).toBe('results/index_v8.json?build=20261226014516000')
+    expect(resultsUrl('results/ppo/laps_v8.json', '2026-12-26T01:45:16.000Z')).toBe('results/ppo/laps_v8.json?build=20261226014516000')
+  })
+  it('ビルド時刻が無いときと、結果データ以外は、そのままにする', () => {
+    expect(resultsUrl('results/index_v8.json', '')).toBe('results/index_v8.json')
+    expect(resultsUrl('other.json', '2026-12-26T01:45:16.000Z')).toBe('other.json')
+  })
+})
 
 describe('pickDefaultRun', () => {
   it('完走が多く、合計タイムが短いPPOを選ぶ。完走が少ないものは、合計が短くても選ばない', () => {

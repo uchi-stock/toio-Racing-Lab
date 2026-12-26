@@ -1,9 +1,23 @@
 import type { Benchmark, Course, Run } from './types'
 import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
+import { BUILD_TIME } from './version'
+
+/**
+ * 結果データのURLへ、ビルド時刻を付ける（#471）。
+ * Service Workerは結果を保存するため、URLが同じだと配信直後に古い結果が先に返り、
+ * 計測済みになった後も「未計測」が残ったり、走行を再生できなかったりする。
+ * ビルドごとにURLを変えると、新しい配信では保存に当たらず最新を取り、
+ * 同じ配信では圏外でも保存した結果を使える。
+ */
+export function resultsUrl(url: string, buildTime: string = BUILD_TIME): string {
+  const build = buildTime.replace(/\D/g, '')
+  if (!build || !url.startsWith('results/')) return url
+  return `${url}?build=${build}`
+}
 
 export async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
+  const res = await fetch(resultsUrl(url))
   if (!res.ok) throw new Error(`${res.status} ${url}`)
   return res.json() as Promise<T>
 }
