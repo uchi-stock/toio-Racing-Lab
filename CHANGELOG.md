@@ -1,3 +1,10 @@
+# [1.72.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.71.0...v1.72.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** 走行履歴の日時は日付と時刻で改行して表示する ([#454](https://github.com/uchi-stock/toio-Racing-Lab/issues/454)) ([02b1a88](https://github.com/uchi-stock/toio-Racing-Lab/commit/02b1a88bf379742685d50be04c384a47de16847e))
+
 # [1.71.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.70.0...v1.71.0) (2026-12-25)
 
 
