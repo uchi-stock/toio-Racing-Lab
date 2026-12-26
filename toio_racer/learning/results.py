@@ -219,6 +219,8 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *
         run_dir = results_dir / old["id"]
         if allow_missing_models and old["kind"] == "ppo" and not (run_dir / "model.zip").exists():
             entry = registered.get(old["id"]) or _unmeasured_entry(old, version)
+            # コースが増えた版では、計測済みのタイムを残したまま、コース数だけ今の数に合わせる（増えた分は未計測。#80）
+            entry = {**entry, "summary": {**entry["summary"], "courses": len(benchmark.load(benchmark.path_for(version)))}}
             _register(results_dir, version, entry)
             out.append(entry)
             continue
