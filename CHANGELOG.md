@@ -1,3 +1,10 @@
+## [1.86.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.1...v1.86.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **print:** 筑波サーキットの印刷PDFを追加し、富士スピードウェイの印刷カードを復元する（[#527](https://github.com/uchi-stock/toio-Racing-Lab/issues/527)） ([#531](https://github.com/uchi-stock/toio-Racing-Lab/issues/531)) ([4b7f447](https://github.com/uchi-stock/toio-Racing-Lab/commit/4b7f447dee71ba66f02c55c3e2f4419d6e88c35e))
+
 ## [1.86.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.86.0...v1.86.1) (2026-12-26)
 
 
