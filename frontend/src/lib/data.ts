@@ -29,13 +29,49 @@ export interface Catalog {
   vehicle?: Vehicle // 手動運転の計算に使う、車両の数値（結果のデータに無いときは、実寸の既定値）
 }
 
-/** 版ごとの、コースと結果の一覧を読む。 */
+/**
+ * まだ出さないコース（#530）。形のデータはあっても、印刷PDFの配布と全モデルの計測が
+ * そろうまでは、コース選択・走行履歴・情報画面などに反映しない。作成は後回しでよい。
+ * 筑波サーキットは、印刷PDFがリポジトリに無く、PPO17件が未計測（#506・#521）。
+ * そろったら、ここから外すだけで戻せる。データ自体は消さない。
+ */
+export const UNREADY_COURSES = ['tsukuba-circuit']
+
+export const isReadyCourse = (c: Course) => !UNREADY_COURSES.includes(c.id)
+
+/** 未完成コースを外し、合計も表示するコース分にそろえる。 */
+function excludeUnreadyCourses(courses: Course[], runs: Run[]): { bench: Course[]; runs: Run[] } {
+  const bench = courses.filter(isReadyCourse)
+  if (bench.length === courses.length) return { bench, runs }
+  const readyIds = new Set(bench.map((c) => c.id))
+  return {
+    bench,
+    runs: runs.map((r) => {
+      if (!r.summary.lap_times) return r
+      const lap_times = Object.fromEntries(Object.entries(r.summary.lap_times).filter(([id]) => readyIds.has(id)))
+      const respawns = r.summary.respawns
+        ? Object.fromEntries(Object.entries(r.summary.respawns).filter(([id]) => readyIds.has(id)))
+        : undefined
+      const done = Object.values(lap_times).filter((x): x is number => x != null)
+      return {
+        ...r,
+        summary: {
+          ...r.summary, completed: done.length, courses: bench.length,
+          total_time: done.length ? done.reduce((x, y) => x + y, 0) : null, lap_times, respawns,
+        },
+      }
+    }),
+  }
+}
+
+/** 版ごとの、コースと結果の一覧を読む。未完成コースは出さない（#530）。 */
 export async function loadCatalog(version: Version): Promise<Catalog> {
   const [idx, b] = await Promise.all([getJson<{ runs: Run[] }>(`results/index_${version}.json`), getJson<Benchmark>(`results/benchmark_${version}.json`)])
   const v = b.vehicle
+  const { bench, runs } = excludeUnreadyCourses(b.courses, idx.runs)
   return {
-    bench: b.courses,
-    runs: idx.runs,
+    bench,
+    runs,
     body: v?.body ?? 18,
     vehicle: { wheelBase: v?.wheel_base ?? DEFAULT_VEHICLE.wheelBase, maxSpeed: v?.max_speed ?? DEFAULT_VEHICLE.maxSpeed, body: v?.body ?? DEFAULT_VEHICLE.body },
   }
@@ -97,7 +133,7 @@ export async function loadMergedCatalog(): Promise<Catalog> {
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
   if (version === DEFAULT_VERSION) {
     const [catalog, collection] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)])
-    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south')]
+    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south' && isReadyCourse(c))]
     return { ...catalog, bench }
   }
   if (version !== COLLECTION_VERSION) return loadCatalog(version)
