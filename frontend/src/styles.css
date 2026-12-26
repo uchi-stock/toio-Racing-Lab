@@ -1,8 +1,13 @@
-:root { color-scheme: dark; }
+@import "@fontsource/m-plus-rounded-1c/400.css";
+@import "@fontsource/m-plus-rounded-1c/700.css";
+:root {
+  color-scheme: dark;
+  --bs-body-font-family: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+}
 * { box-sizing: border-box; }
 body {
   margin: 0 auto; background: #1e2128; color: #e6e8ee; max-width: 640px;
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  font-family: "M PLUS Rounded 1c", -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
   padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
 }
 h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
