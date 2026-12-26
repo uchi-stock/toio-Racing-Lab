@@ -96,6 +96,28 @@ describe('InfoScreen', () => {
     }
   })
 
+  it('現在の版（v8）の印刷用PDFには鈴鹿南コースも並び、全て新規タブで開く（#510）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
+      if (url.includes('index_')) body = { runs: [pp] }
+      if (url.includes('benchmark_k1')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/info.html?v=v8&course=suzuka-south&model=pure-pursuit')
+    render(<InfoScreen />)
+    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(4))
+    const cards = [...document.querySelectorAll('.print-card')]
+    expect(cards.map((c) => c.getAttribute('data-course')), '選んだ鈴鹿南コースが先頭で、既存コースも残る')
+      .toEqual(['suzuka-south', 'oval', 'fuji', 'suzuka-circuit'])
+    expect(cards[0].classList.contains('selected')).toBe(true)
+    const south = document.querySelector('.print-card[data-course="suzuka-south"] a.btn-link')
+    expect(south?.getAttribute('href'), '鈴鹿南コースはコース集のPDF').toBe('print/collection/suzuka-south-a3.pdf')
+    for (const a of document.querySelectorAll('.print-card a.btn-link')) {
+      expect(a.getAttribute('target'), '印刷用PDFは新規タブで開く').toBe('_blank')
+      expect(a.getAttribute('rel')).toBe('noopener noreferrer')
+    }
+  })
+
   it('v7は、A3用PDFのボタンだけ（v6のPDFを使う）。プレビューへ戻るリンクも無い', async () => {
     history.replaceState(null, '', '/info.html?v=v7&course=oval&model=pure-pursuit')
     render(<InfoScreen />)

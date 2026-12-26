@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { loadCatalog, resolveSelection, type Catalog } from './lib/data'
+import { getJson, loadCatalog, resolveSelection, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
 import { CONTROLLER_LABELS } from './lib/runs'
-import { MM_PER_UNIT, isA3Only, isRealScale, parseVersion, printDir, type Version } from './lib/query'
-import type { Course, Run, Validation } from './lib/types'
+import { COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, isA3Only, isRealScale, parseVersion, printDir, sourceVersion, type Version } from './lib/query'
+import type { Benchmark, Course, Run, Validation } from './lib/types'
 import Shell from './Shell'
 
 const REACTION: Record<string, string> = {
@@ -19,6 +19,19 @@ const ACTION_DETAIL: Record<string, string> = {
 }
 const DEFAULT_REWARD: Record<string, number> = { progress: 1.0, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1 }
 
+/**
+ * 情報画面のコースと結果の一覧を読む（#510）。
+ * 現在の版（v8）には、プレビューに出る鈴鹿南コース（コース集k1の形状）も足し、
+ * 印刷用PDFのカードに出す。既存コースは残す。
+ */
+async function loadInfoCatalog(version: Version): Promise<Catalog> {
+  const catalog = await loadCatalog(version)
+  if (version !== DEFAULT_VERSION) return catalog
+  const collection = await getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)
+  const added = collection.courses.filter((c) => c.id === 'suzuka-south' && !catalog.bench.some((x) => x.id === c.id))
+  return { ...catalog, bench: [...catalog.bench, ...added] }
+}
+
 /** 「コースとモデルの情報」の画面。プレビューで選んでいたコース・モデルを、アドレスで引き継ぐ。 */
 export default function InfoScreen() {
   const [params] = useState(() => new URLSearchParams(location.search))
@@ -28,7 +41,7 @@ export default function InfoScreen() {
 
   useEffect(() => {
     let alive = true
-    loadCatalog(version)
+    loadInfoCatalog(version)
       .then((c) => alive && setCatalog(c))
       .catch((e) => {
         console.error(e)
@@ -116,17 +129,18 @@ function KindRows({ r, rw }: { r: Run; rw: Record<string, number> }) {
   return <Row label="種類">学習なしの従来制御。AIの比較基準です。</Row>
 }
 
-/** 印刷用PDFのボタン（1コース分）。版ごとに、出せるPDFが違う */
+/** 印刷用PDFのボタン（1コース分）。版ごとに、出せるPDFが違う。新規タブで開く（#510） */
 function PrintButtons({ c, version }: { c: Course; version: Version }) {
-  const dir = printDir(version)
+  // 鈴鹿南コース（v8画面）はコース集のPDFを使うため、コースごとの置き場所を引く
+  const dir = printDir(sourceVersion(version, c.id))
   if (isA3Only(version)) {
-    return <a className="btn-link" href={`${dir}${c.id}-a3.pdf`}>A3用PDF（入稿用）</a>
+    return <a className="btn-link" href={`${dir}${c.id}-a3.pdf`} target="_blank" rel="noopener noreferrer">A3用PDF（入稿用）</a>
   }
   return (
     <>
-      <a className="btn-link" href={`${dir}${c.id}-a4.pdf`}>A4 紙用</a>
-      <a className="btn-link" href={`${dir}${c.id}-a4-film.pdf`}>A4 透明フィルム用</a>
-      <a className="btn-link" href={`${dir}${c.id}-a3-mat.pdf`}>A3 マット用PDF</a>
+      <a className="btn-link" href={`${dir}${c.id}-a4.pdf`} target="_blank" rel="noopener noreferrer">A4 紙用</a>
+      <a className="btn-link" href={`${dir}${c.id}-a4-film.pdf`} target="_blank" rel="noopener noreferrer">A4 透明フィルム用</a>
+      <a className="btn-link" href={`${dir}${c.id}-a3-mat.pdf`} target="_blank" rel="noopener noreferrer">A3 マット用PDF</a>
     </>
   )
 }
