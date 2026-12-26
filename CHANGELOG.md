@@ -1,3 +1,10 @@
+# [1.95.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.94.0...v1.95.0) (2026-12-26)
+
+
+### Features
+
+* **reward:** アウト・イン・アウト用のパラメーター（racing_line・edge_start）を足す（[#561](https://github.com/uchi-stock/toio-Racing-Lab/issues/561)） ([#562](https://github.com/uchi-stock/toio-Racing-Lab/issues/562)) ([dec0597](https://github.com/uchi-stock/toio-Racing-Lab/commit/dec05975f609c252ca1eb770b82eedaecf483d44))
+
 # [1.94.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.93.0...v1.94.0) (2026-12-26)
 
 
