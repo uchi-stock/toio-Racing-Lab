@@ -473,3 +473,6 @@ a.name-link { display: inline-block; padding: 9px 0; }
 .imported-actions button { flex: 1 1 0; }
 .similar-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 8px 12px; text-align: left; font-size: .9rem; }
 .similar-links button { flex: 1 1 0; }
+.explanation { margin-top: 10px; }
+.explanation button { width: 100%; } /* タップ領域は、全体のbutton（min-height 44px）に合わせて横いっぱい（#495） */
+.explanation-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.7; margin-top: 8px; }

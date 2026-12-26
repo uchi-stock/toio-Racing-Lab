@@ -57,6 +57,14 @@ describe('InfoScreen', () => {
     expect(document.querySelector('#info')?.textContent).toContain('426×303mm') // 塗り足し3mm込み（入稿テンプレートと同じ。#173）
     expect(document.querySelector('#info')?.textContent).toContain('Position ID')
     expect(document.querySelector('#print-template')?.getAttribute('href')).toBe('https://www.graphic.jp/download/templates/224')
+    const paperShop = document.querySelector('#print-paper-shop')
+    expect(paperShop?.getAttribute('href'), '用紙の購入先（#590）').toBe('https://www.switch-science.com/products/6650')
+    expect(paperShop?.getAttribute('target')).toBe('_blank')
+    expect(paperShop?.getAttribute('rel')).toBe('noopener noreferrer')
+    const printService = document.querySelector('#print-service')
+    expect(printService?.getAttribute('href'), 'データを送って印刷してもらうサービス（#590）').toBe('https://www.graphic.jp/lineup/toio_playmat')
+    expect(printService?.getAttribute('target')).toBe('_blank')
+    expect(printService?.getAttribute('rel')).toBe('noopener noreferrer')
     expect(document.querySelector('#info a[href="toio.html?v=v7&course=fuji"]'), '選んだコースを引き継ぐ（#491）').not.toBeNull()
   })
 
