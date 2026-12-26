@@ -108,24 +108,25 @@ describe('InfoScreen', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
       if (url.includes('index_')) body = { runs: [pp] }
-      if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット')], vehicle: { body: 23 } }
+      if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット'), course('mobility-resort-motegi', 'モビリティリゾートもてぎ')], vehicle: { body: 23 } }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
     history.replaceState(null, '', '/info.html?v=v9&course=suzuka-south&model=pure-pursuit')
     render(<InfoScreen />)
-    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(5))
+    await waitFor(() => expect(document.querySelectorAll('.print-card')).toHaveLength(6))
     const cards = [...document.querySelectorAll('.print-card')]
     expect(cards.map((c) => c.getAttribute('data-course')), '選んだ鈴鹿南コースが先頭で、富士を含む既存コースも残り、筑波も並ぶ')
-      .toEqual(['suzuka-south', 'oval', 'fuji', 'suzuka-circuit', 'tsukuba-circuit'])
+      .toEqual(['suzuka-south', 'oval', 'fuji', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi'])
     expect(cards[0].classList.contains('selected')).toBe(true)
     const south = document.querySelector('.print-card[data-course="suzuka-south"] a.btn-link')
     expect(south?.getAttribute('href'), '鈴鹿南コースはコース集のPDF').toBe('print/collection/suzuka-south-a3.pdf')
     const fuji = document.querySelector('.print-card[data-course="fuji"] a.btn-link')
     expect(fuji?.getAttribute('href'), '富士スピードウェイの印刷カードが復元されている').toBe('print/v8/fuji-a3.pdf')
     expect(document.querySelector('.print-card[data-course="tsukuba-circuit"] a.btn-link')?.getAttribute('href'), '筑波サーキットはコース集のPDF').toBe('print/collection/tsukuba-circuit-a3.pdf')
+    expect(document.querySelector('.print-card[data-course="mobility-resort-motegi"] a.btn-link')?.getAttribute('href'), 'もてぎはコース集のPDF（#603）').toBe('print/collection/mobility-resort-motegi-a3.pdf')
     expect(document.querySelector('#info a[href="toio.html?v=k2&course=suzuka-south"]'), '鈴鹿南はコース集の版で引き継ぐ（#491）').not.toBeNull()
     // 開発用マット用PDF（#509）: 現在の版v9はv8と同じコース形なのでprint/v8/、鈴鹿南・筑波はコース集（k2）の置き場所
-    for (const [id, href] of [['oval', 'print/v8/oval-a3-devmat.pdf'], ['fuji', 'print/v8/fuji-a3-devmat.pdf'], ['suzuka-circuit', 'print/v8/suzuka-circuit-a3-devmat.pdf'], ['suzuka-south', 'print/collection/suzuka-south-a3-devmat.pdf'], ['tsukuba-circuit', 'print/collection/tsukuba-circuit-a3-devmat.pdf']] as const) {
+    for (const [id, href] of [['oval', 'print/v8/oval-a3-devmat.pdf'], ['fuji', 'print/v8/fuji-a3-devmat.pdf'], ['suzuka-circuit', 'print/v8/suzuka-circuit-a3-devmat.pdf'], ['suzuka-south', 'print/collection/suzuka-south-a3-devmat.pdf'], ['tsukuba-circuit', 'print/collection/tsukuba-circuit-a3-devmat.pdf'], ['mobility-resort-motegi', 'print/collection/mobility-resort-motegi-a3-devmat.pdf']] as const) {
       expect(document.querySelector(`.print-card[data-course="${id}"] a.btn-link[href="${href}"]`), `${id} 開発用マット用`).not.toBeNull()
     }
     expect(document.querySelector('#info')?.textContent).toContain('黒インクを使わない設定')
