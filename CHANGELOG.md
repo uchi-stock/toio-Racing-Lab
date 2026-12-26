@@ -1,3 +1,10 @@
+# [1.73.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.72.0...v1.73.0) (2026-12-26)
+
+
+### Features
+
+* **maze:** ブロックを半分の大きさで統一し、滑らかな実走行の動きにする ([#458](https://github.com/uchi-stock/toio-Racing-Lab/issues/458)) ([458ee98](https://github.com/uchi-stock/toio-Racing-Lab/commit/458ee98342536498563bf2a5d7b7ba80f05ae523)), closes [#457](https://github.com/uchi-stock/toio-Racing-Lab/issues/457)
+
 # [1.72.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.71.0...v1.72.0) (2026-12-26)
 
 
