@@ -169,6 +169,23 @@ describe('Preview', () => {
     }
   })
 
+  it('そのコースだけ未計測のモデルは、「読み込み中」のままにせず、未計測と出す（コース集に後から足したコース）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { oval: lap } } // 富士の走行が無い
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_')) body = bench
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/?v=v5&course=fuji&model=ppo-a')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#unmeasured')).not.toBeNull())
+    expect(document.querySelector('#sub')?.textContent).toBe('PPO A ／ 富士スピードウェイ（標準）: 未計測')
+    await userEvent.click(document.querySelector('#courses button[data-id="oval"]') as HTMLElement)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
+    expect(document.querySelector('#unmeasured')).toBeNull()
+  })
+
   it('v8でAIがボタンに出ないときは、モデル名のボタンを足す。押しても遷移せず、この画面で再生する（#438・#464）', async () => {
     const v8 = { runs: [
       run('pure-pursuit', 'Pure Pursuit（基準）', 'pure_pursuit', 3, 10),

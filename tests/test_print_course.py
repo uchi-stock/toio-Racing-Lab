@@ -186,7 +186,7 @@ def test_mat_pdf_rejects_course_outside_the_mat(tmp_path):
 def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
     # コース集（#63）は、固定コースのv6・v7と同じ、A3横1枚（塗り足し3mm）
     rows = pc.build_collection(tmp_path)
-    assert [r["file"] for r in rows] == ["suzuka-south-a3.pdf", "suzuka-circuit-a3.pdf"]
+    assert [r["file"] for r in rows] == ["suzuka-south-a3.pdf", "suzuka-circuit-a3.pdf", "tsukuba-circuit-a3.pdf"]
     pt = 72 / 25.4
     for row in rows:
         _, pages, boxes = media_boxes(tmp_path / row["file"])
