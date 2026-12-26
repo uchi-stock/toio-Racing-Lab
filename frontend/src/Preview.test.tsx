@@ -169,7 +169,7 @@ describe('Preview', () => {
     }
   })
 
-  it('v8でAIがボタンに出ないときは、AI最速ボタンを足す。押す先は計測済みコースのプレビュー（#438）', async () => {
+  it('v8でAIがボタンに出ないときは、モデル名のボタンを足す。押しても遷移せず、この画面で再生する（#438・#464）', async () => {
     const v8 = { runs: [
       run('pure-pursuit', 'Pure Pursuit（基準）', 'pure_pursuit', 3, 10),
       { ...run('ppo-fast', 'ppo-fast', 'ppo', 0, null), unmeasured: true, archived: true },
@@ -192,10 +192,16 @@ describe('Preview', () => {
       expect(el).not.toBeNull()
       return el as HTMLElement
     })
-    expect(btn.textContent).toBe('AI最速（ppo-fast）')
-    // 今のコース（オーバル）は未計測なので、今の版にもある計測済みコース（鈴鹿サーキット）を開く
-    expect(btn.getAttribute('href')).toBe('?v=k1&course=suzuka-circuit&model=ppo-fast')
+    expect(btn.textContent, 'ボタン名はモデル名だけ').toBe('ppo-fast')
+    expect(btn.getAttribute('href'), 'アーカイブのコース画面へのリンクではない').toBeNull()
     expect(document.querySelector('#model [data-run="ppo-fast"]')).toBe(btn)
+    await userEvent.click(btn)
+    // 遷移せず（版はv8のまま）、プレビュー画面で計測済みコースの走行を再生する
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('ppo-fast ／ 鈴鹿サーキット: 1.00 秒'))
+    expect(location.search).toBe('?v=v8&course=suzuka-circuit&model=ppo-fast&fastest=1')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/ppo-fast/laps_k1.json')
+    expect(document.querySelector('#play')).not.toBeNull()
+    expect(btn.getAttribute('aria-checked')).toBe('true')
   })
 
   it('再生ボタンで、一時停止と再開ができる', async () => {
