@@ -1,3 +1,10 @@
+## [1.104.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.1...v1.104.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **print:** 現在の版でもてぎの印刷PDFが見えるようにする（[#603](https://github.com/uchi-stock/toio-Racing-Lab/issues/603)） ([#606](https://github.com/uchi-stock/toio-Racing-Lab/issues/606)) ([f7633f2](https://github.com/uchi-stock/toio-Racing-Lab/commit/f7633f2ef60b8c2471ee0fb0e7ecef21ad3aefd2))
+
 ## [1.104.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.0...v1.104.1) (2026-12-26)
 
 
