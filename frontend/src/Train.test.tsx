@@ -133,7 +133,7 @@ describe('学習画面', () => {
     try {
       render(<Train />)
       const start = await screen.findByRole('button', { name: /今日の残り 0回/ })
-      expect((start as HTMLButtonElement).disabled).toBe(true)
+      expect((start as HTMLButtonElement).disabled).toBe(true); expect(document.querySelector('#start-reason')?.textContent).toContain('残りがありません') // 理由は固定バーの直上（#478）
     } finally {
       OPTIONS.limits = { ...OPTIONS.limits, remaining_today: 47 }
     }

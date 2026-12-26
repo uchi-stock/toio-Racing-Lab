@@ -23,6 +23,12 @@ function resultText(result: MazeRunResult): string {
 }
 
 
+/** 固定バーの結果表示（#482）。始める前も、結果が出る場所が分かるようにする */
+function mazeResultLabel(result: MazeRunResult | null, finished: boolean): string {
+  if (!result) return 'プレイを押すと、盤面の上で自動走行します'
+  return finished ? resultText(result) : '自動走行中…'
+}
+
 function cellMark(pattern: string): string {
   if (pattern === 'stop') return '■'
   if (pattern === 'straight') return '→'
@@ -184,10 +190,17 @@ export default function Maze() {
   const [program, setProgram] = useState<MazeProgram>(DEFAULT_MAZE_PROGRAM)
   const maze = useMemo(() => generateMaze(seed), [seed])
   const { result, playing, finished, agentRef, play, stop, clear } = useMazeRun(maze, program)
+  const sheetRef = useRef<HTMLDivElement | null>(null)
 
   const reset = (nextSeed: number) => {
     clear()
     setSeed(nextSeed)
+  }
+
+  // 条件プログラムの編集で盤面が画面外にあっても、プレイを押したら盤面が見える位置へ戻る（#482）
+  const playFromBar = () => {
+    sheetRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    play()
   }
 
   return (
@@ -200,7 +213,9 @@ export default function Maze() {
           走り方は、下の条件プログラムで決めます。
         </p>
 
-        <MazeSheet maze={maze} agentRef={agentRef} />
+        <div ref={sheetRef} className="maze-sheet-wrap">
+          <MazeSheet maze={maze} agentRef={agentRef} />
+        </div>
 
         <div className="ctl-row">
           <button type="button" onClick={() => reset(seed + 1)}>別の迷路にする</button>
@@ -215,19 +230,20 @@ export default function Maze() {
           }}
         />
 
-        <div className="ctl-row">
-          <button id="maze-play" type="button" onClick={play} disabled={playing}>▶ プレイ</button>
-          <button type="button" onClick={stop} disabled={!playing}>止める</button>
-        </div>
-        {result && (
-          <div id="maze-result" role="status">
-            {finished ? resultText(result) : '自動走行中…'}
-          </div>
-        )}
         <p className="info" style={{ marginTop: 8 }}>
           いまはシミュレーター上での自動走行です。印刷した迷路の上を実機toioで走るのは、
           実機との接続と位置情報パターンの印刷がそろってからです。
         </p>
+
+        {/* 再生操作と結果は、盤面・条件プログラムのどちらを見ていても届くよう、画面下部に固定する（#482） */}
+        <div className="bottom-bar maze-play-bar" id="maze-play-bar">
+          <div id="maze-result" role="status">{mazeResultLabel(result, finished)}</div>
+          <div className="ctl-row">
+            <button id="maze-play" type="button" onClick={playFromBar} disabled={playing}>▶ プレイ</button>
+            <button type="button" onClick={stop} disabled={!playing}>止める</button>
+          </div>
+        </div>
+        <div className="bottom-bar-spacer" aria-hidden="true" />
       </div>
     </Shell>
   )

@@ -223,6 +223,25 @@ td.created { padding: 9px 4px; }
 .estimate { margin-top: 12px; font-size: 14px; }
 .start-button { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 12px; border: 0; background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 .start-button:disabled { opacity: .5; }
+/* 画面下部の固定バー（学習 #478・迷路 #482）。セーフエリアを避け、本文の幅（640px）に合わせる */
+.bottom-bar {
+  /* 下部固定タブ（#487、高さ56px＋セーフエリア）の上に置き、タブを隠さない */
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 56px); z-index: 40;
+  width: min(640px, 100%); padding: 8px 12px;
+  background: rgba(30, 33, 40, .96); border-top: 1px solid #353b47; box-shadow: 0 -6px 18px rgba(0, 0, 0, .35);
+}
+.bottom-bar-row { display: flex; gap: 8px; align-items: center; }
+.bottom-bar-reason { margin: 0 0 6px; }
+.bottom-bar-message { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.bottom-bar-message span { flex: 1 1 auto; min-width: 0; }
+.bottom-bar-link { flex: none; width: auto; min-height: 44px; padding: 0 12px; background: transparent; color: #8ab4f8; font-weight: 700; white-space: nowrap; }
+.bottom-bar-close { flex: none; width: 44px; min-height: 44px; padding: 0; background: transparent; color: var(--app-muted); font-size: 1.1rem; }
+/* 固定バーに本文の末尾が隠れないよう、余白を置く（通知が出たときの分も含む） */
+.bottom-bar-spacer { height: calc(132px + env(safe-area-inset-bottom)); }
+.train-start-bar .estimate { flex: 1 1 auto; min-width: 0; margin-top: 0; font-size: .9rem; line-height: 1.5; }
+.train-start-bar .estimate small { display: block; font-size: .72rem; color: var(--app-muted); }
+.train-start-bar .start-button { flex: 1.4 1 0; width: auto; margin-top: 0; }
+.run-card.highlighted { border-color: var(--app-accent); box-shadow: 0 0 0 2px rgba(255, 190, 60, .35); }
 .progress-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .progress-row progress { flex: 1; height: 10px; }
 .tag.status-COMPLETED { color: #9fd3a8; }
@@ -284,7 +303,9 @@ a.name-link { color: inherit; text-decoration: none; }
 .maze-agent { position: absolute; color: #e03131; font-size: 1rem; font-weight: 700; line-height: 1; pointer-events: none; will-change: left, top, transform; }
 .maze-legend { color: #444c5c; margin: 8px 0 0; }
 #maze-play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
-#maze-result { font-size: 1rem; line-height: 1.8; margin-top: 10px; }
+.maze-sheet-wrap { scroll-margin-top: 8px; }
+.maze-play-bar .ctl-row { margin-top: 0; }
+#maze-result { font-size: .9rem; line-height: 1.5; margin: 0 0 6px; min-height: 1.5em; }
 @media print {
   body { background: #ffffff; max-width: none; }
   body * { visibility: hidden; }
