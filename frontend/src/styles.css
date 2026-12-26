@@ -1,36 +1,58 @@
-:root { color-scheme: dark; }
+/* dev-standardsの共通テーマ（shared/ui/bootstrap-theme.css・shared/ui/common-theme.css）を踏襲する（#499）。
+   共通CIと配信workflowはdev-standards submoduleを取得しない（#72）ため直接importせず、
+   共通テーマの変数の形・ボタン押下フィードバック・フェードユーティリティをここに写している。
+   共通側が変わったら見直す。フォントの読み込みは#498。 */
+:root {
+  color-scheme: dark;
+  --app-bg: #1e2128;
+  --app-fg: #e6e8ee;
+  --app-surface: #353b49;
+  --app-muted: #9aa1b2;
+  --app-accent: #ffbe3c;
+  --bs-body-font-family: 'M PLUS Rounded 1c', sans-serif;
+  --bs-light-rgb: 43, 43, 43;
+  --bs-dark-rgb: 228, 228, 228;
+  --bs-white-rgb: 30, 30, 30;
+}
+:root, #root { font-family: var(--bs-body-font-family); }
+#root { width: 100%; }
+.fade-in { opacity: 1; transition: opacity 0.5s ease-in; }
+.fade-out { opacity: 0; transition: opacity 0.5s ease-in-out; }
+button { transition: transform 0.2s, opacity 0.2s; }
+button:hover:not(:disabled) { transform: scale(1.05); }
+button:active:not(:disabled) { transform: translateY(2px); }
 * { box-sizing: border-box; }
 body {
-  margin: 0 auto; background: #1e2128; color: #e6e8ee; max-width: 640px;
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  margin: 0 auto; background: var(--app-bg); color: var(--app-fg); max-width: 640px; min-height: 100vh;
+  font-family: var(--bs-body-font-family);
   padding: env(safe-area-inset-top) 12px calc(env(safe-area-inset-bottom) + 24px);
 }
 h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
 .app-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; } /* 見出しと、アカウントのアイコンを、同じ行に（#169） */
 h2 { font-size: .95rem; font-weight: 700; margin: 22px 0 6px; }
-.sub { font-size: .85rem; color: #9aa1b2; margin: 8px 0 10px; min-height: 1.2em; }
+.sub { font-size: .85rem; color: var(--app-muted); margin: 8px 0 10px; min-height: 1.2em; }
 canvas { width: 100%; aspect-ratio: 297 / 210; margin: 0 auto; background: #ffffff; border-radius: 12px; display: block; }
 .ctl-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 button {
   flex: 1; min-height: 44px; border: 0; border-radius: 10px; font-size: 1rem;
-  background: #353b49; color: #e6e8ee;
+  background: var(--app-surface); color: var(--app-fg);
 }
-button.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
+button.on { background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 input[type=range] { width: 100%; margin: 12px 0 0; }
 .stat { display: flex; justify-content: space-between; font-size: .9rem; margin-top: 6px; font-variant-numeric: tabular-nums; }
-.info { font-size: .82rem; color: #9aa1b2; line-height: 1.7; }
+.info { font-size: .82rem; color: var(--app-muted); line-height: 1.7; }
 .info a { color: #7fb0ff; }
 .info-link { display: block; padding: 6px 0; } /* 縦に並べる（リンクが続くと、切れ目が分からない） */
 #msg { color: #ff8a80; margin-top: 12px; }
 .tabs { display: flex; gap: 4px; margin-top: 8px; }
 .tabs a {
   flex: 1 1 0; min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
-  background: #353b49; color: #e6e8ee; text-decoration: none; font-size: .8rem;
+  background: var(--app-surface); color: var(--app-fg); text-decoration: none; font-size: .8rem;
 }
-.tabs a.on { background: #ffbe3c; color: #1e2128; font-weight: 700; }
-.pick { display: block; font-size: .8rem; color: #9aa1b2; margin: 12px 0 4px; }
-select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: #353b49; color: #e6e8ee; font-size: 1rem; padding: 0 10px; }
+.tabs a.on { background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
+.pick { display: block; font-size: .8rem; color: var(--app-muted); margin: 12px 0 4px; }
+select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; background: var(--app-surface); color: var(--app-fg); font-size: 1rem; padding: 0 10px; }
 .chips button { flex: 1 1 0; min-width: 0; padding: 0 2px; font-size: .9rem; }
 .model-buttons button { flex: 1 1 auto; padding: 0 12px; white-space: nowrap; } /* モデル名は、折り返さず、ボタンごと次の行へ（#228） */
 /* コースとモデルの情報（#275）: 区切り・項目の行・印刷のボタン */
@@ -38,17 +60,17 @@ select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; backgrou
 .info-section h3 { margin: 0 0 8px; font-size: .95rem; color: #e6e9f0; }
 .info-section p { margin: 8px 0 0; }
 .info dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; margin: 0; }
-.info dt { color: #9aa1b2; }
+.info dt { color: var(--app-muted); }
 .info dd { margin: 0; color: #e6e9f0; overflow-wrap: anywhere; }
 .btn-link {
   display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 12px; border-radius: 10px;
-  background: #353b49; color: #7fb0ff !important; text-decoration: none; font-size: .9rem;
+  background: var(--app-surface); color: #7fb0ff !important; text-decoration: none; font-size: .9rem;
 }
 #toio-link-info { margin-top: 16px; }
 .print-cards { display: grid; gap: 10px; margin-top: 10px; }
-.print-card { display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid transparent; background: #1e2128; }
-.print-card.selected { border-color: #ffbe3c; }
-.print-card small { color: #9aa1b2; }
+.print-card { display: grid; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid transparent; background: var(--app-bg); }
+.print-card.selected { border-color: var(--app-accent); }
+.print-card small { color: var(--app-muted); }
 .print-buttons { display: grid; gap: 8px; }
 .version { margin-top: 12px; text-align: center; font-size: .75rem; font-variant-numeric: tabular-nums; }
 
@@ -56,10 +78,10 @@ select { width: 100%; min-height: 44px; border-radius: 10px; border: 0; backgrou
 .tablewrap { overflow-x: auto; margin-top: 8px; }
 table { border-collapse: collapse; width: 100%; font-size: .78rem; font-variant-numeric: tabular-nums; }
 th, td { padding: 0; text-align: right; white-space: nowrap; border-bottom: 1px solid #2c313c; }
-th { color: #9aa1b2; font-weight: 500; padding: 9px 4px; }
+th { color: var(--app-muted); font-weight: 500; padding: 9px 4px; }
 th:first-child, td:first-child { text-align: left; white-space: normal; width: 5.5em; line-height: 1.3; padding: 9px 4px; }
 td a { display: block; padding: 9px 4px; color: inherit; text-decoration: none; min-height: 44px; }
-td.best { color: #ffbe3c; font-weight: 700; }
+td.best { color: var(--app-accent); font-weight: 700; }
 td.fail { color: #ff8a80; }
 td.sum { padding: 9px 4px; }
 td.created { padding: 9px 4px; }
@@ -69,15 +91,15 @@ td.created { padding: 9px 4px; }
 .play, .play * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .play canvas { touch-action: none; }
 .play .stat { font-size: 1rem; margin: 8px 0; }
-#state { color: #ffbe3c; font-weight: 700; }
+#state { color: var(--app-accent); font-weight: 700; }
 .pads { display: flex; gap: 12px; margin-top: 6px; }
 .pad { flex: 1; height: 150px; border-radius: 14px; background: #2a2f3a; position: relative; touch-action: none; overflow: hidden; }
-.pad span { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: .8rem; color: #9aa1b2; }
+.pad span { position: absolute; top: 8px; left: 0; right: 0; text-align: center; font-size: .8rem; color: var(--app-muted); }
 .pad .mid { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #4a5162; }
 .pad .knob { position: absolute; left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; top: 50%; border-radius: 50%; background: #3c7bff; opacity: .9; }
 #go { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 #result { font-size: 1rem; line-height: 1.8; margin-top: 10px; }
-#result b { color: #ffbe3c; }
+#result b { color: var(--app-accent); }
 .archive { margin-top: 8px; }
 .archive summary { min-height: 44px; display: flex; align-items: center; color: #9aa3b5; font-size: 14px; cursor: pointer; }
 
@@ -118,7 +140,7 @@ td.created { padding: 9px 4px; }
 .train-form details { margin-top: 10px; font-size: 14px; }
 .train-form summary { min-height: 44px; display: flex; align-items: center; color: #8ab4f8; cursor: pointer; }
 .train-form .chips button small { display: block; font-size: .7rem; color: #a6adbb; }
-.train-form .chips button.on small { color: #1e2128; }
+.train-form .chips button.on small { color: var(--app-bg); }
 /* 選択肢と、その横のℹ️（#334）。ℹ️は、選ぶボタンとは別のボタン（44px）。「操作のしかた」は、名前が長いので、1行に1つ並べる */
 .pick-with-help { display: flex; align-items: center; gap: 4px; } /* タイトルと、その右側のℹ️（#441） */
 .choice { display: flex; flex: 1 1 110px; min-width: 0; gap: 4px; }
@@ -138,7 +160,7 @@ td.created { padding: 9px 4px; }
 .train-form .hint { margin-top: 6px; font-size: 12px; color: #a6adbb; }
 .course-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .course-cards button { display: grid; justify-items: center; gap: 2px; min-height: 44px; padding: 8px 6px; text-align: center; border: 2px solid transparent; }
-.course-cards button.on { background: #2a3040; color: inherit; border-color: #ffbe3c; font-weight: normal; }
+.course-cards button.on { background: #2a3040; color: inherit; border-color: var(--app-accent); font-weight: normal; }
 .course-cards b { font-size: .9rem; }
 .course-cards small { font-size: .7rem; color: #a6adbb; }
 .course-cards button:first-child { grid-column: 1 / -1; }
@@ -156,7 +178,7 @@ td.created { padding: 9px 4px; }
 .similar-links { display: flex; gap: 16px; }
 .similar-links a { display: flex; align-items: center; min-height: 44px; color: #8ab4f8; }
 .estimate { margin-top: 12px; font-size: 14px; }
-.start-button { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 12px; border: 0; background: #ffbe3c; color: #1e2128; font-weight: 700; }
+.start-button { width: 100%; min-height: 52px; margin-top: 10px; border-radius: 12px; border: 0; background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 .start-button:disabled { opacity: .5; }
 .progress-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .progress-row progress { flex: 1; height: 10px; }
@@ -175,8 +197,8 @@ a.name-link { color: inherit; text-decoration: none; }
 #table th:first-child { padding: 9px 4px; }
 /* 見出しは、タップで並べ替えるボタン（#236）。今の列は、色と矢印で分かる。モデル名の列は、横にスクロールしても左に残す */
 #table th .sort-btn { background: none; border: 0; border-radius: 0; padding: 6px 2px; min-height: 40px; width: 100%; color: inherit; font: inherit; font-weight: 500; }
-#table th[aria-sort="ascending"] .sort-btn, #table th[aria-sort="descending"] .sort-btn { color: #ffbe3c; font-weight: 700; }
-#table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: #1e2128; }
+#table th[aria-sort="ascending"] .sort-btn, #table th[aria-sort="descending"] .sort-btn { color: var(--app-accent); font-weight: 700; }
+#table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--app-bg); }
 
 /* 共通のモーダル（下から出るシート。#227・#225・#234）。後ろの画面は、スクロールしない。
    クラス名は、土台の Bootstrap の .modal（初期状態は非表示）とぶつからないよう、sheet とする */
@@ -207,15 +229,15 @@ a.name-link { color: inherit; text-decoration: none; }
 .mine-tag { color: #8ab4f8; border-color: #3b5a8a; }
 
 /* 迷路モード（#429） */
-.maze-sheet { background: #ffffff; color: #1e2128; border-radius: 12px; padding: 10px; margin-top: 10px; }
+.maze-sheet { background: #ffffff; color: var(--app-bg); border-radius: 12px; padding: 10px; margin-top: 10px; }
 .maze-board { position: relative; }
 .maze-grid { display: grid; gap: 1px; height: 100%; }
 .maze-cell { display: flex; align-items: center; justify-content: center; font-size: .5rem; line-height: 1.1; text-align: center; overflow: hidden; }
 .maze-label { position: absolute; transform: translate(-50%, -50%); font-size: .65rem; font-weight: 700; pointer-events: none; white-space: nowrap; }
-.maze-stop { background: #1e2128; color: #ffffff; }
+.maze-stop { background: var(--app-bg); color: #ffffff; }
 .maze-straight { background: #eef3ff; color: #3c7bff; }
-.maze-start { background: #ffe9a8; color: #1e2128; font-weight: 700; }
-.maze-goal { background: #b8f0c0; color: #1e2128; font-weight: 700; }
+.maze-start { background: #ffe9a8; color: var(--app-bg); font-weight: 700; }
+.maze-goal { background: #b8f0c0; color: var(--app-bg); font-weight: 700; }
 .maze-agent { position: absolute; color: #e03131; font-size: 1rem; font-weight: 700; line-height: 1; pointer-events: none; will-change: left, top, transform; }
 .maze-legend { color: #444c5c; margin: 8px 0 0; }
 #maze-play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
