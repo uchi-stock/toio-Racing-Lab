@@ -171,35 +171,13 @@ describe('学習画面', () => {
     expect(parent.textContent).not.toContain('最初から')
   })
 
-  it('「シミュレーター」で、走行データを読み込み、トップページと同じ再生の部品で、コースを切り替えて見られる', async () => {
-    const user = userEvent.setup()
+  it('「シミュレーター」は畳み込みではなく、シミュレーターのページへのリンク（#607）', async () => {
     trainings = [job()]
     render(<Train />)
-    await user.click(await screen.findByRole('button', { name: 'シミュレーター' }))
-    const panel = await waitFor(() => {
-      const p = document.querySelector('[data-sim-panel="t1"]') as HTMLElement
-      expect(p).toBeTruthy()
-      return p
-    })
-    expect(calls.some((c) => c.url.endsWith('/trainings/t1/laps'))).toBe(true)
-    expect(within(panel).getByText('1.00 秒')).toBeTruthy()
-    expect(panel.querySelector('canvas#cv')).toBeTruthy() // 共用の再生の部品（トップページと同じ）
-    expect(panel.querySelector('#seek')).toBeTruthy()
-    await user.click(panel.querySelector('[data-course="fuji"]') as HTMLElement)
-    expect(within(panel).getByText(/未完走/)).toBeTruthy()
-    await user.click(screen.getByRole('button', { name: 'シミュレーターを閉じる' }))
+    const link = await screen.findByRole('link', { name: 'シミュレーター' })
+    expect(link.getAttribute('href')).toBe('simulator.html?job=t1&v=v5')
     expect(document.querySelector('[data-sim-panel]')).toBeNull()
-  })
-
-  it('走行データを読めなかったときは、理由を見せる', async () => {
-    const user = userEvent.setup()
-    trainings = [job()]
-    const orig = fetch
-    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => (String(url).endsWith('/laps')
-      ? ({ ok: false, status: 404, json: async () => ({ error: '走行データがありません' }) } as Response) : orig(url, init))))
-    render(<Train />)
-    await user.click(await screen.findByRole('button', { name: 'シミュレーター' }))
-    expect(await screen.findByText('走行データがありません')).toBeTruthy()
+    expect(calls.some((c) => c.url.endsWith('/laps')), '学習画面では走行データを読み込まない').toBe(false)
   })
 
   it('学習中は、進み具合を出し、しばらくすると、結果を取り直して、完了に変わる', async () => {

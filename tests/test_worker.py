@@ -159,11 +159,11 @@ def test_measure_runs_the_fixed_and_validation_courses_for_real_with_pure_pursui
                       training_config={"timesteps": 1000, "action_mode": "discrete", "reaction": "none", "seed": 0})
     evaluation, laps = measure_with_factory(pure_pursuit_factory, job)
     fixed = evaluation["fixed"]
-    assert fixed["courses"] == 4 and set(fixed["lap_times"]) == {"oval", "fuji", "suzuka-circuit", "suzuka-south"} and fixed["completed"] >= 1
+    assert fixed["courses"] == 5 and set(fixed["lap_times"]) == {"oval", "fuji", "suzuka-circuit", "suzuka-south", "tsukuba-circuit"} and fixed["completed"] >= 1
     assert evaluation["validation"]["episodes"] == 2 and "wide" in evaluation["validation"] and "same" in evaluation["validation"]
     assert evaluation["version"] == "v9"
     assert laps["dt"] > 0 and set(laps["laps"]) == set(fixed["lap_times"])
-    frames = laps["laps"]["suzuka-south"]["frames"]  # 学習結果のシミュレーターで再生する鈴鹿南コース（#476）
+    frames = laps["laps"]["tsukuba-circuit"]["frames"]  # 学習結果のシミュレーターで再生する筑波サーキット（#607）
     assert len(frames) > 10 and len(frames[0]) == 3  # [x, y, 向き]。トップページの再生と同じ形
     json.dumps(laps)  # そのまま、JSONにできる
 

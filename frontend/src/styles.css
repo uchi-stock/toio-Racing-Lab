@@ -361,8 +361,7 @@ td.created { padding: 9px 4px; }
 .progress-row progress { flex: 1; height: 10px; }
 .tag.status-COMPLETED { color: #9fd3a8; }
 .tag.status-FAILED, .tag.status-BUDGET_EXCEEDED { color: #e57373; border-color: #e57373; }
-.sim-button { width: 100%; min-height: 44px; margin-top: 10px; border-radius: 10px; border: 1px solid #8ab4f8; background: transparent; color: #8ab4f8; }
-.sim { margin-top: 10px; }
+.sim-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 10px; border: 1px solid #8ab4f8; background: transparent; color: #8ab4f8; text-decoration: none; }
 .filters { display: grid; gap: 6px; margin-top: 10px; }
 .filters .ctl-row { flex-wrap: wrap; }
 .cmp { display: block; margin-top: 2px; font-size: 11px; color: #a6adbb; }
