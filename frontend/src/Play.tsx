@@ -6,6 +6,7 @@ import {
   type Game, type Ghost, type Line, type Phase,
 } from './lib/play'
 import { ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, sourceVersion, type Version } from './lib/query'
+import { playStartTone, startSignal } from './lib/startSignal'
 import type { Laps } from './lib/types'
 import { Pad, snapPadValue } from './PlayPad'
 import RunPicker from './RunPicker'
@@ -257,12 +258,27 @@ interface StageProps {
  * 結果はコース上のシートに大きく出し、その場で「もう一度」できる。
  * 走行中は開始ボタンを無効にし、中断はパッドから離れた時間の行の小さなボタンに分ける。
  */
+/** スタートシグナル（#608）。カウントで赤いランプが順に点灯し、「GO!」で緑になる */
+function StartSignalLights({ banner }: { banner: string }) {
+  const signal = startSignal(banner)
+  if (!signal) return null
+  return (
+    <div id="start-signal" className={`start-signal${signal.go ? ' go' : ''}`} role="status" aria-label={signal.label}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className={`start-lamp${i < signal.lit ? ' lit' : ''}`} aria-hidden="true" />
+      ))}
+      <b aria-hidden="true">{signal.go ? 'GO!' : banner}</b>
+    </div>
+  )
+}
+
 export function PlayStage({ canvasRef, ui, pads, setPad, label, onStart, startDisabled, result, phase, onInterrupt }: StageProps) {
   const active = phase === 'count' || phase === 'run' || phase === 'spin'
   return (
     <div className="play-stage">
         <div className="play-course">
           <canvas id="cv" ref={canvasRef} />
+          <StartSignalLights banner={ui.banner} />
           {result.length > 0 && (
             <div id="result" className="play-result" role="status">
               {result.map((line, i) => <div key={i}>{renderLine(line)}</div>)}
@@ -392,6 +408,9 @@ function PlayGame() {
 
   // コースを選んだら、最初から（自己ベストも、そのコースのものに戻す）
   useEffect(() => { if (course) resetGame() }, [course, resetGame])
+
+  // スタートカウントの音（#608）。文字が変わるたびに、その秒の音を鳴らす
+  useEffect(() => { playStartTone(ui.banner) }, [ui.banner])
 
   const onDone = useCallback((g: Game, id: string) => {
     const { lines, best: nb } = resultLines(g, ghostRef.current, readBest(id))

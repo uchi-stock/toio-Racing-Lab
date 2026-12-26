@@ -79,6 +79,25 @@ describe('Play（手動運転）', () => {
     expect(onStart).toHaveBeenCalledTimes(1)
   })
 
+  it('スタートカウントでシグナルの赤いランプが点灯し、GO!で緑になる（#608）', () => {
+    const stage = (banner: string) => render(
+      <PlayStage
+        canvasRef={{ current: null }} ui={{ time: '0.00 秒', banner }} pads={[0, 0]} setPad={() => {}}
+        label="カウント中…" onStart={() => {}} startDisabled phase="count" onInterrupt={() => {}} result={[]}
+      />,
+    )
+    const count = stage('2')
+    expect(count.container.querySelectorAll('#start-signal .start-lamp.lit')).toHaveLength(2)
+    expect(count.container.querySelector('#start-signal')?.getAttribute('aria-label')).toBe('スタートまで2秒')
+    cleanup()
+    const go = stage('GO!')
+    expect(go.container.querySelector('#start-signal.go')).not.toBeNull()
+    expect(go.container.querySelectorAll('#start-signal .start-lamp.lit')).toHaveLength(3)
+    cleanup()
+    const ready = stage('')
+    expect(ready.container.querySelector('#start-signal')).toBeNull()
+  })
+
   it('コース集（?v=k2）では、コース集のデータと走りを読み、固定コースとの行き来のリンクを出す（#63）', async () => {
     history.replaceState(null, '', '/play.html?v=k2')
     const { container } = await loaded()
