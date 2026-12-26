@@ -28,7 +28,7 @@
 | 座標の向き | x は右向き、y は下向き | 同上（テンプレートの図） |
 | 座標の単位 | **ミリメートルではない**（toio ID 独自の単位） | [読み取りセンサー](https://toio.github.io/toio-spec/docs/ble_id) |
 | 入稿テンプレート | A3横。位置情報のパターンは、印刷サービス側で付与される | [グラフィック社 テンプレート](https://www.graphic.jp/download/templates/224) |
-| 開発用プレイマット | パターンが印刷済みのA3／A4の上質紙。家庭用プリンターで、黒インクを使わない設定なら追加印刷できる。A4は表裏2枚でA3簡易マットと同じ座標 | [toio開発用A4プレイマット](https://www.marutsu.co.jp/pc/i/2349917/) |
+| 開発用プレイマット | パターンが印刷済みのA3／A4の上質紙。家庭用プリンターで、黒インクを使わない設定なら追加印刷できる。A4は表裏2枚でA3簡易マットと同じ座標 | [toio開発用A3プレイマット（購入先）](https://www.switch-science.com/products/6650)、[toio開発用A4プレイマット](https://www.marutsu.co.jp/pc/i/2349917/) |
 
 ### 座標とミリメートルの換算（導出値）
 
@@ -52,5 +52,7 @@
 ## 参考
 
 - [toio コア キューブ 技術仕様（公式）](https://toio.github.io/toio-spec/)
-- [グラフィック社 toio用プレイマット・カード](https://www.graphic.jp/download/templates/224)
+- [グラフィック社 toio用プレイマット・カード印刷（データを送って印刷してもらう注文先）](https://www.graphic.jp/lineup/toio_playmat)
+- [グラフィック社 入稿テンプレート](https://www.graphic.jp/download/templates/224)
+- [スイッチサイエンス toio開発用A3プレイマット（用紙の購入先）](https://www.switch-science.com/products/6650)
 - 印刷の説明は [simulator.md](simulator.md)、位置情報パターンの扱いは #31
