@@ -74,16 +74,22 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
 .info-link { display: block; padding: 6px 0; } /* 縦に並べる（リンクが続くと、切れ目が分からない） */
 #msg { color: #ff8a80; margin-top: 12px; }
 #msg p { margin: 0 0 10px; }
-/* タブは下部固定ナビにし、スクロール中も片手で届く位置に置く（#487） */
+/* タブは下部固定ナビにし、スクロール中も片手で届く位置に置く（#487）。
+   左右スクロール可能にし（#558）、初期表示は先頭4件（プレビュー・学習・走行履歴・手動運転）のみで、
+   横にスワイプすると公道・迷路が出る。各タブ幅は表示幅の4分の1（隙間3つ分を引く） */
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 40;
   width: min(100%, 640px); display: flex; gap: 4px;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 8px);
   background: var(--app-bg); border-top: 1px solid #2c313c;
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
 }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs a {
-  flex: 1 1 0; min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
+  flex: 0 0 calc((100% - 12px) / 4); min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
   background: var(--app-surface); color: var(--app-fg); text-decoration: none; font-size: .8rem;
+  scroll-snap-align: start;
 }
 .tabs a.on { background: var(--app-accent); color: var(--app-bg); font-weight: 700; }
 .pick { display: block; font-size: .8rem; color: var(--app-muted); margin: 12px 0 4px; }

@@ -90,9 +90,19 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   // 筑波サーキットもメインで選べる（#538）。計測済みのPure Pursuitで再生できる
   await page.goto('/?v=v8&course=tsukuba-circuit&model=pure-pursuit')
   await expect(page.locator('#sub')).toHaveText(/筑波サーキット: \d+\.\d\d 秒/)
-  // アーカイブ（過去のモデル）のリンクは無く、その場所に走行履歴がある（#462）。トップのタブにも走行履歴は無い
+  // アーカイブ（過去のモデル）のリンクは無く、その場所に走行履歴がある（#462）
   await expect(page.locator('details.archive, #model-archive')).toHaveCount(0)
-  await expect(page.locator('nav.tabs a[href="results.html"]')).toHaveCount(0)
+  // 下部のモード切り替えは左右スクロール可能で、初期表示はプレビュー・学習・走行履歴・手動運転のみ（#558）。
+  // 公道・迷路は初期表示の外にあり、横スクロールすると出る
+  const tabLabels = await page.locator('nav.tabs a').allTextContents()
+  expect(tabLabels).toEqual(['プレビュー', '学習', '走行履歴', '手動運転', '公道', '迷路'])
+  const tabsBox = await page.locator('nav.tabs').boundingBox()
+  const playBox = await page.locator('nav.tabs a[href="play.html"]').boundingBox()
+  const urbanBox = await page.locator('nav.tabs a[href="urban.html"]').boundingBox()
+  expect(tabsBox && playBox && playBox.x + playBox.width <= tabsBox.x + tabsBox.width + 1).toBe(true)
+  expect(tabsBox && urbanBox && urbanBox.x >= tabsBox.x + tabsBox.width - 1).toBe(true)
+  await page.locator('nav.tabs').evaluate((el) => { el.scrollLeft = el.scrollWidth })
+  await expect(page.locator('nav.tabs a[href="maze.html"]')).toBeInViewport()
   await expect(page.locator('#model + #results-link')).toContainText('走行履歴')
   // v8のAIは全て計測済み（#468）。アドレスで開くと、そのまま走りを再生できる
   await page.goto('/?v=v8&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
