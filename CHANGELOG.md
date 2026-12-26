@@ -1,3 +1,10 @@
+## [1.80.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.80.0...v1.80.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pwa:** 更新ボタンの幅を広げ文言を「更新」に短縮する ([#502](https://github.com/uchi-stock/toio-Racing-Lab/issues/502)) ([6d0bb24](https://github.com/uchi-stock/toio-Racing-Lab/commit/6d0bb2468837aa28f415651a4a0b2d55975b1d74))
+
 # [1.80.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.79.1...v1.80.0) (2026-12-26)
 
 
