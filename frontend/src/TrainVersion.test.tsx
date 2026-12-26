@@ -22,16 +22,16 @@ const job = (id: string, version: string, courseId: string) => ({
 const reply = (url: string): unknown => {
   if (url.includes('index_')) return { runs: [] }
   if (url.includes('benchmark_v7')) return { courses: [course('driving-school', '教習所')] }
-  if (url.includes('benchmark_k1')) return { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')] }
-  if (url.includes('benchmark_v8')) return { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')] }
+  if (url.includes('benchmark_k2')) return { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')] }
+  if (url.includes('benchmark_v9')) return { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')] }
   if (url.endsWith('/options')) return OPTIONS
   if (url.endsWith('/estimate')) return { estimated_cost: 0, seconds: 1, budget: 0.1, allowed: true }
-  return { trainings: [job('new', 'v8', 'suzuka-circuit'), job('old', 'v7', 'driving-school')], limits: OPTIONS.limits }
+  return { trainings: [job('new', 'v9', 'suzuka-circuit'), job('old', 'v7', 'driving-school')], limits: OPTIONS.limits }
 }
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 
-it('学習の結果の表は、計測した版のコースで出す。前の版（教習所を含むv7）も、今の版（v8）も、正しく出る（#339）', async () => {
+it('学習の結果の表は、計測した版のコースで出す。前の版（教習所を含むv7）も、今の版（v9）も、正しく出る（#339）', async () => {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ token: 'tok', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' }))
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => reply(url) }) as Response))
   render(<Train />)
@@ -40,13 +40,13 @@ it('学習の結果の表は、計測した版のコースで出す。前の版�
   expect(document.querySelector('[data-job="old"] .run-courses')?.textContent).toBe('教習所6.00')
 })
 
-it('現在の版（v8）のシミュレーターはプレビューと同じ3本で、オーバルは無く鈴鹿南コースを再生できる（#476）', async () => {
+it('現在の版（v9）のシミュレーターはプレビューと同じ3本で、オーバルは無く鈴鹿南コースを再生できる（#476）', async () => {
   localStorage.setItem(SESSION_KEY, JSON.stringify({ token: 'tok', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' }))
   const frames = Array.from({ length: 21 }, (_, i) => [i * 5, 0, 0])
   const lap = (t: number) => ({ completed: true, lap_time: t, frames })
   const current = {
-    ...job('new', 'v8', 'suzuka-south'),
-    evaluation_result: { fixed: { completed: 4, courses: 4, total_time: 10, lap_times: { oval: 1, fuji: 2, 'suzuka-circuit': 3, 'suzuka-south': 4 } }, version: 'v8', has_laps: true },
+    ...job('new', 'v9', 'suzuka-south'),
+    evaluation_result: { fixed: { completed: 4, courses: 4, total_time: 10, lap_times: { oval: 1, fuji: 2, 'suzuka-circuit': 3, 'suzuka-south': 4 } }, version: 'v9', has_laps: true },
   }
   const bodyOf = (url: string) => {
     if (url.endsWith('/laps')) return { dt: 0.05, laps: { oval: lap(1), fuji: lap(2), 'suzuka-circuit': lap(3), 'suzuka-south': lap(4) } }

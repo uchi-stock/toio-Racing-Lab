@@ -18,7 +18,7 @@ const run = (id: string, over: Partial<Run> = {}): Run => ({
   timesteps: 50000, action_mode: 'discrete', reaction: 'none', seed: 0, reward_config: { ...defaults }, hyperparameters: { ...DEFAULT_HYPERPARAMETERS },
   course_conditions: { shape: 'normal' }, ...over,
 })
-const find = (f: Form, ...runs: Run[]) => findSimilarRuns(f, OPTIONS, runs.map((r): Candidate => ({ run: r, version: 'v8' })))
+const find = (f: Form, ...runs: Run[]) => findSimilarRuns(f, OPTIONS, runs.map((r): Candidate => ({ run: r, version: 'v9' })))
 const ids = (f: Form, ...runs: Run[]) => find(f, ...runs).similar.map((s) => s.run.id)
 const weights = (over: Record<string, number>) => ({ ...defaults, ...over })
 
@@ -112,12 +112,12 @@ describe('比べる相手', () => {
     training_id: 't1', status: 'COMPLETED', progress: 1, created_at: '2026-12-22T01:00:00Z', started_at: null, completed_at: null,
     training_config: { timesteps: 50000, action_mode: 'discrete', reaction: 'none', seed: 0 }, reward_config: {}, track_set: { difficulty: 'normal' }, parent_model_id: null,
     estimated_cost: 0, actual_cost_estimate: 0, budget: 0.1, error: null,
-    evaluation_result: { version: 'v8', fixed: { completed: 3, courses: 3, total_time: 20, lap_times: {} } }, ...over,
+    evaluation_result: { version: 'v9', fixed: { completed: 3, courses: 3, total_time: 20, lap_times: {} } }, ...over,
   })
 
   it('自分のクラウド学習: 完了したものだけ。既定と違う重みしか保存していないので、無い値は、既定で補って比べる', () => {
     const list = cloudCandidates([job(), job({ training_id: 'run', status: 'RUNNING' }), job({ training_id: 'w', reward_config: { speed: 0.3 } })])
-    expect(list.map((c) => [c.run.id, c.version])).toEqual([['cloud-t1', 'v8'], ['cloud-w', 'v8']])
+    expect(list.map((c) => [c.run.id, c.version])).toEqual([['cloud-t1', 'v9'], ['cloud-w', 'v9']])
     const { same, similar, excluded } = findSimilarRuns(form(), OPTIONS, list)
     expect(same?.run.id).toBe('cloud-t1')
     expect(similar.map((s) => s.differences)).toEqual([[], ['報酬の重み']])
@@ -130,6 +130,6 @@ describe('比べる相手', () => {
 
   it('公開している結果: 今の版で未計測なら、1つ前の版の結果を使う。同じ結果は、重ねて出さない', () => {
     const list = publishedCandidates([run('a'), run('b', { unmeasured: true }), run('c', { unmeasured: true })], [run('a'), run('b')])
-    expect(list.map((c) => [c.run.id, c.version, c.run.unmeasured ?? false])).toEqual([['a', 'v8', false], ['b', 'v7', false], ['c', 'v8', true]])
+    expect(list.map((c) => [c.run.id, c.version, c.run.unmeasured ?? false])).toEqual([['a', 'v9', false], ['b', 'v8', false], ['c', 'v9', true]])
   })
 })

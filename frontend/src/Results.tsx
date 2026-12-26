@@ -14,7 +14,8 @@ import Shell from './Shell'
 import { useCloudRuns } from './useCloudRuns'
 
 const VERSION_LABELS: Partial<Record<Version, string>> = {
-  v8: '現在のコース（v8）',
+  v9: '現在のコース（v9）',
+  v8: 'v8（走行制約なし）',
   v7: 'A3の3コース（v7）',
   v6: 'A3の3コース（v6）',
   v5: 'A4の3コース（v5）',
@@ -70,7 +71,7 @@ function useOpenRun(version: Version, sort: TableSort) {
   return { openId, runHref, openRun, closeRun, stepRun }
 }
 
-/** 最初の版。現在はv8とコース集（k1）の統合表で、旧アドレスの ?v=k1 も現在として開く（#431） */
+/** 最初の版。現在はv9とコース集（k2）の統合表で、旧アドレスの ?v=k1 も現在として開く（#431） */
 function initialVersion(): Version {
   const v = parseVersion(new URLSearchParams(location.search).get('v'))
   return isArchiveVersion(v) ? v : DEFAULT_VERSION
@@ -188,7 +189,7 @@ function withCloudRuns(loaded: Catalog | null, cloudRuns: Catalog['runs'], archi
   return { ...loaded, runs: [...loaded.runs, ...mine] }
 }
 
-/** 版の切り替え。アーカイブリンクがあった最下部の位置に置く（#439）。現在のv8と、v7〜旧v1の過去コース */
+/** 版の切り替え。アーカイブリンクがあった最下部の位置に置く（#439）。現在のv9と、v8〜旧v1の過去コース */
 function VersionButtons({ version, setVersion }: { version: Version; setVersion: (v: Version) => void }) {
   return (
     <div className="ctl-row" id="ver">

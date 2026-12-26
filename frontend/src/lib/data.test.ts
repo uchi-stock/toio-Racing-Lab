@@ -13,11 +13,11 @@ const catalog: Catalog = {
 
 describe('resultsUrl（結果データの最新化。#471）', () => {
   it('結果データへビルド時刻を付け、配信ごとに保存へ当たらないようにする', () => {
-    expect(resultsUrl('results/index_v8.json', '2026-12-26T01:45:16.000Z')).toBe('results/index_v8.json?build=20261226014516000')
-    expect(resultsUrl('results/ppo/laps_v8.json', '2026-12-26T01:45:16.000Z')).toBe('results/ppo/laps_v8.json?build=20261226014516000')
+    expect(resultsUrl('results/index_v9.json', '2026-12-26T01:45:16.000Z')).toBe('results/index_v9.json?build=20261226014516000')
+    expect(resultsUrl('results/ppo/laps_v9.json', '2026-12-26T01:45:16.000Z')).toBe('results/ppo/laps_v9.json?build=20261226014516000')
   })
   it('ビルド時刻が無いときと、結果データ以外は、そのままにする', () => {
-    expect(resultsUrl('results/index_v8.json', '')).toBe('results/index_v8.json')
+    expect(resultsUrl('results/index_v9.json', '')).toBe('results/index_v9.json')
     expect(resultsUrl('other.json', '2026-12-26T01:45:16.000Z')).toBe('other.json')
   })
 })
@@ -51,7 +51,7 @@ describe('resolveSelection', () => {
   })
 })
 
-describe('mergeCatalogs（v8とコース集の統合。#431）', () => {
+describe('mergeCatalogs（v9とコース集の統合。#431）', () => {
   const course = (id: string) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] as [number, number][] })
   const main: Catalog = {
     bench: [course('oval'), course('suzuka-circuit')], body: 23,
@@ -87,19 +87,19 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
   const benchOf = (ids: string[]) => ({ courses: ids.map((id) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })), vehicle: { body: 23 } })
   const mockFetch = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     let body: unknown = { runs: [] }
-    if (url.includes('benchmark_v8')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
-    else if (url.includes('benchmark_k1')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit'])
+    if (url.includes('benchmark_v9')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
+    else if (url.includes('benchmark_k2')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit'])
     else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
     return { ok: true, status: 200, json: async () => body } as Response
   }))
-  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースと筑波サーキットを足す（#538）', async () => {
+  it('メイン（v9）は、オーバルを出さず、鈴鹿南コースと筑波サーキットを足す（#538）', async () => {
     mockFetch()
-    const c = await loadPlayableCatalog('v8')
+    const c = await loadPlayableCatalog('v9')
     expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit'])
   })
-  it('アーカイブ（k1）は、コース集にオーバル・教習所を足す', async () => {
+  it('アーカイブ（k2）は、コース集にオーバル・教習所を足す', async () => {
     mockFetch()
-    const c = await loadPlayableCatalog('k1')
+    const c = await loadPlayableCatalog('k2')
     expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'oval', 'driving-school'])
   })
 })
@@ -109,7 +109,7 @@ describe('loadCatalog（筑波サーキットも出す。#538）', () => {
   it('筑波サーキットは選択できるため外さず、合計もそのまま出す（#538）', async () => {
     const course = (id: string) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      const body = url.includes('benchmark_k1')
+      const body = url.includes('benchmark_k2')
         ? { courses: [course('suzuka-south'), course('suzuka-circuit'), course('tsukuba-circuit')], vehicle: { body: 23 } }
         : {
             runs: [{
@@ -123,7 +123,7 @@ describe('loadCatalog（筑波サーキットも出す。#538）', () => {
           }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
-    const c = await loadCatalog('k1')
+    const c = await loadCatalog('k2')
     expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit'])
     expect(c.runs[0].summary).toEqual({
       completed: 3, courses: 3, total_time: 30,

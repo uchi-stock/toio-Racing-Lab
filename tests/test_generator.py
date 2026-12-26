@@ -183,7 +183,11 @@ def _completes(track, action_mode: str) -> bool:
     from toio_racer.environment.racing_env import RacingEnv
     from toio_racer.learning.evaluate import pure_pursuit_factory
 
-    env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode, offtrack_mode="respawn")
+    # 制限時間は、学習・計測と同じ長さ（#563の走行制約で遅くなり、環境の既定では間に合わない種がある）
+    from toio_racer import benchmark
+
+    env = RacingEnv(tracks=[track], randomize_start=False, action_mode=action_mode, offtrack_mode="respawn",
+                    time_limit_ratio=benchmark.TIME_LIMIT_RATIO)
     obs, _ = env.reset(seed=0)
     act = pure_pursuit_factory(env)
     term = trunc = False

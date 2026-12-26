@@ -29,7 +29,7 @@ function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
     if (url.includes('index_')) body = index
-    else if (url.includes('benchmark_k1')) body = collectionBench
+    else if (url.includes('benchmark_k2')) body = collectionBench
     else if (url.includes('benchmark_')) body = bench
     return { ok: true, status: 200, json: async () => body } as Response
   }))
@@ -78,9 +78,9 @@ describe('Preview', () => {
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
     // オーバルはアーカイブへ移したため、既定のコースは富士（#452）
-    await waitFor(() => expect(location.search).toBe('?v=v8&course=fuji&model=ppo-b'))
+    await waitFor(() => expect(location.search).toBe('?v=v9&course=fuji&model=ppo-b'))
     // 最速AIがすでにメインのボタンにあるときは、AI最速ボタンを重ねない（#438）
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build=')))
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k2.json?build=')))
     expect(document.querySelector('#fastest-ai')).toBeNull()
   })
 
@@ -94,17 +94,17 @@ describe('Preview', () => {
     expect(version).toMatch(/^バージョン \S+ ／ 更新 \d{4}-\d{2}-\d{2} \d{2}:\d{2} \(JST\)$/)
   })
 
-  it('アーカイブ（コース集。?v=k1）を開ける。固定コースとの行き来のリンクが、コース選択のすぐ下にある（#63・#333）', async () => {
-    history.replaceState(null, '', '/?v=k1')
+  it('アーカイブ（コース集。?v=k2）を開ける。固定コースとの行き来のリンクが、コース選択のすぐ下にある（#63・#333）', async () => {
+    history.replaceState(null, '', '/?v=k2')
     render(<Preview />)
-    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8'))
+    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v9'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k1.json?build='))
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k2.json?build='))
     expect(document.querySelector('#verinfo')?.textContent).toContain('カートコース')
     cleanup()
     history.replaceState(null, '', '/')
     render(<Preview />)
-    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=k1'))
+    await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=k2'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('アーカイブ')
     expect(document.querySelector('#courses')?.nextElementSibling?.id).toBe('collection-link')
   })
@@ -117,7 +117,7 @@ describe('Preview', () => {
       let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
       if (url.includes('index_')) body = index
       else if (url.includes('benchmark_v7')) body = old
-      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_k2')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       else if (url.includes('laps_v7')) {
         await gate
@@ -125,7 +125,7 @@ describe('Preview', () => {
       }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
-    history.replaceState(null, '', '/?v=k1')
+    history.replaceState(null, '', '/?v=k2')
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
     const ids = [...document.querySelectorAll('#courses button')].map((b) => b.getAttribute('data-id'))
@@ -136,7 +136,7 @@ describe('Preview', () => {
     release()
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('PPO B ／ 教習所: 7.50 秒'))
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build='))
-    expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe('?v=k1&course=driving-school&model=ppo-b')
+    expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe('?v=k2&course=driving-school&model=ppo-b')
     expect(document.querySelector('#info-link')?.getAttribute('href')).toBe('info.html?v=v7&course=driving-school&model=ppo-b')
     expect(document.querySelector('#verinfo')?.textContent).toContain('以前の標準のコース')
   })
@@ -145,14 +145,14 @@ describe('Preview', () => {
     history.replaceState(null, '', '/?v=v7')
     render(<Preview />)
     await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build=')))
-    expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v8')
+    expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v9')
     expect(document.querySelector('#verinfo')?.textContent).toContain('教習所')
   })
 
   it('未計測のモデルは、走行を読みに行かず、「未計測」と、これまでの走り（v7）へのリンクを出す（#339）', async () => {
     index.runs.push({ ...run('ppo-x', 'PPO X', 'ppo', 0, null), unmeasured: true, archived: true })
     try {
-      history.replaceState(null, '', '/?v=v8&course=fuji&model=ppo-x')
+      history.replaceState(null, '', '/?v=v9&course=fuji&model=ppo-x')
       render(<Preview />)
       await waitFor(() => expect(document.querySelector('#unmeasured')).not.toBeNull())
       expect(document.querySelector('#sub')?.textContent).toBe('PPO X ／ 富士スピードウェイ（標準）: 未計測')
@@ -173,7 +173,7 @@ describe('Preview', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { dt: 0.05, laps: { oval: lap } } // 富士の走行が無い
       if (url.includes('index_')) body = index
-      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_k2')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       return { ok: true, status: 200, json: async () => body } as Response
     }))
@@ -186,20 +186,20 @@ describe('Preview', () => {
     expect(document.querySelector('#unmeasured')).toBeNull()
   })
 
-  it('v8でAIがボタンに出ないときは、モデル名のボタンを足す。押しても遷移せず、この画面で再生する（#438・#464）', async () => {
-    const v8 = { runs: [
+  it('v9でAIがボタンに出ないときは、モデル名のボタンを足す。押しても遷移せず、この画面で再生する（#438・#464）', async () => {
+    const v9 = { runs: [
       run('pure-pursuit', 'Pure Pursuit（基準）', 'pure_pursuit', 3, 10),
       { ...run('ppo-fast', 'ppo-fast', 'ppo', 0, null), unmeasured: true, archived: true },
     ] }
-    const k1 = { runs: [
+    const k2 = { runs: [
       { ...run('ppo-slow', 'ppo-slow', 'ppo', 2, 30), summary: { completed: 2, total_time: 30, lap_times: { 'suzuka-south': 15, 'suzuka-circuit': 15 } } },
       { ...run('ppo-fast', 'ppo-fast', 'ppo', 2, 11), summary: { completed: 2, total_time: 11, lap_times: { 'suzuka-south': 5.5, 'suzuka-circuit': 5.5 } } },
     ] }
     const bench8 = { courses: [course('oval', 'オーバル'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { dt: 0.05, laps: { oval: lap, 'suzuka-circuit': lap } }
-      if (url.includes('index_k1')) body = k1
-      else if (url.includes('index_')) body = v8
+      if (url.includes('index_k2')) body = k2
+      else if (url.includes('index_')) body = v9
       else if (url.includes('benchmark_')) body = bench8
       return { ok: true, status: 200, json: async () => body } as Response
     }))
@@ -214,10 +214,10 @@ describe('Preview', () => {
     expect(btn.getAttribute('href'), 'アーカイブのコース画面へのリンクではない').toBeNull()
     expect(document.querySelector('#model [data-run="ppo-fast"]')).toBe(btn)
     await userEvent.click(btn)
-    // 遷移せず（版はv8のまま）、プレビュー画面で計測済みコースの走行を再生する
+    // 遷移せず（版はv9のまま）、プレビュー画面で計測済みコースの走行を再生する
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('ppo-fast ／ 鈴鹿サーキット: 1.00 秒'))
-    expect(location.search).toBe('?v=v8&course=suzuka-circuit&model=ppo-fast&fastest=1')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-fast/laps_k1.json?build='))
+    expect(location.search).toBe('?v=v9&course=suzuka-circuit&model=ppo-fast&fastest=1')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-fast/laps_k2.json?build='))
     expect(document.querySelector('#play')).not.toBeNull()
     expect(btn.getAttribute('aria-checked')).toBe('true')
   })
@@ -238,7 +238,7 @@ describe('Preview', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
       if (url.includes('index_')) body = index
-      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_k2')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       else if (url.includes('results/ppo-a/laps_')) await gate // 切替先の走行だけ、読み込みを止める
       return { ok: true, status: 200, json: async () => body } as Response
@@ -265,7 +265,7 @@ describe('Preview', () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
       if (url.includes('index_')) body = index
-      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_k2')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       else if (url.includes('results/ppo-a/laps_') && ++lapAttempts === 1) {
         return { ok: false, status: 500, json: async () => ({}) } as Response
@@ -299,7 +299,7 @@ describe('Preview', () => {
       if (failing) return { ok: false, status: 404, json: async () => ({}) } as Response
       let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
       if (url.includes('index_')) body = index
-      else if (url.includes('benchmark_k1')) body = collectionBench
+      else if (url.includes('benchmark_k2')) body = collectionBench
       else if (url.includes('benchmark_')) body = bench
       return { ok: true, status: 200, json: async () => body } as Response
     }))
