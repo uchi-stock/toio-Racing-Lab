@@ -190,7 +190,7 @@ def test_v9_same_courses_as_v8_but_vehicle_has_steering_slowdown():
 def test_v9_and_k2_results_remeasured_with_steering_slowdown():
     """v9・k2の結果は、走行制約で測り直したもの（#563）。PPOはモデルが無いため未計測。"""
     for version, course_ids in (("v9", {"oval", "fuji", "suzuka-circuit"}),
-                                ("k2", {"suzuka-south", "suzuka-circuit", "tsukuba-circuit"})):
+                                ("k2", {"suzuka-south", "suzuka-circuit", "tsukuba-circuit", "mobility-resort-motegi"})):
         runs = json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]
         assert len(runs) == 22, version
         for r in runs:

@@ -194,6 +194,7 @@ def test_collection_pdf_is_one_a3_page_with_bleed(tmp_path):
         "suzuka-south-a3.pdf", "suzuka-south-a3-devmat.pdf",
         "suzuka-circuit-a3.pdf", "suzuka-circuit-a3-devmat.pdf",
         "tsukuba-circuit-a3.pdf", "tsukuba-circuit-a3-devmat.pdf",
+        "mobility-resort-motegi-a3.pdf", "mobility-resort-motegi-a3-devmat.pdf",
     ]
     pt = 72 / 25.4
     for row in rows:
@@ -215,11 +216,12 @@ def test_build_devmat_pdfs_makes_only_devmat_files(tmp_path):
     assert [r["file"] for r in rows] == [
         "v8/oval-a3-devmat.pdf", "v8/fuji-a3-devmat.pdf", "v8/suzuka-circuit-a3-devmat.pdf",
         "collection/suzuka-south-a3-devmat.pdf", "collection/suzuka-circuit-a3-devmat.pdf",
-        "collection/tsukuba-circuit-a3-devmat.pdf",
+        "collection/tsukuba-circuit-a3-devmat.pdf", "collection/mobility-resort-motegi-a3-devmat.pdf",
     ]
     assert sorted(p.name for p in fixed.iterdir()) == ["fuji-a3-devmat.pdf", "oval-a3-devmat.pdf", "suzuka-circuit-a3-devmat.pdf"]
     assert sorted(p.name for p in collection.iterdir()) == [
-        "suzuka-circuit-a3-devmat.pdf", "suzuka-south-a3-devmat.pdf", "tsukuba-circuit-a3-devmat.pdf",
+        "mobility-resort-motegi-a3-devmat.pdf", "suzuka-circuit-a3-devmat.pdf",
+        "suzuka-south-a3-devmat.pdf", "tsukuba-circuit-a3-devmat.pdf",
     ]
 
 
@@ -232,7 +234,7 @@ def test_distributed_devmat_pdfs_exist():
     for rel in [
         "v8/oval-a3-devmat.pdf", "v8/fuji-a3-devmat.pdf", "v8/suzuka-circuit-a3-devmat.pdf",
         "collection/suzuka-south-a3-devmat.pdf", "collection/suzuka-circuit-a3-devmat.pdf",
-        "collection/tsukuba-circuit-a3-devmat.pdf",
+        "collection/tsukuba-circuit-a3-devmat.pdf", "collection/mobility-resort-motegi-a3-devmat.pdf",
     ]:
         path = pc.PRINT_DIR / rel
         assert path.is_file() and path.stat().st_size > 1000, f"{rel} が無い。--devmat で生成して、同じPRへ含める"
