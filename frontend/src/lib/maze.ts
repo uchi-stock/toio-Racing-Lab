@@ -207,3 +207,269 @@ export function simulateMaze(maze: Maze, program: MazeProgram, maxSteps = 1000):
   }
   return finish('max-steps')
 }
+
+/**
+ * 半分ブロックの大きさで統一した迷路の寸法（#457）。
+ * 壁の列・行は半分ブロック1つ分、通路の列・行は半分ブロック2つ分。
+ * どのブロックも同じ正方形で、壁の厚さだけが通路の半分になる。
+ */
+const trackBlocks = (index: number): number => (index % 2 === 0 ? 1 : 2)
+
+export interface MazeBlockSize {
+  /** 横に並ぶ半分ブロックの数 */
+  width: number
+  /** 縦に並ぶ半分ブロックの数 */
+  height: number
+}
+
+export function mazeBlockSize(maze: Maze): MazeBlockSize {
+  const sum = (count: number) => Array.from({ length: count }, (_, i) => trackBlocks(i)).reduce((a, b) => a + b, 0)
+  return { width: sum(maze.cols), height: sum(maze.rows) }
+}
+
+/** 印刷・表示する半分ブロックを、行ごとに返す。全ブロックが同じ大きさ */
+export function mazeBlockPatterns(maze: Maze): MazePattern[][] {
+  const blocks: MazePattern[][] = []
+  maze.cells.forEach((row, y) => {
+    const expanded = row.flatMap((kind, x) => Array.from({ length: trackBlocks(x) }, () => patternForCell(kind)))
+    for (let i = 0; i < trackBlocks(y); i += 1) blocks.push([...expanded])
+  })
+  return blocks
+}
+
+/** セルの中心を、半分ブロック単位の連続座標で返す */
+export function mazeCellCenter(x: number, y: number): { x: number; y: number } {
+  const offset = (index: number) =>
+    Array.from({ length: index }, (_, i) => trackBlocks(i)).reduce((a, b) => a + b, 0) + trackBlocks(index) / 2
+  return { x: offset(x), y: offset(y) }
+}
+
+/** 連続座標での位置と向き。x・yは半分ブロック単位、angleDegは東を0度とする */
+export interface MazePose {
+  x: number
+  y: number
+  angleDeg: number
+}
+
+interface Point {
+  x: number
+  y: number
+}
+
+type TrajectorySegment =
+  | { kind: 'line'; from: Point; to: Point; duration: number }
+  | { kind: 'arc'; from: Point; control: Point; to: Point; duration: number }
+  | { kind: 'turn'; at: Point; fromDeg: number; toDeg: number; duration: number }
+
+export interface MazeTrajectory {
+  durationSeconds: number
+  segments: TrajectorySegment[]
+  startPose: MazePose
+  endPose: MazePose
+}
+
+const CRUISE_BLOCKS_PER_SECOND = 7
+/** 角では速度を落とす。向きが急に変わらないようにする */
+const CORNER_BLOCKS_PER_SECOND = 3
+const CORNER_RADIUS_BLOCKS = 0.75
+const TURN_SECONDS_PER_90_DEG = 0.35
+
+const sub = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y })
+const addScaled = (a: Point, d: Point, scale: number): Point => ({ x: a.x + d.x * scale, y: a.y + d.y * scale })
+const lengthOf = (p: Point): number => Math.hypot(p.x, p.y)
+const unit = (p: Point): Point => {
+  const len = lengthOf(p) || 1
+  return { x: p.x / len, y: p.y / len }
+}
+const angleOf = (p: Point): number => (Math.atan2(p.y, p.x) * 180) / Math.PI
+
+/** 角度の差を -180〜180 度にそろえる */
+function angleDelta(fromDeg: number, toDeg: number): number {
+  return ((toDeg - fromDeg + 540) % 360) - 180
+}
+
+function arcLength(from: Point, control: Point, to: Point): number {
+  let total = 0
+  let prev = from
+  for (let i = 1; i <= 16; i += 1) {
+    const t = i / 16
+    const point = quadratic(from, control, to, t)
+    total += lengthOf(sub(point, prev))
+    prev = point
+  }
+  return total
+}
+
+function quadratic(from: Point, control: Point, to: Point, t: number): Point {
+  const a = (1 - t) * (1 - t)
+  const b = 2 * (1 - t) * t
+  const c = t * t
+  return { x: a * from.x + b * control.x + c * to.x, y: a * from.y + b * control.y + c * to.y }
+}
+
+interface Waypoints {
+  points: Point[]
+  /** その地点で止まって向く角度（無ければ undefined） */
+  turnToDeg: Array<number | undefined>
+  startDeg: number
+  endDeg: number
+}
+
+function collectWaypoints(frames: MazeFrame[]): Waypoints {
+  const first = frames[0]
+  const points: Point[] = [mazeCellCenter(first.x, first.y)]
+  const turnToDeg: Array<number | undefined> = [undefined]
+  for (const frame of frames.slice(1)) {
+    const point = mazeCellCenter(frame.x, frame.y)
+    const last = points[points.length - 1]
+    if (point.x !== last.x || point.y !== last.y) {
+      points.push(point)
+      turnToDeg.push(undefined)
+    } else {
+      turnToDeg[turnToDeg.length - 1] = frame.direction * 90
+    }
+  }
+  return { points, turnToDeg, startDeg: first.direction * 90, endDeg: frames[frames.length - 1].direction * 90 }
+}
+
+function pushTurn(segments: TrajectorySegment[], at: Point, fromDeg: number, toDeg: number): number {
+  const delta = angleDelta(fromDeg, toDeg)
+  if (delta === 0) return fromDeg
+  segments.push({
+    kind: 'turn',
+    at,
+    fromDeg,
+    toDeg: fromDeg + delta,
+    duration: (Math.abs(delta) / 90) * TURN_SECONDS_PER_90_DEG,
+  })
+  return fromDeg + delta
+}
+
+interface SegmentCursor {
+  cursor: Point
+  heading: number
+}
+
+/** 地点 i へ進む区間と、そこで曲がる・向きを変える区間を足す */
+function appendPointSegments(
+  segments: TrajectorySegment[],
+  waypoints: Waypoints,
+  i: number,
+  state: SegmentCursor,
+): SegmentCursor {
+  const { points, turnToDeg } = waypoints
+  const dirIn = unit(sub(points[i], points[i - 1]))
+  const hasNext = i < points.length - 1
+  const dirOut = hasNext ? unit(sub(points[i + 1], points[i])) : dirIn
+  const reversing = hasNext && dirIn.x * dirOut.x + dirIn.y * dirOut.y < 0
+  const turning = hasNext && !reversing && (dirIn.x !== dirOut.x || dirIn.y !== dirOut.y) && turnToDeg[i] === undefined
+  const trim = turning
+    ? Math.min(CORNER_RADIUS_BLOCKS, lengthOf(sub(points[i], points[i - 1])) / 2, lengthOf(sub(points[i + 1], points[i])) / 2)
+    : 0
+  const lineEnd = trim > 0 ? addScaled(points[i], dirIn, -trim) : points[i]
+  if (lengthOf(sub(lineEnd, state.cursor)) > 0) {
+    segments.push({
+      kind: 'line',
+      from: state.cursor,
+      to: lineEnd,
+      duration: lengthOf(sub(lineEnd, state.cursor)) / CRUISE_BLOCKS_PER_SECOND,
+    })
+  }
+  if (trim > 0) {
+    const arcEnd = addScaled(points[i], dirOut, trim)
+    segments.push({
+      kind: 'arc',
+      from: lineEnd,
+      control: points[i],
+      to: arcEnd,
+      duration: arcLength(lineEnd, points[i], arcEnd) / CORNER_BLOCKS_PER_SECOND,
+    })
+    return { cursor: arcEnd, heading: angleOf(dirOut) }
+  }
+  let heading = angleOf(dirIn)
+  if (turnToDeg[i] !== undefined) {
+    heading = pushTurn(segments, points[i], heading, turnToDeg[i] as number)
+    // 止まって向いた向きと、次に進む向きが違うときは、続けて向きを変える
+    if (hasNext) heading = pushTurn(segments, points[i], heading, angleOf(dirOut))
+  } else if (reversing) {
+    // 行き止まりで引き返すときは、その場で向きを変えてから進む
+    heading = pushTurn(segments, points[i], heading, angleOf(dirOut))
+  }
+  return { cursor: points[i], heading }
+}
+
+function buildSegments(waypoints: Waypoints): TrajectorySegment[] {
+  const { points, turnToDeg } = waypoints
+  const segments: TrajectorySegment[] = []
+  let heading = waypoints.startDeg
+  if (points.length === 1) {
+    pushTurn(segments, points[0], heading, waypoints.endDeg)
+    return segments
+  }
+  const firstDir = angleOf(sub(points[1], points[0]))
+  if (turnToDeg[0] !== undefined) heading = pushTurn(segments, points[0], heading, turnToDeg[0])
+  else if (angleDelta(heading, firstDir) !== 0) heading = pushTurn(segments, points[0], heading, firstDir)
+
+  let state: SegmentCursor = { cursor: points[0], heading }
+  for (let i = 1; i < points.length; i += 1) {
+    state = appendPointSegments(segments, waypoints, i, state)
+  }
+  if (angleDelta(state.heading, waypoints.endDeg) !== 0) {
+    pushTurn(segments, points[points.length - 1], state.heading, waypoints.endDeg)
+  }
+  return segments
+}
+
+/**
+ * 条件プログラムの手（フレーム列）を、実機らしい連続した軌跡に変える（#457）。
+ * ブロックを1つずつトレースせず、角は丸く曲がり、向きも少しずつ変わる。
+ * 判定そのもの（どこを通るか）は simulateMaze の結果のまま。
+ */
+export function buildMazeTrajectory(frames: MazeFrame[]): MazeTrajectory {
+  const waypoints = collectWaypoints(frames)
+  const segments = buildSegments(waypoints)
+  const durationSeconds = segments.reduce((sum, segment) => sum + segment.duration, 0)
+  const startPose: MazePose = { ...waypoints.points[0], angleDeg: waypoints.startDeg }
+  const endPose: MazePose = { ...waypoints.points[waypoints.points.length - 1], angleDeg: waypoints.endDeg }
+  return { durationSeconds, segments, startPose, endPose }
+}
+
+/**
+ * 出だしと止まり際だけ、少しゆっくりにする時間の進み方。
+ * 途中の速度はほぼ一定で、角での減速は区間ごとの所要時間で付ける。
+ */
+function warpedTime(trajectory: MazeTrajectory, elapsedSeconds: number): number {
+  const total = trajectory.durationSeconds
+  const u = Math.min(1, Math.max(0, elapsedSeconds / total))
+  return total * (u - (0.4 * Math.sin(2 * Math.PI * u)) / (2 * Math.PI))
+}
+
+function poseInSegment(segment: TrajectorySegment, localSeconds: number): MazePose {
+  const t = segment.duration === 0 ? 1 : Math.min(1, Math.max(0, localSeconds / segment.duration))
+  if (segment.kind === 'line') {
+    const point = addScaled(segment.from, sub(segment.to, segment.from), t)
+    return { ...point, angleDeg: angleOf(sub(segment.to, segment.from)) }
+  }
+  if (segment.kind === 'turn') {
+    const eased = t * t * (3 - 2 * t)
+    return { ...segment.at, angleDeg: segment.fromDeg + (segment.toDeg - segment.fromDeg) * eased }
+  }
+  const point = quadratic(segment.from, segment.control, segment.to, t)
+  const tangent = {
+    x: 2 * (1 - t) * (segment.control.x - segment.from.x) + 2 * t * (segment.to.x - segment.control.x),
+    y: 2 * (1 - t) * (segment.control.y - segment.from.y) + 2 * t * (segment.to.y - segment.control.y),
+  }
+  return { ...point, angleDeg: angleOf(tangent) }
+}
+
+/** 経過時間（秒）のときの、連続座標での位置と向き */
+export function mazePoseAt(trajectory: MazeTrajectory, elapsedSeconds: number): MazePose {
+  if (trajectory.segments.length === 0 || elapsedSeconds <= 0) return trajectory.startPose
+  if (elapsedSeconds >= trajectory.durationSeconds) return trajectory.endPose
+  let remaining = warpedTime(trajectory, elapsedSeconds)
+  for (const segment of trajectory.segments) {
+    if (remaining <= segment.duration) return poseInSegment(segment, remaining)
+    remaining -= segment.duration
+  }
+  return trajectory.endPose
+}
