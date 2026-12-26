@@ -79,8 +79,8 @@ npm run build     # frontend/dist/ に出力
 - 画面ごとの入口（`main*.tsx`）は、`entries.test.tsx` が、`#root` へ画面が出ることを確かめる
 - 描画（`lib/course.ts`）は、呼び出しを記録する偽のキャンバスで確かめる（jsdomには、描く機能が無い）
 
-## 標準構成のうち、まだ入れていないもの
+## 標準構成の導入状況
 
-- 共通のナビゲーション・フォント・バージョン表示（`shared/ui`）。画面を移し終えてから、まとめて入れる
-- PWAの更新の反映・ローディング・アイコン（#52）。今は、手書きのService Workerのまま
-- lint の厳格化。モダナイズの観点として、別のIssueで進める（#194）
+- PWAの更新の反映・ローディング・アイコンは、標準パターンへ置き換え済み（#52）。更新の通知は `src/pwa/UpdateNotifier.jsx` が出す
+- lintは、ESLint・sonarjs・jsx-a11yを入れ（#210）、警告を0件にして全ルールをerrorへ上げた（#213）。`npm run lint` は `--max-warnings 0` で実行する
+- フォントは、かるたと同じ「M PLUS Rounded 1c」をセルフホストする（#498）。CSSは、dev-standardsの共通テーマ（`shared/ui`）を踏襲する（#499）

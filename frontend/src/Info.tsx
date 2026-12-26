@@ -161,7 +161,7 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
   return (
     <Section title="印刷用PDF" id="info-print">
       <details className="print-note">
-        <summary>入稿・印刷の条件</summary>
+        <summary>購入・入稿・印刷の条件</summary>
       {isA3Only(version) ? (
         <p>
           印刷サービスへの入稿用です（A3横1枚・実寸・公式プレイマットの座標どおり。塗り足し3mm込みの426×303mm）。
@@ -173,6 +173,13 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
       ) : (
         <p>自宅のプリンター用（A4横1枚・実寸。100%で印刷）と、印刷サービスへの入稿用（A3横1枚）です。位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</p>
       )}
+        <p>
+          用紙を買って自分で印刷する場合は、位置情報のパターンが印刷済みの
+          <a id="print-paper-shop" href="https://www.switch-science.com/products/6650" target="_blank" rel="noopener noreferrer">toio開発用A3プレイマット（スイッチサイエンス）</a>
+          が購入先です。データを送って印刷してもらう場合は、
+          <a id="print-service" href="https://www.graphic.jp/lineup/toio_playmat" target="_blank" rel="noopener noreferrer">toio用プレイマット・カード印刷（グラフィック社）</a>
+          から注文できます。
+        </p>
       </details>
       <div className="print-cards">
         {ordered.map((c) => {

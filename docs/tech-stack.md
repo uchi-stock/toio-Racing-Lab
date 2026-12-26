@@ -13,7 +13,7 @@
 | 3. バックエンドAPI | Lambda Function URL + DynamoDB。CloudFormationで作る（`infra/api.yml`） | **あり**（次の節） |
 | 4. ホスティング | S3 + CloudFront（[`hosting.md`](hosting.md)） | なし |
 | 5. PWA | 標準の更新・ローディングのパターン | なし |
-| 6. CI/CD | 共通のCI・CD（`reusable-ci`・`reusable-cd`）。semantic-release | 一部あり。PRでのE2E（#192）と、更新の自動取り込み（#191）が未導入 |
+| 6. CI/CD | 共通のCI・CD（`reusable-ci`・`reusable-cd`）。semantic-release。PRでのE2E（#192）と、Renovateによる更新の自動取り込み（#191）も導入済み | なし |
 | 7. コミット規約 | Conventional Commits・commitlint | なし |
 
 ## APIが標準と違う点

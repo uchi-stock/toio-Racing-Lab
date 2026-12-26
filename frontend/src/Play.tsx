@@ -9,6 +9,7 @@ import { ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, coll
 import type { Laps } from './lib/types'
 import { Pad, snapPadValue } from './PlayPad'
 import RunPicker from './RunPicker'
+import RemotePlayDownload from './RemotePlayDownload'
 import { RequireLogin } from './LoginButton'
 import Shell from './Shell'
 
@@ -311,6 +312,7 @@ function PlayExtras({ phase, course, ...pickers }: ExtrasProps) {
           <summary>コース・ゴーストを選ぶ{course ? `（${course.label}）` : ''}</summary>
           <PlayPickers {...pickers} />
           <div className="info" style={{ marginTop: 8 }}>コースアウトすると、その場でスピンし、そのあと道路中央へ移動して再開します（合わせて2秒。タイムに加算）。回数の上限はありません（AIと同じ条件です）。</div>
+          <RemotePlayDownload course={course} />
         </details>
     </>
   )

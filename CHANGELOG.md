@@ -1,3 +1,25 @@
+# [1.102.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.101.0...v1.102.0) (2026-12-26)
+
+
+### Features
+
+* **play:** コースの形にスピン・光るの指示を付けたリモコン遊びのデータをダウンロードできるようにする（[#290](https://github.com/uchi-stock/toio-Racing-Lab/issues/290)） ([#586](https://github.com/uchi-stock/toio-Racing-Lab/issues/586)) ([83d3806](https://github.com/uchi-stock/toio-Racing-Lab/commit/83d38065cf5872f9c6bb504c4531646aeb959323))
+
+# [1.101.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.100.0...v1.101.0) (2026-12-26)
+
+
+### Features
+
+* **info:** 印刷用紙の購入先と印刷サービスのリンクを付ける（[#590](https://github.com/uchi-stock/toio-Racing-Lab/issues/590)） ([#594](https://github.com/uchi-stock/toio-Racing-Lab/issues/594)) ([3b5fe1b](https://github.com/uchi-stock/toio-Racing-Lab/commit/3b5fe1bd09a041a0da82e6cbb4db3de9b699e6a7))
+
+# [1.100.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.99.0...v1.100.0) (2026-12-26)
+
+
+### Features
+
+* **infra:** Lambda・ECSの失敗をSNS経由でメール通知する運用監視を追加する（[#231](https://github.com/uchi-stock/toio-Racing-Lab/issues/231)） ([527c4bf](https://github.com/uchi-stock/toio-Racing-Lab/commit/527c4bf4872fdaadb32f2c195d67e4efa522ba95))
+* **train:** 学習結果をLLM（Bedrock）に解説してもらう「解説を見る」ボタンを付ける（[#168](https://github.com/uchi-stock/toio-Racing-Lab/issues/168)） ([cb052aa](https://github.com/uchi-stock/toio-Racing-Lab/commit/cb052aa81338f0e6e17b0f60c351c86835f15ce1))
+
 # [1.99.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.98.1...v1.99.0) (2026-12-26)
 
 
