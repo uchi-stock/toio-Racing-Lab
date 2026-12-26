@@ -183,6 +183,22 @@ describe('Play（手動運転）', () => {
     expect(knob('padR')).toBe('50%')
   })
 
+  it('選んだコースのリモコン遊びのデータを、ダウンロードできる（#290）', async () => {
+    const { container } = await loaded()
+    const btn = container.querySelector('#remote-play-download') as HTMLButtonElement
+    expect(btn.disabled).toBe(false)
+    expect(btn.textContent).toContain('箱')
+    const create = vi.fn(() => 'blob:remote-play')
+    const revoke = vi.fn()
+    vi.stubGlobal('URL', { ...URL, createObjectURL: create, revokeObjectURL: revoke })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    fireEvent.click(btn)
+    expect(create).toHaveBeenCalledTimes(1)
+    expect((create.mock.calls[0] as unknown[])[0]).toBeInstanceOf(Blob)
+    expect((click.mock.instances[0] as HTMLAnchorElement).download).toBe('toio-remote-play-box.json')
+    expect(revoke).toHaveBeenCalledWith('blob:remote-play')
+  })
+
   it('読み込めないときは、メッセージを出す', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     mockFetch(true)
