@@ -70,6 +70,8 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForSelector('#info a[href="print/collection/tsukuba-circuit-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集（筑波サーキット）: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集（筑波サーキット）: A3の印刷用PDFのリンクがある"));
   await pg.goto(`${base}/info.html?v=k2&course=mobility-resort-motegi&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/mobility-resort-motegi-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集（モビリティリゾートもてぎ）: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集（モビリティリゾートもてぎ）: A3の印刷用PDFのリンクがある"));
+  await pg.goto(`${base}/info.html?v=v9&course=mobility-resort-motegi&model=pure-pursuit`);
+  await pg.waitForSelector('#info a[href="print/collection/mobility-resort-motegi-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（もてぎ）: コース集の印刷用PDFのリンクがある（#603）"), () => ok(false, "現在の版（もてぎ）: コース集の印刷用PDFのリンクがある（#603）"));
 
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
   await pg.goto(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);

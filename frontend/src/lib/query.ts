@@ -15,7 +15,7 @@ export const ARCHIVED_COURSES = ['oval', 'driving-school']
 export const ARCHIVE_VERSIONS: Version[] = ['v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
 export const isArchiveVersion = (v: Version): boolean => ARCHIVE_VERSIONS.includes(v)
 /** コース集（k2）にだけあるコース。統合した表からプレビューを開くときは、k2のデータを読む（#431） */
-const COLLECTION_ONLY_COURSES = ['suzuka-south', 'tsukuba-circuit'] // 鈴鹿南はメインのプレビューにも出す。どちらも走行データはコース集（k2）、印刷PDFはコース集のものを使う（#452・#527）
+const COLLECTION_ONLY_COURSES = ['suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'] // 鈴鹿南はメインのプレビューにも出す。いずれも走行データはコース集（k2）、印刷PDFはコース集のものを使う（#452・#527・#603）
 export const courseVersion = (version: Version, courseId: string): Version =>
   version === DEFAULT_VERSION && COLLECTION_ONLY_COURSES.includes(courseId) ? COLLECTION_VERSION : version
 

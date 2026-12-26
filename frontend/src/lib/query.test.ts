@@ -26,6 +26,7 @@ describe('版ごとの扱い', () => {
     expect(isArchiveVersion('v8')).toBe(true)
     expect(isArchiveVersion('k2')).toBe(false)
     expect(courseVersion('v9', 'suzuka-south')).toBe('k2') // 統合表から、コース集のコースを開く
+    expect(courseVersion('v9', 'mobility-resort-motegi'), 'もてぎはコース集の走行データと印刷PDFを使う（#603）').toBe('k2')
     expect(courseVersion('v9', 'oval')).toBe('v9')
     expect(courseVersion('v5', 'suzuka-south')).toBe('v5')
   })
