@@ -1,3 +1,10 @@
+# [1.99.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.98.1...v1.99.0) (2026-12-26)
+
+
+### Features
+
+* **toio:** 左右モーターの低速操作・電池表示・安全停止と共通の位置データ形を加える（[#40](https://github.com/uchi-stock/toio-Racing-Lab/issues/40)・[#174](https://github.com/uchi-stock/toio-Racing-Lab/issues/174)） ([#584](https://github.com/uchi-stock/toio-Racing-Lab/issues/584)) ([cbfc2cd](https://github.com/uchi-stock/toio-Racing-Lab/commit/cbfc2cd9e3898dc1190ebb06809e7faf8a534861))
+
 ## [1.98.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.98.0...v1.98.1) (2026-12-26)
 
 
