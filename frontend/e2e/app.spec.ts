@@ -136,8 +136,8 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await expect(link, 'コース選択のすぐ下に出る').toContainText('アーカイブ')
   await link.click()
   await page.waitForURL(/v=k2/)
-  await expect(page.locator('#courses button')).toHaveCount(5)
-  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'oval', 'driving-school'])
+  await expect(page.locator('#courses button')).toHaveCount(6)
+  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi', 'oval', 'driving-school'])
   for (const [id, label] of [['driving-school', '教習所'], ['oval', 'オーバル']]) {
     await page.click(`#courses button[data-id="${id}"]`)
     await expect(page.locator('#sub')).toHaveText(new RegExp(`${label}: \\d+\\.\\d\\d 秒`))
