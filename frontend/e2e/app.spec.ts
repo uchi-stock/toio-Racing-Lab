@@ -75,18 +75,21 @@ test('コース（鈴鹿南コース）: プレビューで再生でき、A3の�
   await expect(page.locator('#courses button[data-id="suzuka-south"]'), '固定コースへ戻れる').toHaveCount(1)
 })
 
-test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが並び、鈴鹿を選ぶと再生できる。v8のAIも計測済みで再生できる（#339・#452・#468）', async ({ page }, testInfo) => {
+test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキットが並び、鈴鹿を選ぶと再生できる。v8のAIも計測済みで再生できる（#339・#452・#468）', async ({ page }, testInfo) => {
   await page.goto('/')
   await page.waitForFunction(() => document.querySelectorAll('#courses button').length > 0 && document.querySelectorAll('#model button').length > 1)
   const ids = () => page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))
-  expect(await ids()).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
+  expect(await ids()).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit'])
   const names = await page.locator('#model button').allTextContents()
   expect(new Set(names).size, '同じ名前のボタンが、並ばない').toBe(names.length)
   await page.click('#courses button[data-id="suzuka-circuit"]')
   await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット: \d+\.\d\d 秒/)
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
-  await captureScreenshot(page, testInfo, 'preview-suzuka', 'プレビュー（標準の3コース。鈴鹿サーキットを再生中）')
+  await captureScreenshot(page, testInfo, 'preview-suzuka', 'プレビュー（標準の4コース。鈴鹿サーキットを再生中）')
+  // 筑波サーキットもメインで選べる（#538）。計測済みのPure Pursuitで再生できる
+  await page.goto('/?v=v8&course=tsukuba-circuit&model=pure-pursuit')
+  await expect(page.locator('#sub')).toHaveText(/筑波サーキット: \d+\.\d\d 秒/)
   // アーカイブ（過去のモデル）のリンクは無く、その場所に走行履歴がある（#462）。トップのタブにも走行履歴は無い
   await expect(page.locator('details.archive, #model-archive')).toHaveCount(0)
   await expect(page.locator('nav.tabs a[href="results.html"]')).toHaveCount(0)

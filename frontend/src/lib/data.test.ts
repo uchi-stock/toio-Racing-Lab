@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { UNREADY_COURSES, loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, resultsUrl, type Catalog } from './data'
+import { loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, resultsUrl, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -92,22 +92,21 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
     else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
     return { ok: true, status: 200, json: async () => body } as Response
   }))
-  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースを足す', async () => {
+  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースと筑波サーキットを足す（#538）', async () => {
     mockFetch()
     const c = await loadPlayableCatalog('v8')
-    expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
+    expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit'])
   })
   it('アーカイブ（k1）は、コース集にオーバル・教習所を足す', async () => {
     mockFetch()
     const c = await loadPlayableCatalog('k1')
-    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
+    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'oval', 'driving-school'])
   })
 })
 
-describe('loadCatalog（未完成コースは出さない。#530）', () => {
+describe('loadCatalog（筑波サーキットも出す。#538）', () => {
   afterEach(() => vi.unstubAllGlobals())
-  it('筑波サーキットを外し、合計も表示するコース分にそろえる', async () => {
-    expect(UNREADY_COURSES).toEqual(['tsukuba-circuit'])
+  it('筑波サーキットは選択できるため外さず、合計もそのまま出す（#538）', async () => {
     const course = (id: string) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       const body = url.includes('benchmark_k1')
@@ -125,11 +124,11 @@ describe('loadCatalog（未完成コースは出さない。#530）', () => {
       return { ok: true, status: 200, json: async () => body } as Response
     }))
     const c = await loadCatalog('k1')
-    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit'])
+    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit'])
     expect(c.runs[0].summary).toEqual({
-      completed: 2, courses: 2, total_time: 22,
-      lap_times: { 'suzuka-south': 10, 'suzuka-circuit': 12 },
-      respawns: { 'suzuka-south': 1, 'suzuka-circuit': 2 },
+      completed: 3, courses: 3, total_time: 30,
+      lap_times: { 'suzuka-south': 10, 'suzuka-circuit': 12, 'tsukuba-circuit': 8 },
+      respawns: { 'suzuka-south': 1, 'suzuka-circuit': 2, 'tsukuba-circuit': 3 },
     })
   })
 })
