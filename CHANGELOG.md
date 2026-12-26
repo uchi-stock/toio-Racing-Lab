@@ -1,3 +1,10 @@
+# [1.90.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.89.1...v1.90.0) (2026-12-26)
+
+
+### Features
+
+* **results,preview:** 走行履歴の表で合計列まで見切れずモデル名を読みやすくし、モデルボタンに成績と未計測バッジを出す（[#483](https://github.com/uchi-stock/toio-Racing-Lab/issues/483)・[#493](https://github.com/uchi-stock/toio-Racing-Lab/issues/493)） ([#547](https://github.com/uchi-stock/toio-Racing-Lab/issues/547)) ([20d81da](https://github.com/uchi-stock/toio-Racing-Lab/commit/20d81da3e7719b1c5c6c03dd0a0fd413d5e4495e))
+
 ## [1.89.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.89.0...v1.89.1) (2026-12-26)
 
 
