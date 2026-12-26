@@ -3,7 +3,7 @@
  "courses": [
   {
    "id": "suzuka-south",
-   "label": "鈴鹿南コース風",
+   "label": "鈴鹿南コース",
    "difficulty": "kart",
    "source_seed": null,
    "width": 26.0,
@@ -669,7 +669,7 @@
   },
   {
    "id": "suzuka-circuit",
-   "label": "鈴鹿サーキット風",
+   "label": "鈴鹿サーキット",
    "difficulty": "kart",
    "source_seed": null,
    "width": 26.0,

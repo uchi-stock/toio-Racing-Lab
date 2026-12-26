@@ -21,7 +21,7 @@ const job = (id: string, version: string, courseId: string) => ({
 const reply = (url: string): unknown => {
   if (url.includes('index_')) return { runs: [] }
   if (url.includes('benchmark_v7')) return { courses: [course('driving-school', '教習所')] }
-  if (url.includes('benchmark_v8')) return { courses: [course('suzuka-circuit', '鈴鹿サーキット風')] }
+  if (url.includes('benchmark_v8')) return { courses: [course('suzuka-circuit', '鈴鹿サーキット')] }
   if (url.endsWith('/options')) return OPTIONS
   if (url.endsWith('/estimate')) return { estimated_cost: 0, seconds: 1, budget: 0.1, allowed: true }
   return { trainings: [job('new', 'v8', 'suzuka-circuit'), job('old', 'v7', 'driving-school')], limits: OPTIONS.limits }
@@ -34,6 +34,6 @@ it('学習の結果の表は、計測した版のコースで出す。前の版�
   vi.stubGlobal('fetch', vi.fn(async (url: string) => ({ ok: true, status: 200, json: async () => reply(url) }) as Response))
   render(<Train />)
   await waitFor(() => expect(document.querySelectorAll('[data-job] .run-courses')).toHaveLength(2))
-  expect(document.querySelector('[data-job="new"] .run-courses')?.textContent).toBe('鈴鹿サーキット風6.00')
+  expect(document.querySelector('[data-job="new"] .run-courses')?.textContent).toBe('鈴鹿サーキット6.00')
   expect(document.querySelector('[data-job="old"] .run-courses')?.textContent).toBe('教習所6.00')
 })

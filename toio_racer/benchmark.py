@@ -19,7 +19,7 @@
 - v7: v6と同じ3本のコース（形・大きさ・道幅）で、車両に旋回の限界（横方向の加速度の上限。#184）を入れた。
   速いまま急カーブに入ると、曲がりきれず、外へ膨らむ。v3〜v6は、旋回の限界が無い車両（``UNLIMITED_TURN_PARAMS``）で計測した。結果を混ぜない。
   コースは、v6と同じなので、印刷（``print/v6/``）は、そのまま使える
-- v8: v7の教習所を、鈴鹿サーキット風（コース集k1と同じ形。``simulator/kart_courses.py``）に入れ替えた（#339）。現在の版。
+- v8: v7の教習所を、鈴鹿サーキット（コース集k1と同じ形。``simulator/kart_courses.py``）に入れ替えた（#339）。現在の版。
   オーバル・富士は、v7と同じ形・大きさ・道幅。車両も、v7と同じ。教習所は、v7に残る
 
 学習に使うコースはシード0〜9999、ベンチマークはシード20000以降（Test）から選んでおり、
@@ -100,11 +100,11 @@ COURSES_BY_VERSION = {
         ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
         ("driving-school", "教習所", "hard", None, "driving_school_svg"),
     ],
-    # v7の教習所を、鈴鹿サーキット風に入れ替えた（#339）。鈴鹿は、コース集（k1）の同じidのコースから作る
+    # v7の教習所を、鈴鹿サーキットに入れ替えた（#339）。鈴鹿は、コース集（k1）の同じidのコースから作る
     "v8": [
         ("oval", "オーバル", "easy", None, "oval"),
         ("fuji", "富士スピードウェイ", "standard", None, "fuji_svg"),
-        ("suzuka-circuit", "鈴鹿サーキット風", "hard", None, "suzuka-circuit"),
+        ("suzuka-circuit", "鈴鹿サーキット", "hard", None, "suzuka-circuit"),
     ],
     "v4": [
         ("oval", "オーバル", "easy", None, "oval"),
@@ -130,7 +130,7 @@ V7_NOTES = {
     "fuji": "v6と同じ形・大きさです。車に、旋回の限界を入れました。急なカーブには、速度を落として入らないと、外へ膨らみます。",
     "driving-school": "v6と同じ形・大きさです。車に、旋回の限界を入れました。直角に近い角は、速度を落とさないと、曲がりきれません。",
 }
-V8_NOTES = {  # 鈴鹿サーキット風の説明は、コース集（k1）のものを使う
+V8_NOTES = {  # 鈴鹿サーキットの説明は、コース集（k1）のものを使う
     "oval": "v7と同じ形・大きさです。ゆるいカーブなら、最高速度のまま曲がれます。",
     "fuji": "v7と同じ形・大きさです。急なカーブには、速度を落として入らないと、外へ膨らみます。",
 }
@@ -157,7 +157,7 @@ def build(version: str = VERSION) -> dict:
     courses = []
     for entry in COURSES_BY_VERSION[version]:
         cid, label, level, seed = entry[:4]
-        if version == "v8" and cid not in V8_NOTES:  # コース集のコース（鈴鹿サーキット風）
+        if version == "v8" and cid not in V8_NOTES:  # コース集のコース（鈴鹿サーキット）
             from .simulator import kart_courses
 
             source = next(c for c in kart_courses.KART_COURSES if c.id == entry[4])
