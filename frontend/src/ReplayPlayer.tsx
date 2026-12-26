@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
 import { MM_PER_UNIT } from './lib/query'
 import type { Course, Lap } from './lib/types'
+import StageFrame from './StageFrame'
 
 const RATES = [0.5, 1, 2, 4]
 
 /**
  * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
  * ``lap`` か ``course`` が変わったら、頭から再生し直す。
+ * ``overlayPlay``（プレビュー。#487）では、キャンバスを上部に固定し、再生／一時停止だけを重ねて表示する。
+ * 再生位置・速さは固定の外に置き、スクロールで流れる。
  */
 const playLabelOf = (playing: boolean, atEnd: boolean) => {
   if (playing) return '⏸ 一時停止'
@@ -25,7 +28,36 @@ function useResizeTick(): number {
   return tick
 }
 
-export default function ReplayPlayer({ course, lap, dt, body, real = true }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean }) {
+interface DrawArgs {
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  course: Course
+  edges: ReturnType<typeof makeEdges>
+  view: ReturnType<typeof makeView>
+  frames: Lap['frames']
+  frame: number
+  body: number
+  max: number
+  resized: number
+}
+
+/** 今のフレームをキャンバスへ描く */
+function useDrawFrame({ canvasRef, course, edges, view, frames, frame, body, max, resized }: DrawArgs) {
+  useEffect(() => {
+    const cv = canvasRef.current
+    if (!cv) return
+    const dpr = window.devicePixelRatio || 1
+    cv.width = Math.round(cv.clientWidth * dpr)
+    cv.height = Math.round(cv.width / ASPECT)
+    const ctx = cv.getContext('2d')
+    if (!ctx) return
+    const fi = Math.min(Math.floor(frame), max)
+    paintCourse(ctx, course, edges, view, cv.width, cv.height)
+    paintTrail(ctx, view, cv.width, cv.height, frames, fi)
+    paintCar(ctx, view, cv.width, cv.height, frames[fi][0], frames[fi][1], frames[fi][2], body)
+  }, [canvasRef, course, edges, view, frames, frame, body, max, resized])
+}
+
+export default function ReplayPlayer({ course, lap, dt, body, real = true, overlayPlay = false }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean; overlayPlay?: boolean }) {
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -67,30 +99,25 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
     return () => cancelAnimationFrame(raf)
   }, [playing, rate, max, dt, moveTo])
 
-
-  // 描画
-  useEffect(() => {
-    const cv = canvasRef.current
-    if (!cv) return
-    const dpr = window.devicePixelRatio || 1
-    cv.width = Math.round(cv.clientWidth * dpr)
-    cv.height = Math.round(cv.width / ASPECT)
-    const ctx = cv.getContext('2d')
-    if (!ctx) return
-    const fi = Math.min(Math.floor(frame), max)
-    paintCourse(ctx, course, edges, view, cv.width, cv.height)
-    paintTrail(ctx, view, cv.width, cv.height, frames, fi)
-    paintCar(ctx, view, cv.width, cv.height, frames[fi][0], frames[fi][1], frames[fi][2], body)
-  }, [course, edges, view, frames, frame, body, max, resized])
+  useDrawFrame({ canvasRef, course, edges, view, frames, frame, body, max, resized })
 
   const fi = Math.min(Math.floor(frame), max)
   const speed = fi ? Math.hypot(frames[fi][0] - frames[fi - 1][0], frames[fi][1] - frames[fi - 1][1]) / dt : 0
   const atEnd = frame >= max
   const playLabel = playLabelOf(playing, atEnd)
+  const playButton = (
+    <button id="play" className={overlayPlay ? 'play-overlay' : undefined} onClick={() => {
+      if (!playing && atEnd) moveTo(0)
+      setPlaying(!playing)
+    }}>{playLabel}</button>
+  )
+  const canvas = <canvas id="cv" ref={canvasRef} />
 
   return (
     <>
-      <canvas id="cv" ref={canvasRef} />
+      {overlayPlay
+        ? <StageFrame><div className="preview-stage">{canvas}{playButton}</div></StageFrame>
+        : canvas}
       <input
         type="range" id="seek" min={0} max={max} value={fi} aria-label="再生位置"
         onChange={(e) => {
@@ -103,10 +130,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true }: { c
         <span id="speed">{real ? `速度 ${(speed * MM_PER_UNIT).toFixed(0)} mm/秒（最高 350）` : `速度 ${speed.toFixed(0)}`}</span>
       </div>
       <div className="ctl-row">
-        <button id="play" onClick={() => {
-          if (!playing && atEnd) moveTo(0)
-          setPlaying(!playing)
-        }}>{playLabel}</button>
+        {!overlayPlay && playButton}
         {RATES.map((r) => (
           <button key={r} data-rate={r} className={r === rate ? 'on' : ''} onClick={() => setRate(r)}>{r}x</button>
         ))}
