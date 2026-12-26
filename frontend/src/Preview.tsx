@@ -23,11 +23,20 @@ function UnmeasuredNotice({ runId, courseId }: { runId: string; courseId: string
   )
 }
 
+/** そのコースだけ計測していないモデルを選んだときの案内（コース集に後から足したコース。PPOのモデルが無い場合） */
+function CourseUnmeasuredNotice() {
+  return (
+    <div className="info" id="unmeasured" role="status">
+      このモデルは、このコースでは、まだ計測していません（{UNMEASURED}）。
+    </div>
+  )
+}
+
 /** 1行の説明（モデル・コース・タイム）。読み込み中は、その旨 */
-function subtitle(run: Run | undefined, course: Course | undefined, lap: Lap | undefined): string {
-  if (!run || !course || (!lap && !run.unmeasured)) return '読み込み中…'
+function subtitle(run: Run | undefined, course: Course | undefined, lap: Lap | undefined, courseUnmeasured = false): string {
+  if (!run || !course || (!lap && !run.unmeasured && !courseUnmeasured)) return '読み込み中…'
   const measured = lap?.completed ? `${(lap.lap_time ?? 0).toFixed(2)} 秒` : '未完走（コースアウト等）'
-  return `${run.name} ／ ${course.label}: ${run.unmeasured ? UNMEASURED : measured}`
+  return `${run.name} ／ ${course.label}: ${run.unmeasured || courseUnmeasured ? UNMEASURED : measured}`
 }
 
 /** 読み込んだ走行。どのモデル・コースのものかも持つ（次の走行を読み込む間、別のコースの走りと取り違えない） */
@@ -35,7 +44,7 @@ interface LapData {
   runId: string
   course: Course
   dt: number
-  lap: Lap
+  lap: Lap | undefined // そのコースの走行が無い（未計測）ときは、undefined
 }
 
 interface StageProps {
@@ -50,6 +59,7 @@ interface StageProps {
 function Stage({ run, course, lapData, body, real }: StageProps) {
   if (run?.unmeasured) return <UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} />
   if (!lapData) return <canvas id="cv" />
+  if (!lapData.lap) return <CourseUnmeasuredNotice />
   return <ReplayPlayer course={lapData.course} lap={lapData.lap} dt={lapData.dt} body={body} real={real} />
 }
 
@@ -222,9 +232,11 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
     version, run, course, runId, courseId, shownRunId, shownCourseId, source,
     fastestActive: fastest.active, onError,
   })
-  const shownLap = lapData?.runId === shownRunId && lapData.course === course ? lapData.lap : undefined
+  const shown = lapData?.runId === shownRunId && lapData.course === course ? lapData : null
+  const shownLap = shown?.lap
+  const courseUnmeasured = !!shown && !shown.lap
   return {
-    fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap,
+    fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured,
     selectCourse: (id: string) => fastest.selectCourse(id, setCourseId),
     selectRun: (id: string) => { fastest.stop(); setRunId(id) },
   }
@@ -236,13 +248,13 @@ export default function Preview() {
   const catalog = useCatalog(version, initial)
   const { data, error, runId, courseId } = catalog
   const shown = useShown(version, initial, catalog)
-  const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap } = shown
+  const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured } = shown
 
   if (error) return <div id="msg">データを読み込めませんでした。</div>
 
   return (
     <>
-      <div className="sub" id="sub">{subtitle(run, course, shownLap)}</div>
+      <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured)}</div>
       <Stage run={run} course={course} lapData={lapData} body={data?.body ?? 18} real={isRealScale(version)} />
       <CourseButtons bench={data?.bench ?? []} courseId={shownCourseId} onSelect={shown.selectCourse} />
       <CollectionLink version={version} />
