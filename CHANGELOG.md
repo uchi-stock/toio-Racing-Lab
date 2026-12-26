@@ -1,3 +1,11 @@
+# [1.105.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.2...v1.105.0) (2026-12-26)
+
+
+### Features
+
+* **play:** スタート時の表現をシグナルと音でリッチにする（[#608](https://github.com/uchi-stock/toio-Racing-Lab/issues/608)） ([#612](https://github.com/uchi-stock/toio-Racing-Lab/issues/612)) ([34f2a12](https://github.com/uchi-stock/toio-Racing-Lab/commit/34f2a12995e528e8805bf5a5698e2d9ff092838c))
+* **train:** 学習結果のシミュレーターをプレビューと同じ設計のページにする（[#607](https://github.com/uchi-stock/toio-Racing-Lab/issues/607)） ([#610](https://github.com/uchi-stock/toio-Racing-Lab/issues/610)) ([f6e4621](https://github.com/uchi-stock/toio-Racing-Lab/commit/f6e4621461db600739bfde5a164380fd9b856434))
+
 ## [1.104.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.104.1...v1.104.2) (2026-12-26)
 
 
