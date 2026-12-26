@@ -1,3 +1,10 @@
+# [1.104.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.103.0...v1.104.0) (2026-12-26)
+
+
+### Features
+
+* **kart:** モビリティリゾートもてぎをコース集（k2）に追加する（[#80](https://github.com/uchi-stock/toio-Racing-Lab/issues/80)） ([#600](https://github.com/uchi-stock/toio-Racing-Lab/issues/600)) ([5cba5e0](https://github.com/uchi-stock/toio-Racing-Lab/commit/5cba5e092b6284d7d2876671cc743e77db3da70d))
+
 # [1.103.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.102.0...v1.103.0) (2026-12-26)
 
 
