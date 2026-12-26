@@ -21,7 +21,7 @@ export const courseVersion = (version: Version, courseId: string): Version =>
 export function collectionSwitch(version: Version): { href: string; label: string } {
   return version === COLLECTION_VERSION || version === ARCHIVE_VERSION
     ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コースに戻る' }
-    : { href: `?v=${COLLECTION_VERSION}`, label: 'アーカイブ（教習所・鈴鹿南コース風）を見る →' }
+    : { href: `?v=${COLLECTION_VERSION}`, label: 'アーカイブ（教習所・鈴鹿南コース）を見る →' }
 }
 
 /** アーカイブの画面で、教習所を選んでいるか */

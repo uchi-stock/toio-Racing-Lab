@@ -29,7 +29,7 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
 
 /**
  * 走行履歴の現在の表（#431）。v8とコース集（k1）を、1つの表に統合する。
- * コースは重ならない全パターン（鈴鹿サーキット風は共通なので1列）。結果は同じidを1行にまとめ、
+ * コースは重ならない全パターン（鈴鹿サーキットは共通なので1列）。結果は同じidを1行にまとめ、
  * タイムはコースごとに合わせる。片方で計測していないコースは「未計測」にする。
  */
 export function mergeCatalogs(main: Catalog, collection: Catalog): Catalog {
@@ -84,17 +84,12 @@ export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
   return { ...catalog, bench: [...catalog.bench, ...old.courses.filter((c) => c.id === ARCHIVED_COURSE)] }
 }
 
-/** AI（PPO）の最速モデル。完走したコースが多く、合計タイムが短いもの（完走が少ないものの合計は、短く見えてしまうため。#438）。 */
-export function pickFastestAiRun(runs: Run[]): Run | undefined {
-  return runs
-    .filter((r) => r.kind === 'ppo' && r.summary.total_time != null)
-    .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))[0]
-}
-
-/** 最初に見せるのは、AIの最速モデル。 */
+/** 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）。 */
 export function pickDefaultRun(runs: Run[]): Run {
-  const fastest = pickFastestAiRun(runs)
-  if (fastest) return fastest
+  const ppo = runs
+    .filter((r) => r.kind === 'ppo' && r.summary.total_time != null)
+    .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))
+  if (ppo[0]) return ppo[0]
   // 計測したAIが無い版（v8。#339）では、再生できるもの（メインを先に）を見せる
   const measured = runs.filter((r) => !r.unmeasured)
   return measured.find((r) => !r.archived) ?? measured[0] ?? runs[0]
