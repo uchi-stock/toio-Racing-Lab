@@ -1,3 +1,10 @@
+# [1.89.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.88.0...v1.89.0) (2026-12-26)
+
+
+### Features
+
+* **results,print:** 走行履歴をもっと見る・順位表示にし印刷物チェックへ選択中コースを引き継ぐ（[#490](https://github.com/uchi-stock/toio-Racing-Lab/issues/490)・[#491](https://github.com/uchi-stock/toio-Racing-Lab/issues/491)） ([#545](https://github.com/uchi-stock/toio-Racing-Lab/issues/545)) ([fcf7b53](https://github.com/uchi-stock/toio-Racing-Lab/commit/fcf7b53a31f75a7f17b517ad552a992972b4bddd))
+
 # [1.88.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.87.1...v1.88.0) (2026-12-26)
 
 
