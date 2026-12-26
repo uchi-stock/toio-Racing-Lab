@@ -22,7 +22,10 @@ describe("UpdateNotifier", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     act(() => void sw.dispatchEvent(new Event("controllerchange")));
     expect(screen.getByRole("alert")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "更新する" })).toBeTruthy();
+    const button = screen.getByRole("button", { name: "更新" });
+    expect(button.className).toContain("flex-shrink-0");
+    expect(button.className).toContain("text-nowrap");
+    expect(button.style.minWidth).toBe("6rem");
   });
 
   it("初回インストール（制御なし）では表示しない", () => {
