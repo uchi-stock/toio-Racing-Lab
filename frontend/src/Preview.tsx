@@ -85,6 +85,8 @@ function ModelButtons({ data, runId, setRunId, fastestAi, courseId }: {
     <>
       <div className="pick" id="model-label">モデル</div>
       <RunButtons id="model" runs={data?.runs ?? []} value={runId} onChange={setRunId} extra={extra} />
+      {/* 走行履歴はトップのタブから外し、アーカイブ（過去のモデル）の記載があった場所に置く（#462） */}
+      <a id="results-link" className="info-link" href="results.html">走行履歴 →</a>
     </>
   )
 }

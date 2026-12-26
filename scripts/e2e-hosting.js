@@ -62,11 +62,12 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.goto(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   ok(await pg.locator("#courses button").count() === 3, "プレビュー: 固定コースが3本ある");
-  // アーカイブのモデルも、アドレスで指定できる。そのときは、アーカイブの枠が開いて、そこで選ばれている（#126）
-  ok((await pg.inputValue("#model-archive")) === "20261222-ppo-200k", "プレビュー: アーカイブのモデルが、アドレスの指定どおり");
-  ok(await pg.locator("details.archive").evaluate((e) => e.open), "プレビュー: アーカイブの枠が開いている");
+  // アーカイブのモデルも、アドレスで指定できる。アーカイブ（過去のモデル）のリンクは出さず、その場所に走行履歴がある（#462）
+  ok((await pg.locator("details.archive, #model-archive").count()) === 0, "プレビュー: アーカイブ（過去のモデル）のリンクが無い");
+  ok((await pg.locator('nav.tabs a[href="results.html"]').count()) === 0, "プレビュー: トップのタブに走行履歴が無い");
+  ok((await pg.locator("#model + #results-link").getAttribute("href")) === "results.html", "プレビュー: アーカイブの記載があった場所に走行履歴がある");
   const mainOpts = await pg.locator("#model button").count();
-  // メイン: 最良のPPO・その基準（1種類）・先読み調整（第三の種別）。過去のモデルは、アーカイブの枠へ（#126・#171・#228）
+  // メイン: 最良のPPO・その基準（1種類）・先読み調整（第三の種別）。過去のモデルは、ボタンに出さない（#126・#171・#228・#462）
   ok(mainOpts === 3, "プレビュー: メインのモデルのボタンは、3件だけ（" + mainOpts + "件）");
   const modelNames = await pg.locator("#model button").allTextContents();
   ok(modelNames.every((n) => !/[（(]/.test(n)) && new Set(modelNames).size === modelNames.length, "プレビュー: ボタンの文字に補足が無く、重ならない（" + modelNames.join(" / ") + "）");
