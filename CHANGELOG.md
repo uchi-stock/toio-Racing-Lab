@@ -1,3 +1,10 @@
+## [1.96.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.96.0...v1.96.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pwa:** 更新通知の枠の幅を広げて文言の改行を減らす（[#569](https://github.com/uchi-stock/toio-Racing-Lab/issues/569)） ([#572](https://github.com/uchi-stock/toio-Racing-Lab/issues/572)) ([c92dace](https://github.com/uchi-stock/toio-Racing-Lab/commit/c92dace6f14bf0a56410dd41c5a75aa6727849ea))
+
 # [1.96.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.95.0...v1.96.0) (2026-12-26)
 
 
