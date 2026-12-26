@@ -1,3 +1,10 @@
+# [1.78.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.77.0...v1.78.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** 走行履歴のモデルからアーカイブの表記を削除する ([#474](https://github.com/uchi-stock/toio-Racing-Lab/issues/474)) ([791db79](https://github.com/uchi-stock/toio-Racing-Lab/commit/791db79d432432ff5a0099622f09e362867c4627)), closes [#472](https://github.com/uchi-stock/toio-Racing-Lab/issues/472)
+
 # [1.77.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.76.0...v1.77.0) (2026-12-26)
 
 
