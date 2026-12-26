@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, type Catalog } from './data'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -68,5 +68,27 @@ describe('mergeCatalogs（v8とコース集の統合。#431）', () => {
     const pp = merged.runs[1]
     expect(pp.unmeasuredCourses).toEqual([])
     expect(pp.summary).toMatchObject({ completed: 3, courses: 3, total_time: 24 })
+  })
+})
+
+describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const benchOf = (ids: string[]) => ({ courses: ids.map((id) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })), vehicle: { body: 23 } })
+  const mockFetch = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    let body: unknown = { runs: [] }
+    if (url.includes('benchmark_v8')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
+    else if (url.includes('benchmark_k1')) body = benchOf(['suzuka-south', 'suzuka-circuit'])
+    else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
+    return { ok: true, status: 200, json: async () => body } as Response
+  }))
+  it('メイン（v8）は、オーバルを出さず、鈴鹿南コースを足す', async () => {
+    mockFetch()
+    const c = await loadPlayableCatalog('v8')
+    expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
+  })
+  it('アーカイブ（k1）は、コース集にオーバル・教習所を足す', async () => {
+    mockFetch()
+    const c = await loadPlayableCatalog('k1')
+    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
   })
 })

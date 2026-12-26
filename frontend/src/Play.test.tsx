@@ -56,7 +56,7 @@ describe('Play（手動運転）', () => {
     history.replaceState(null, '', '/')
   })
 
-  it('アーカイブ（?v=k1）では、教習所（v7）も選べ、ゴーストは、v7の走りを読む（#333）', async () => {
+  it('アーカイブ（?v=k1）では、オーバル・教習所（v7）も選べ、ゴーストは、v7の走りを読む（#333・#452）', async () => {
     const base = vi.mocked(fetch).getMockImplementation() as (url: string) => Promise<Response>
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('benchmark_v7')
       ? { ok: true, status: 200, json: async () => ({ courses: [course('oval', 'オーバル'), course('driving-school', '教習所')] }) } as Response
@@ -64,7 +64,7 @@ describe('Play（手動運転）', () => {
     history.replaceState(null, '', '/play.html?v=k1')
     try {
       const { container } = render(<Play />)
-      await waitFor(() => expect(container.querySelectorAll('#courses button')).toHaveLength(3))
+      await waitFor(() => expect(container.querySelectorAll('#courses button')).toHaveLength(4)) // コース集2本＋オーバル・教習所
       expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_v7'))).toBe(false)
       fireEvent.click(container.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
       await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith('results/human/laps_v7.json'))

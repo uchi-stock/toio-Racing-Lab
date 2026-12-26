@@ -1,5 +1,5 @@
 import type { Benchmark, Course, Run } from './types'
-import { ARCHIVED_COURSE, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, type Version } from './query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
 
 export async function getJson<T>(url: string): Promise<T> {
@@ -75,21 +75,33 @@ export async function loadMergedCatalog(): Promise<Catalog> {
 }
 
 /**
- * プレビュー・手動運転で、選べるコースと結果の一覧を読む。アーカイブの画面（コース集）には、教習所（v7）も並べる（#333）。
- * 走行結果の表・情報の画面は、版のコースだけの loadCatalog を使う（表の列は、変えない）。
+ * プレビュー・手動運転で、選べるコースと結果の一覧を読む（#452）。
+ * メイン（v8）は、富士・鈴鹿サーキット・鈴鹿南コースの3本。オーバルは出さず、鈴鹿南コースはコース集（k1）の形状を足す。
+ * アーカイブの画面（コース集）には、オーバル・教習所（v7）も並べる（#333）。
+ * 走行履歴の表・情報の画面は、版のコースだけの loadCatalog を使う（表の列は、変えない）。
  */
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
+  if (version === DEFAULT_VERSION) {
+    const [catalog, collection] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)])
+    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south')]
+    return { ...catalog, bench }
+  }
   if (version !== COLLECTION_VERSION) return loadCatalog(version)
   const [catalog, old] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${ARCHIVE_VERSION}.json`)])
-  return { ...catalog, bench: [...catalog.bench, ...old.courses.filter((c) => c.id === ARCHIVED_COURSE)] }
+  return { ...catalog, bench: [...catalog.bench, ...old.courses.filter((c) => ARCHIVED_COURSES.includes(c.id))] }
 }
 
-/** 最初に見せるのは、完走したコースが多く、合計タイムが短いAI（完走が少ないものの合計は、短く見えてしまうため）。 */
-export function pickDefaultRun(runs: Run[]): Run {
-  const ppo = runs
+/** AI（PPO）の最速モデル。完走したコースが多く、合計タイムが短いもの（完走が少ないものの合計は、短く見えてしまうため。#438）。 */
+export function pickFastestAiRun(runs: Run[]): Run | undefined {
+  return runs
     .filter((r) => r.kind === 'ppo' && r.summary.total_time != null)
-    .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))
-  if (ppo[0]) return ppo[0]
+    .sort((x, y) => y.summary.completed - x.summary.completed || (x.summary.total_time as number) - (y.summary.total_time as number))[0]
+}
+
+/** 最初に見せるのは、AIの最速モデル。 */
+export function pickDefaultRun(runs: Run[]): Run {
+  const fastest = pickFastestAiRun(runs)
+  if (fastest) return fastest
   // 計測したAIが無い版（v8。#339）では、再生できるもの（メインを先に）を見せる
   const measured = runs.filter((r) => !r.unmeasured)
   return measured.find((r) => !r.archived) ?? measured[0] ?? runs[0]
