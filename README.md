@@ -91,4 +91,5 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [`@claude`で作業を頼む](docs/claude-mention.md) | スマホから、Issueのコメントで、Claudeに作業を頼む |
 | 実機のtoio | [実機toio連携の設計](docs/real-toio-design.md) | 共通インターフェース・実機制御・安全制御 |
 |  | [toioとのBLE接続](docs/toio-ble.md) | BLE接続と位置の取得 |
+|  | [実機toioのリモコン遊びのデータ](docs/remote-play.md) | コースの形にスピン・光るの指示を付けた設定ファイル（#290） |
 |  | [toioの実寸・仕様](docs/toio-specs.md) | 本体の大きさ・位置情報・公式の仕様（出典つき） |
