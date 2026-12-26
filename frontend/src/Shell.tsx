@@ -16,7 +16,6 @@ export default function Shell({ active, children }: { active?: 'preview' | 'resu
       </div>
       <nav className="tabs">
         <a href="./" className={active === 'preview' ? 'on' : ''}>プレビュー</a>
-        <a href="results.html" className={active === 'results' ? 'on' : ''}>走行履歴</a>
         <a href="play.html" className={active === 'play' ? 'on' : ''}>手動運転</a>
         <a href="train.html" className={active === 'train' ? 'on' : ''}>学習</a>
         <a href="urban.html" className={active === 'urban' ? 'on' : ''}>公道</a>

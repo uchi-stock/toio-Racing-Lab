@@ -56,35 +56,21 @@ interface ButtonsProps {
 
 /**
  * モデルのボタン（#228）。メインのモデルを、ボタンで選ぶ。名前だけで、カッコ付きの補足は付けない。
- * アーカイブ（過去のモデル）は、今までどおり、別枠の折りたたみの選択欄に分ける。選んでいるのがアーカイブなら、開いておく。
+ * アーカイブ（過去のモデル）のリンクは出さない（#462）。アドレスで指定された場合は、そのまま表示する。
  */
 export function RunButtons({ id, runs, value, onChange, extra }: ButtonsProps) {
-  const { main, archive } = splitRuns(runs)
-  const inArchive = archive.some((r) => r.id === value)
+  const { main } = splitRuns(runs)
   return (
-    <>
-      <div className="ctl-row chips model-buttons" id={id} role="radiogroup" aria-labelledby={`${id}-label`} style={{ marginTop: 0 }}>
-        {main.map((r) => (
-          <button
-            key={r.id} type="button" role="radio" aria-checked={r.id === value} data-run={r.id}
-            className={r.id === value ? 'on' : ''} onClick={() => onChange(r.id)}
-          >
-            {shortRunName(r.name)}
-          </button>
-        ))}
-        {extra}
-      </div>
-      {archive.length > 0 && (
-        <details className="archive" open={inArchive}>
-          <summary>{`アーカイブ（過去のモデル ${archive.length}件）`}</summary>
-          <select id={`${id}-archive`} aria-label="アーカイブのモデル" value={inArchive ? value : ''} onChange={(e) => onChange(e.target.value)}>
-            <option value="" disabled>選んでください</option>
-            {archive.map((r) => (
-              <option key={r.id} value={r.id}>{withMark(r, r.name)}</option>
-            ))}
-          </select>
-        </details>
-      )}
-    </>
+    <div className="ctl-row chips model-buttons" id={id} role="radiogroup" aria-labelledby={`${id}-label`} style={{ marginTop: 0 }}>
+      {main.map((r) => (
+        <button
+          key={r.id} type="button" role="radio" aria-checked={r.id === value} data-run={r.id}
+          className={r.id === value ? 'on' : ''} onClick={() => onChange(r.id)}
+        >
+          {shortRunName(r.name)}
+        </button>
+      ))}
+      {extra}
+    </div>
   )
 }

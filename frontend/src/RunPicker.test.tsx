@@ -56,20 +56,19 @@ describe('RunButtons（#228）', () => {
     const buttons = [...container.querySelectorAll('#model button')]
     expect(buttons.map((b) => b.textContent)).toEqual(['PPO', 'Pure Pursuit', 'Adaptive Pure Pursuit'])
     expect(buttons.map((b) => b.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false'])
-    expect(container.querySelector('#model-archive')).toBeTruthy() // アーカイブは、別枠の選択欄
+    expect(container.querySelector('#model-archive, details.archive')).toBeNull() // アーカイブ（過去のモデル）のリンクは出さない（#462）
   })
 
-  it('ボタンを押すと、そのモデルのIDが渡る。アーカイブは、選択欄から選べる', () => {
+  it('ボタンを押すと、そのモデルのIDが渡る', () => {
     const onChange = vi.fn()
     const { container } = render(<RunButtons id="model" runs={RUNS} value="main1" onChange={onChange} />)
     fireEvent.click(container.querySelector('[data-run="main2"]') as HTMLElement)
-    fireEvent.change(container.querySelector('#model-archive') as HTMLElement, { target: { value: 'a' } })
-    expect(onChange.mock.calls.map((c) => c[0])).toEqual(['main2', 'a'])
+    expect(onChange.mock.calls.map((c) => c[0])).toEqual(['main2'])
   })
 
-  it('アーカイブのモデルを選んでいるときは、枠が開く。メインのボタンは、どれも選ばれていない', () => {
+  it('アーカイブのモデルを選んでいても、枠は出ない。メインのボタンは、どれも選ばれていない（#462）', () => {
     const { container } = render(<RunButtons id="model" runs={RUNS} value="b" onChange={() => {}} />)
-    expect((container.querySelector('details.archive') as HTMLDetailsElement).open).toBe(true)
+    expect(container.querySelector('details.archive')).toBeNull()
     expect([...container.querySelectorAll('#model button')].every((b) => b.getAttribute('aria-checked') === 'false')).toBe(true)
   })
 

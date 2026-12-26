@@ -87,9 +87,12 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '自動で再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
   await captureScreenshot(page, testInfo, 'preview-suzuka', 'プレビュー（標準の3コース。鈴鹿サーキットを再生中）')
-  // 計測していないAIを選ぶと、「未計測」と、これまでの走りへのリンクが出る
-  await page.locator('details.archive summary').click()
-  await page.selectOption('#model-archive', '20261223-ppo-lookahead-speed-residual-200k')
+  // アーカイブ（過去のモデル）のリンクは無く、その場所に走行履歴がある（#462）。トップのタブにも走行履歴は無い
+  await expect(page.locator('details.archive, #model-archive')).toHaveCount(0)
+  await expect(page.locator('nav.tabs a[href="results.html"]')).toHaveCount(0)
+  await expect(page.locator('#model + #results-link')).toContainText('走行履歴')
+  // 計測していないAIをアドレスで開くと、「未計測」と、これまでの走りへのリンクが出る
+  await page.goto('/?v=v8&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
   await expect(page.locator('#sub')).toContainText('未計測')
   await captureScreenshot(page, testInfo, 'preview-unmeasured', 'プレビュー（未計測のAIを選んだとき）')
   await page.waitForLoadState('networkidle') // アイコンなどの読み込み中に移ると、打ち切られて、取得失敗になる
