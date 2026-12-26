@@ -7,7 +7,7 @@ import UpdateNotifier from './pwa/UpdateNotifier.jsx'
 export default function Shell({ active, children }: { active?: 'preview' | 'results' | 'play' | 'train' | 'urban' | 'maze'; children: ReactNode }) {
   return (
     <>
-      {/* 標準のPWA（#52）。Service Worker を登録し、新しい版が出たら、「更新する」を出す */}
+      {/* 標準のPWA（#52）。Service Worker を登録し、新しい版が出たら、「更新」を出す */}
       <ServiceWorkerRegistration />
       <UpdateNotifier />
       <div className="app-head">
