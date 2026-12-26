@@ -14,7 +14,9 @@ from datetime import datetime, timedelta, timezone
 from toio_racer.environment.reward import RewardConfig
 from toio_racer.jobs import cost
 from toio_racer.jobs.model import JobStatus, TrainingJob, utcnow
-from toio_racer.jobs.runner import ACTION_MODES, COURSES, HYPERPARAMETERS, REACTIONS, JobRequestError, submit_job, validate_request
+from toio_racer.jobs.runner import (
+    ACTION_MODES, COURSES, HYPERPARAMETERS, REACTIONS, REWARD_RANGES, JobRequestError, submit_job, validate_request,
+)
 from toio_racer.jobs.store import JobNotFound, JobStore
 
 JST = timezone(timedelta(hours=9))
@@ -74,7 +76,12 @@ class TrainingService:
             "modes": cost.MODES, "max_timesteps": cost.MAX_TIMESTEPS, "budget": self.budget,
             "action_modes": list(ACTION_MODES), "reactions": list(REACTIONS), "hyperparameters": list(HYPERPARAMETERS),
             "courses": list(COURSES),
-            "reward_defaults": asdict(RewardConfig()), "limits": self._limits_info(used_user, used_all),
+            # 報酬の初期値と範囲は、サーバー側の定義（environment.reward / jobs.runner）が正（#581）。
+            # 画面だけが新しい項目を知っていると、古いLambdaが依頼を断る。配布物の変更で
+            # デプロイが起動するよう、aws-deploy の paths 側でも配布物を覆う（pending patch）。
+            "reward_defaults": asdict(RewardConfig()),
+            "reward_ranges": {key: list(span) for key, span in REWARD_RANGES.items()},
+            "limits": self._limits_info(used_user, used_all),
         }
 
     def estimate(self, body: dict) -> Reply:

@@ -1,0 +1,48 @@
+diff --git a/.github/workflows/aws-deploy.yml b/.github/workflows/aws-deploy.yml
+index eaeaff0..109b315 100644
+--- a/.github/workflows/aws-deploy.yml
++++ b/.github/workflows/aws-deploy.yml
+@@ -7,7 +7,22 @@ on:
+     branches: [main]
+     paths:
+       - "infra/**"
++      # Lambdaの配布物（scripts/lambda_files.txt の全項目）。中身が変わったら、必ず配備し直す。
++      # 覆わないと、画面だけ新しくなり、古いLambdaが新しい報酬設定を断る（#581）。
++      # 一覧を変えたら、ここも合わせる（tests/test_lambda_package.py が照合する）
++      - "scripts/lambda_files.txt"
++      - "toio_racer/__init__.py"
++      - "toio_racer/mat.py"
+       - "toio_racer/api/**"
++      - "toio_racer/jobs/**"
++      - "toio_racer/environment/__init__.py"
++      - "toio_racer/environment/reward.py"
++      - "toio_racer/simulator/__init__.py"
++      - "toio_racer/simulator/generator.py"
++      - "toio_racer/simulator/kart_courses.py"
++      - "toio_racer/simulator/layouts.py"
++      - "toio_racer/simulator/svg_layouts.py"
++      - "toio_racer/simulator/track.py"
+       - "scripts/build_lambda.sh"
+       - ".github/workflows/aws-deploy.yml"
+   workflow_dispatch:
+diff --git a/tests/test_lambda_package.py b/tests/test_lambda_package.py
+index d4306f6..9aa4145 100644
+--- a/tests/test_lambda_package.py
++++ b/tests/test_lambda_package.py
+@@ -48,3 +48,16 @@ def test_handler_and_job_validation_load_from_the_list_alone(tmp_path):
+ def test_build_script_reads_the_same_list_and_installs_numpy_for_lambda():
+     script = (ROOT / "scripts" / "build_lambda.sh").read_text(encoding="utf-8")
+     assert "scripts/lambda_files.txt" in script and "numpy" in script and "manylinux2014_x86_64" in script
++
++
++def test_deploy_workflow_triggers_on_every_lambda_file():
++    """配布物の中身が変わったら、デプロイが起動すること（#581）。
++
++    起動条件（aws-deploy.yml の paths）が配布物を覆わないと、画面だけ新しくなり、
++    古いLambdaが新しい報酬設定（racing_line など）を断る。
++    """
++    wf = (ROOT / ".github" / "workflows" / "aws-deploy.yml").read_text(encoding="utf-8")
++    for entry in FILES:
++        pattern = f"{entry}**" if entry.endswith("/") else entry
++        assert f'"{pattern}"' in wf, f"aws-deploy の paths に {pattern} がありません"
++    assert '"scripts/lambda_files.txt"' in wf and '"scripts/build_lambda.sh"' in wf
