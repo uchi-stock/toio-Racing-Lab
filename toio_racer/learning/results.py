@@ -246,6 +246,65 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *
     return out
 
 
+def fill_unmeasured(version: str, source_versions: list[str], results_dir: Path = RESULTS_DIR) -> list[dict]:
+    """``version`` の未計測の結果を、同一コースの既存計測で埋める（#468）。
+
+    モデルのファイルが無くても、コース形状・道幅・車両と、操作方式・反応・
+    コースアウトの扱いが全て同じ計測が別の版にあれば、その走行がそのまま
+    この版の計測になる（v8のオーバル・富士はv7、鈴鹿サーキットはコース集k1と同一）。
+    条件が合う計測が1コースでも無ければ、途中で止めて何も登録しない。
+    """
+    results_dir = Path(results_dir)
+
+    def bench(v: str) -> dict:
+        return json.loads((results_dir / f"benchmark_{v}.json").read_text(encoding="utf-8"))
+
+    target = bench(version)
+    sources = [(v, bench(v), _registered(results_dir, v)) for v in source_versions if v != version]
+    filled = []
+    for entry in _registered(results_dir, version).values():
+        if not entry.get("unmeasured"):
+            continue
+        laps, dt = {}, None
+        for course in target["courses"]:
+            cid = course["id"]
+            found = None
+            for sv, sdata, sruns in sources:
+                scourse = next((c for c in sdata["courses"] if c["id"] == cid), None)
+                srun = sruns.get(entry["id"])
+                if scourse is None or srun is None or srun.get("unmeasured"):
+                    continue
+                same_course = (scourse["centerline"] == course["centerline"] and scourse["width"] == course["width"]
+                               and sdata.get("vehicle") == target.get("vehicle"))
+                same_conditions = all(srun.get(k, d) == entry.get(k, d) for k, d in
+                                      (("action_mode", "continuous"), ("reaction", "none"), ("offtrack", benchmark.OFFTRACK_MODE)))
+                if not (same_course and same_conditions) or cid not in srun["summary"].get("lap_times", {}):
+                    continue
+                payload = json.loads((results_dir / entry["id"] / f"laps_{sv}.json").read_text(encoding="utf-8"))
+                lap = payload["laps"][cid]
+                if lap["lap_time"] != srun["summary"]["lap_times"][cid] or lap["respawns"] != srun["summary"]["respawns"][cid]:
+                    continue
+                found = (payload["dt"], lap)
+                break
+            if found is None:
+                raise ValueError(f"{entry['id']} の {cid} は、同一コースの既存計測が無いため埋められない")
+            if dt is not None and dt != found[0]:
+                raise ValueError(f"{entry['id']} の走行データの時間刻みが、コースごとに違う")
+            dt, laps[cid] = found
+        times = {cid: lap["lap_time"] for cid, lap in laps.items()}
+        done = [t for t in times.values() if t is not None]
+        new = {**entry, "summary": {"completed": len(done), "courses": len(laps),
+                                    "total_time": round(sum(done), 2) if done else None, "lap_times": times,
+                                    "respawns": {cid: lap["respawns"] for cid, lap in laps.items()}}}
+        new.pop("unmeasured", None)
+        filled.append((new, {"dt": dt, "laps": laps}))
+    for new, payload in filled:  # 全件そろってから書く（途中まで埋まった状態を作らない）
+        (results_dir / new["id"] / f"laps_{version}.json").write_text(
+            json.dumps(payload, separators=(",", ":")), encoding="utf-8")
+        _register(results_dir, version, new)
+    return [new for new, _ in filled]
+
+
 def _today() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%d")
 
@@ -260,11 +319,17 @@ def main(argv=None):
     p.add_argument("--action-mode", choices=list(ACTION_MODES), default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
-    p.add_argument("--from", dest="source", default="v1", help="--rebuild の元の版")
+    p.add_argument("--fill-unmeasured", metavar="版",
+                   help="この版の未計測の結果を、同一コースの既存計測で埋める（--from に元の版をカンマ区切りで指定）")
+    p.add_argument("--from", dest="source", default="v1", help="--rebuild / --fill-unmeasured の元の版")
     p.add_argument("--keep-validation", action="store_true", help="--rebuild のとき、検証（ランダムなコース）を計り直さず、元の結果を引き継ぐ")
     p.add_argument("--allow-missing-models", action="store_true",
                    help="--rebuild のとき、model.zip が無いPPOの結果を、「未計測」として登録する（計測済みなら、そのまま残す）")
     args = p.parse_args(argv)
+    if args.fill_unmeasured:
+        for e in fill_unmeasured(args.fill_unmeasured, args.source.split(",")):
+            print(e["id"], json.dumps(e["summary"], ensure_ascii=False))
+        return
     if args.rebuild:
         for e in rebuild(args.rebuild, args.source, revalidate=not args.keep_validation, allow_missing_models=args.allow_missing_models):
             print(e["id"], "未計測" if e.get("unmeasured") else json.dumps(e["summary"], ensure_ascii=False))

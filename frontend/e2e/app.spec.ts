@@ -75,7 +75,7 @@ test('コース（鈴鹿南コース）: プレビューで再生でき、A3の�
   await expect(page.locator('#courses button[data-id="suzuka-south"]'), '固定コースへ戻れる').toHaveCount(1)
 })
 
-test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが並び、鈴鹿を選ぶと再生できる。未計測のAIは、これまでの走りを見られる（#339・#452）', async ({ page }, testInfo) => {
+test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが並び、鈴鹿を選ぶと再生できる。v8のAIも計測済みで再生できる（#339・#452・#468）', async ({ page }, testInfo) => {
   await page.goto('/')
   await page.waitForFunction(() => document.querySelectorAll('#courses button').length > 0 && document.querySelectorAll('#model button').length > 1)
   const ids = () => page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))
@@ -91,27 +91,25 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コースが
   await expect(page.locator('details.archive, #model-archive')).toHaveCount(0)
   await expect(page.locator('nav.tabs a[href="results.html"]')).toHaveCount(0)
   await expect(page.locator('#model + #results-link')).toContainText('走行履歴')
-  // 計測していないAIをアドレスで開くと、「未計測」と、これまでの走りへのリンクが出る
+  // v8のAIは全て計測済み（#468）。アドレスで開くと、そのまま走りを再生できる
   await page.goto('/?v=v8&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
-  await expect(page.locator('#sub')).toContainText('未計測')
-  await captureScreenshot(page, testInfo, 'preview-unmeasured', 'プレビュー（未計測のAIを選んだとき）')
-  await page.waitForLoadState('networkidle') // アイコンなどの読み込み中に移ると、打ち切られて、取得失敗になる
-  await page.click('#unmeasured a')
-  await page.waitForURL(/v=v7/)
-  await expect(page.locator('#sub'), 'v7では、これまでの走りを再生できる').toHaveText(/オーバル: \d+\.\d\d 秒/)
+  await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット: 6\.70 秒/)
+  await expect(page.locator('#unmeasured')).toHaveCount(0)
+  await captureScreenshot(page, testInfo, 'preview-measured-ai', 'プレビュー（v8で計測済みのAIを選んだとき）')
   await page.waitForLoadState('networkidle')
 })
 
-test('プレビュー: AI最速のモデル名ボタンがあり、押しても遷移せずこの画面で再生できる（#438・#464）', async ({ page }, testInfo) => {
+test('プレビュー: AI最速モデルはメインのボタンにあり、押すとこの画面で再生できる（#438・#468）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
-  const btn = page.locator('#fastest-ai')
+  const btn = page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]')
   await expect(btn, 'ボタン名はモデル名だけ').toHaveText('ppo-lookahead-speed-200k')
-  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AI最速のモデル名ボタン）')
+  await expect(page.locator('#fastest-ai'), 'メインにあるため、AI最速ボタンは重ねて出さない').toHaveCount(0)
+  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AI最速モデル）')
   await page.waitForLoadState('networkidle')
   await btn.click()
-  await expect(page, 'アーカイブのコース画面へ遷移しない').toHaveURL(/v=v8/)
-  await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 鈴鹿南コース: \d+\.\d\d 秒/)
+  await expect(page).not.toHaveURL(/v=k1/)
+  await expect(page.locator('#sub'), '最速AIの走行が再生できる').toHaveText(/ppo-lookahead-speed-200k ／ 富士スピードウェイ: 5\.00 秒/)
   const before = await page.textContent('#time')
   await expect.poll(() => page.textContent('#time'), { message: '再生が始まり、時間が進む', timeout: 5000 }).not.toBe(before)
   await page.waitForLoadState('networkidle')

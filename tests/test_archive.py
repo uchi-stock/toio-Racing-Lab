@@ -107,8 +107,44 @@ def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in
         runs = json.load(open(f, encoding="utf-8"))["runs"]
         main = [r for r in runs if not r.get("archived")]
         kinds = Counter(r["kind"] for r in main)
-        measured_ppo = any(r["kind"] == "ppo" and not r.get("unmeasured") for r in runs)  # v8は、AIが全て未計測（#339）
+        measured_ppo = any(r["kind"] == "ppo" and not r.get("unmeasured") for r in runs)  # 未計測だけの版では、PPOはメインにしない（#339）
         assert kinds["ppo"] == (1 if measured_ppo else 0) and kinds["adaptive_pure_pursuit"] <= 1, f
         assert kinds["pure_pursuit"] == 1, f  # 基準は、1種類だけ（#228）
         assert set(kinds) <= {"ppo", "pure_pursuit", "adaptive_pure_pursuit"}, f
         assert main_run_ids(runs) == {r["id"] for r in main}, f  # 印が、規則どおり
+
+def test_fill_unmeasured_uses_identical_course_measurements(tmp_path):
+    """未計測の結果は、同一コース・同一条件の既存計測で埋める。条件が合わなければ止まる（#468）。"""
+    vehicle = {"wheel_base": 1.0}
+    def bench(version, courses):
+        (tmp_path / f"benchmark_{version}.json").write_text(json.dumps(
+            {"version": version, "vehicle": vehicle,
+             "courses": [{"id": cid, "centerline": [[0, 0], [1, 1]], "width": 10.0} for cid in courses]}), encoding="utf-8")
+    bench("v8", ["oval", "suzuka-circuit"])
+    bench("v7", ["oval"])
+    bench("k1", ["suzuka-circuit"])
+    lap = lambda t: {"completed": t is not None, "lap_time": t, "respawns": 1, "frames": [[0, 0, 0]]}
+    for version, cid, t in (("v7", "oval", 3.0), ("k1", "suzuka-circuit", None)):
+        entry = {**run("ppo", completed=1, total=t), "offtrack": "respawn",
+                 "summary": {"completed": 1 if t else 0, "courses": 1, "total_time": t,
+                             "lap_times": {cid: t}, "respawns": {cid: 1}}}
+        results._register(tmp_path, version, entry)
+        (tmp_path / "ppo").mkdir(exist_ok=True)
+        (tmp_path / "ppo" / f"laps_{version}.json").write_text(
+            json.dumps({"dt": 0.05, "laps": {cid: lap(t)}}), encoding="utf-8")
+    unmeasured = {**run("ppo"), "offtrack": "respawn", "unmeasured": True,
+                  "summary": {"completed": 0, "courses": 2, "total_time": None, "lap_times": {}, "respawns": {}}}
+    results._register(tmp_path, "v8", dict(unmeasured))
+
+    filled = results.fill_unmeasured("v8", ["v7", "k1"], tmp_path)
+    assert [e["id"] for e in filled] == ["ppo"] and not filled[0].get("unmeasured")
+    assert filled[0]["summary"] == {"completed": 1, "courses": 2, "total_time": 3.0,
+                                    "lap_times": {"oval": 3.0, "suzuka-circuit": None},
+                                    "respawns": {"oval": 1, "suzuka-circuit": 1}}
+    assert set(json.loads((tmp_path / "ppo" / "laps_v8.json").read_text(encoding="utf-8"))["laps"]) == {"oval", "suzuka-circuit"}
+    assert results.fill_unmeasured("v8", ["v7", "k1"], tmp_path) == []  # 埋まった後は、何もしない
+
+    results._register(tmp_path, "v8", dict(unmeasured))
+    with pytest.raises(ValueError):  # 同一コースの計測が無い版からは、埋められない
+        results.fill_unmeasured("v8", ["v7"], tmp_path)
+
