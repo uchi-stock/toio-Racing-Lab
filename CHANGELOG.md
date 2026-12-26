@@ -1,3 +1,10 @@
+# [1.82.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.81.0...v1.82.0) (2026-12-26)
+
+
+### Features
+
+* **kart:** コース集に筑波サーキット（コース2000）を足し、候補表の数値を更新する（[#506](https://github.com/uchi-stock/toio-Racing-Lab/issues/506)） ([#507](https://github.com/uchi-stock/toio-Racing-Lab/issues/507)) ([5d7e8e2](https://github.com/uchi-stock/toio-Racing-Lab/commit/5d7e8e2674426855be22984a6b4b69f049a1273c))
+
 # [1.81.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.80.1...v1.81.0) (2026-12-26)
 
 
