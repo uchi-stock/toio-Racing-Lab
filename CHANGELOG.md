@@ -1,3 +1,10 @@
+# [1.77.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.76.0...v1.77.0) (2026-12-26)
+
+
+### Features
+
+* **results:** v8の未計測PPO17件を計測して数値を埋める ([#469](https://github.com/uchi-stock/toio-Racing-Lab/issues/469)) ([9a9ee83](https://github.com/uchi-stock/toio-Racing-Lab/commit/9a9ee8364d08eaac979ff66b5a4a2bfbd81f16f1))
+
 # [1.76.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.75.0...v1.76.0) (2026-12-26)
 
 
