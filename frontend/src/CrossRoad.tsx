@@ -14,7 +14,9 @@ function Player({ data, goal }: { data: CrossData; goal: string }) {
   const run = data.runs[goal]
   const max = run.frames.length - 1
   const [frame, setFrame] = useState(0)
-  const [playing, setPlaying] = useState(true)
+  // 初期状態は一時停止（#489）。一本道と同時に自動再生すると、画面外で終わってしまうため。
+  // 目的地を切り替えたとき（keyで作り直し）も、止まった状態から「再生」で始める。
+  const [playing, setPlaying] = useState(false)
   const frameRef = useRef(0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -61,7 +63,7 @@ function Player({ data, goal }: { data: CrossData; goal: string }) {
       </div>
       <p id="cross-status" className="mt-2 mb-0">{crossStatus(data, run, fi)}</p>
       <div className="ctl-row">
-        <button id="cross-play" onClick={onPlay}>{playLabel}</button>
+        <button id="cross-play" className="play-primary" onClick={onPlay}>{playLabel}</button>
       </div>
     </>
   )

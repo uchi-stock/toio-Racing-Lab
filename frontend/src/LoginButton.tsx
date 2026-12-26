@@ -24,7 +24,7 @@ export function useSession(): Session | null {
 }
 
 /** 「Googleでログイン」のボタン。押すと、Googleの画面が開き、戻ると、ログインが終わる。 */
-export function GoogleLoginButton() {
+export function GoogleLoginButton({ id = 'google-button' }: { id?: string } = {}) {
   const ref = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const [unavailable, setUnavailable] = useState(false)
@@ -55,7 +55,7 @@ export function GoogleLoginButton() {
   if (!config) return null
   return (
     <div className="login-button">
-      <div ref={ref} id="google-button" />
+      <div ref={ref} id={id} />
       {unavailable && <div className="info">Googleのログインを読み込めませんでした。通信を確認してください。</div>}
       {error && <div className="login-error" role="alert">{error}</div>}
     </div>
@@ -73,8 +73,8 @@ function PersonIcon() {
 }
 
 /**
- * アカウント。見出しと同じ行の左に、アイコンを出す。ログイン後は写真（無ければ人型）で、押すとログアウトが開く（#169）。
- * ログイン前も同じデザインの人アイコンで、押すとログインが開く（#430）。
+ * アカウント。見出しと同じ行の左に、アイコンを出す。ログイン後は写真（無ければ人型）に緑のドットを付け、押すとログアウトが開く（#169・#488）。
+ * ログイン前は人アイコンに「ログイン」の文字を添え、押すとログインが開く（#430・#488）。状態が一目で分かるようにする。
  * 枠の外を押す・Escape・ログイン・ログアウトで、閉じる。外を押す判定は、iOS Safariでも届く pointerdown を使う。
  */
 /** アイコンの中身。Googleの写真があれば写真、無い・読めないときは、汎用の人型（#273） */
@@ -111,15 +111,16 @@ export function AccountMenu() {
   }, [open, setOpen])
 
   if (!authConfig()) return null
-  // ログイン前も、ログイン後のアバターと同じ位置・大きさ・形で、人アイコンを出す（#430）。タップで、ログインが開く
+  // ログイン前は「ログイン」の文字付き、ログイン後は緑のドット付き（#488）。タップで、ログイン／ログアウトが開く
   return (
     <div className="account" id="account" ref={root}>
       <button
-        type="button" id="account-icon" className="account-icon" ref={icon}
+        type="button" id="account-icon" className={session ? 'account-icon' : 'account-icon account-login'} ref={icon}
         aria-label={session ? 'アカウント（ログイン中）' : 'ログイン'} aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu"
         onClick={() => setOpen(!open)}
       >
-        {session ? <AccountImage picture={session.picture} /> : <PersonIcon />}
+        {session ? <AccountImage picture={session.picture} /> : <><PersonIcon /><span className="account-login-label">ログイン</span></>}
+        {session && <span className="login-dot" aria-hidden="true" />}
       </button>
       {open && (session ? (
         <div className="account-menu" id="account-menu" role="menu">
@@ -135,14 +136,15 @@ export function AccountMenu() {
   )
 }
 
-/** ログインが要る画面を包む。ログイン前は、案内だけを出す（ログインのボタンは、見出しの下にある）。設定が無いときは、そのまま出す。 */
+/** ログインが要る画面を包む。ログイン前は、案内の中にGoogleログインボタンを直接出す（#488）。設定が無いときは、そのまま出す。 */
 export function RequireLogin({ what, children }: { what: string; children: React.ReactNode }) {
   const session = useSession()
   if (!authConfig() || session) return <>{children}</>
   return (
     <div id="login-required" className="login-required">
       <h2>ログインが必要です</h2>
-      <div className="info">{what}は、ログイン後に使えます。左上の人アイコンを押して、ログインしてください。ログイン前は、学習済みモデルの再生と、結果の閲覧ができます。</div>
+      <div className="info">{what}は、ログイン後に使えます。下のボタンから、ログインしてください。ログイン前は、学習済みモデルの再生と、結果の閲覧ができます。</div>
+      <GoogleLoginButton id="google-button-required" />
     </div>
   )
 }

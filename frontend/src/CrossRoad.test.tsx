@@ -9,6 +9,20 @@ beforeEach(() => { history.replaceState(null, '', '/urban.html') })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('十字路の画面', () => {
+  it('初期状態は一時停止で、画面外で再生が終わらない。目的地を切り替えても、自動再生しない（#489）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => CROSS })))
+    const { container } = render(<Urban />)
+    await waitFor(() => expect(container.querySelector('#cross-summary')).not.toBeNull())
+    expect(text(container, '#cross-play')).toBe('▶ 再生') // 一時停止が初期状態
+    expect(container.querySelector('#cross-play')?.classList.contains('play-primary')).toBe(true) // 目立つ再生ボタン
+    expect(text(container, '#cross-clock')).toContain('0.0 /')
+    fireEvent.click(container.querySelector('[data-goal="S"]') as HTMLElement)
+    expect(text(container, '#cross-play')).toBe('▶ 再生') // 切り替えても、自動再生しない
+    expect(text(container, '#cross-clock')).toContain('0.0 /')
+    fireEvent.click(container.querySelector('#cross-play') as HTMLElement)
+    expect(text(container, '#cross-play')).toBe('⏸ 一時停止') // 押せば、再生が始まる
+  })
+
   it('目的地を切り替えると、ルートと結果が変わる。東西と南北の信号が、逆になる', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => CROSS })))
     const { container } = render(<Urban />)

@@ -34,18 +34,25 @@ describe('ログインの設定が無いとき（ローカル開発・テスト�
 describe('ログインの設定があるとき', () => {
   beforeEach(configure)
 
-  it('ログイン前: 中身を出さず、案内を出す。人アイコンをタップすると、ログインが開く（#430）', async () => {
+  it('ログイン前: 中身を出さず、案内の中にGoogleボタンを直接出す。入口には「ログイン」の文字が付く（#488）', async () => {
     const { container } = render(page())
     expect(container.querySelector('#game')).toBeNull()
     expect(container.querySelector('#login-required')?.textContent).toContain('手動運転は、ログイン後に使えます')
+    expect(container.querySelector('#login-required')?.textContent).not.toContain('左上の人アイコン')
     const icon = container.querySelector('#account-icon') as HTMLButtonElement
     expect(icon.getAttribute('aria-label')).toBe('ログイン')
-    expect(icon.querySelector('svg')).not.toBeNull() // ログイン後と同じデザインの人アイコン
-    expect(container.querySelector('#google-button')).toBeNull() // タップするまでは、開かない
+    expect(icon.querySelector('svg')).not.toBeNull() // 人アイコン
+    expect(icon.querySelector('.account-login-label')?.textContent).toBe('ログイン') // 文字で、未ログインと分かる（#488）
+    expect(icon.querySelector('.login-dot')).toBeNull() // 緑のドットは、ログイン後だけ
+    // 案内の中に、そのまま押せるGoogleボタンがある（#488）
+    expect(container.querySelector('#login-required #google-button-required')).not.toBeNull()
+    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1))
+    expect(container.querySelector('#google-button')).toBeNull() // メニューのボタンは、タップするまでは開かない
     fireEvent.click(icon)
     expect(container.querySelector('#account-menu')?.textContent).toContain('ログインすると、手動運転と学習ができます')
-    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(1))
-    expect(container.querySelectorAll('#google-button')).toHaveLength(1)
+    await waitFor(() => expect(renderButton).toHaveBeenCalledTimes(2))
+    expect(container.querySelectorAll('#google-button')).toHaveLength(1) // idは、案内側と重ならない
+    expect(container.querySelectorAll('#google-button-required')).toHaveLength(1)
   })
 
   it('Googleのログインが終わると、APIでセッションに交換し、中身が使えるようになる（ログアウトで、戻る）', async () => {
@@ -87,15 +94,19 @@ describe('ログインの設定があるとき', () => {
     const login = () => saveSession({ token: 't', expiresAt: Date.now() / 1000 + 3600, userId: 'google:1' })
     const icon = (c: HTMLElement) => c.querySelector('#account-icon') as HTMLButtonElement
 
-    it('ログイン前も、同じアイコンが出る。ログイン後は、アイコンだけが出て、ログアウトは、押すまで出ない（#430）', () => {
+    it('ログイン前は「ログイン」の文字、ログイン後は緑のドットで状態が分かる。ログアウトは、押すまで出ない（#430・#488）', () => {
       const before = render(page()).container
       expect(icon(before).getAttribute('aria-label')).toBe('ログイン')
       expect(before.querySelector('#account-icon svg')).not.toBeNull()
+      expect(before.querySelector('.account-login-label')?.textContent).toBe('ログイン')
+      expect(before.querySelector('.login-dot')).toBeNull()
       cleanup()
       login()
       const { container } = render(page())
       expect(icon(container)).not.toBeNull()
       expect(icon(container).getAttribute('aria-label')).toBe('アカウント（ログイン中）') // 読み上げ用の名前
+      expect(container.querySelector('.account-login-label')).toBeNull() // 「ログイン」の文字は消える
+      expect(container.querySelector('#account-icon .login-dot')).not.toBeNull() // 写真が無くても、緑のドットで分かる（#488）
       expect(icon(container).getAttribute('aria-expanded')).toBe('false')
       expect(container.querySelector('#logout')).toBeNull()
       expect(container.querySelector('#google-button')).toBeNull()
@@ -155,6 +166,8 @@ describe('ログインの設定があるとき', () => {
       expect(readSession()).toBeNull()
       expect(icon(container).getAttribute('aria-label')).toBe('ログイン') // ログアウト後は、人アイコンに戻る（#430）
       expect(container.querySelector('#account-icon svg')).not.toBeNull()
+      expect(container.querySelector('.account-login-label')?.textContent).toBe('ログイン') // 文字が戻る（#488）
+      expect(container.querySelector('.login-dot')).toBeNull() // ドットは消える
       act(() => login())
       expect(container.querySelector('#account-icon')).not.toBeNull()
       expect(container.querySelector('#logout')).toBeNull()
