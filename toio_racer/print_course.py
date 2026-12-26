@@ -12,8 +12,10 @@
 - 透明フィルム（film）: 線だけ描く。公式の位置情報マットの上に重ねるためのもの
 - 文字は英数字のみ。スマホのPDFビューアーで、フォントが無くても崩れないようにする
 
-位置情報のIDパターンは出力しない（A3マット版は、印刷サービスが付与する）。パターンの仕様は公開資料で確認できておらず、
-それらしい模様を作ると、実機が位置を読めない（#23・#31）。
+位置情報のIDパターンは出力しない。パターンの描き方（ドットの配置）は公開されておらず、
+それらしい模様を作ると、実機が位置を読めない（#23・#31・#509）。
+家庭用プリンターで印刷して遊ぶ場合は、パターンが印刷済みの開発用プレイマットに、
+コースだけを追加印刷する（``style="devmat"``。色はCMYのみで、黒インクを使わない）。
 
 ``python -m toio_racer.print_course --all``  # 固定コース5本を ``app/print/`` に出力する
 """
@@ -112,6 +114,10 @@ def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "
     仕上がり（トリム）の左上が、toio座標の (x=98, y=142)。ページには、コース以外（文字・目印）を入れない。
     コースが、外形から3mm以上内側に収まらないときは ``ValueError``。
 
+    ``style="devmat"`` は、パターンが印刷済みの開発用プレイマットへ、家庭用プリンターで
+    追加印刷するためのもの。A3横・実寸（420×297mm）で、色はすべてCMYのみ（K=0）にし、
+    背景は塗らない。黒インクを使うと、特殊パターンが読めなくなるためである（#509）。
+
     ``bleed_mm`` が0より大きいときは、仕上がりの外側に、その幅の塗り足しをつけた入稿用のPDFにする
     （グラフィック社の入稿テンプレートは、420×297mmの仕上がりに、3mmの塗り足し＝426×303mm。#173）。
     背景は、塗り足しまで白で塗り、TrimBox（仕上がり）・BleedBox（塗り足しを含む）をPDFに書く。
@@ -119,8 +125,10 @@ def render_mat_pdf(track: Track, path: str | Path, *, title: str, style: str = "
     from reportlab.lib.units import mm
     from reportlab.pdfgen import canvas
 
-    if style not in ("paper", "film"):
-        raise ValueError("styleは paper か film を指定してください")
+    if style not in ("paper", "film", "devmat"):
+        raise ValueError("styleは paper か film か devmat を指定してください")
+    if style == "devmat" and bleed_mm:
+        raise ValueError("devmat（開発用マット用）は、塗り足しなしの実寸で印刷します")
     w, h = mat.MAT_PAGE_MM
     s = mat.MM_PER_UNIT
     left, right = road_edges(track)
@@ -176,7 +184,11 @@ def _curb(c, pts: np.ndarray, closed: bool, track: Track, style: str, s: float) 
     dash = CURB_DASH_UNITS * s
     c.setLineWidth(CURB_UNITS * s)
     c.setLineCap(0)
-    if style == "paper":
+    if style == "devmat":  # 赤い破線だけ。隙間は、マットの紙の白が見える（白インクは無い）
+        c.setStrokeColorCMYK(0, 0.88, 0.88, 0)
+        c.setDash(dash, dash)
+        c.drawPath(_poly(c, pts, closed), stroke=1, fill=0)
+    elif style == "paper":
         c.setStrokeColorRGB(0.85, 0.10, 0.10)
         c.setDash()
         c.drawPath(_poly(c, pts, closed), stroke=1, fill=0)
@@ -202,8 +214,11 @@ def _checkered_start(c, center, left, right, style: str, s: float, width: float)
         for i in range(cells):
             black = (i + j) % 2 == 0
             if not black and style != "paper":
-                continue
-            c.setFillGray(0.05 if black else 1.0)
+                continue  # フィルム・開発用マットでは、白いマスは紙の白のまま
+            if style == "devmat":  # 黒の代わりに、CMYを重ねた濃い色（Kは使わない）
+                c.setFillColorCMYK(1, 1, 1, 0)
+            else:
+                c.setFillGray(0.05 if black else 1.0)
             p0 = o + nrm * ((i - cells / 2) * cell) + d * (j * cell)
             q = c.beginPath()
             q.moveTo(*p0)
@@ -217,11 +232,17 @@ def _checkered_start(c, center, left, right, style: str, s: float, width: float)
 def _draw_course(c, track: Track, center, left, right, style: str, s: float) -> None:
     c.setLineJoin(1)
     c.setLineCap(0)
-    if style == "paper":
-        c.setStrokeGray(0.75)  # サーキットのグレー（#bfc1c1）
+    if style in ("paper", "devmat"):
+        if style == "devmat":  # グレーの代わりに、CMYを同量重ねる（Kは使わない）
+            c.setStrokeColorCMYK(0.25, 0.25, 0.25, 0)
+        else:
+            c.setStrokeGray(0.75)  # サーキットのグレー（#bfc1c1）
         c.setLineWidth(track.width * s)
         c.drawPath(_poly(c, center, track.closed), stroke=1, fill=0)
-        c.setStrokeGray(1.0)  # 白い破線の中央線
+        if style == "devmat":  # 白い破線は印刷できないので、黄色の破線にする
+            c.setStrokeColorCMYK(0, 0.15, 0.85, 0)
+        else:
+            c.setStrokeGray(1.0)  # 白い破線の中央線
         c.setLineWidth(max(0.6, 0.45 * s))
         c.setDash(3.2 * s * 1.4, 3.2 * s * 1.8)
         c.drawPath(_poly(c, center, track.closed), stroke=1, fill=0)
@@ -241,17 +262,26 @@ def _draw_course(c, track: Track, center, left, right, style: str, s: float) -> 
     base = center[0] + d * 20 * s
     tip = base + d * 12 * s
     w = 7 * s
-    c.setFillColorRGB(0.10, 0.35, 0.85)
+    if style == "devmat":
+        c.setFillColorCMYK(0.9, 0.65, 0, 0)
+    else:
+        c.setFillColorRGB(0.10, 0.35, 0.85)
     tri = c.beginPath()
     tri.moveTo(*tip)
     tri.lineTo(*(base + nrm * w))
     tri.lineTo(*(base - nrm * w))
     tri.close()
     c.drawPath(tri, stroke=0, fill=1)
-    c.setStrokeColorRGB(0.10, 0.35, 0.85)
+    if style == "devmat":
+        c.setStrokeColorCMYK(0.9, 0.65, 0, 0)
+    else:
+        c.setStrokeColorRGB(0.10, 0.35, 0.85)
     c.setLineWidth(1.0)
     c.line(*(center[0] + d * 6 * s), *base)
-    c.setStrokeGray(0.0)
+    if style == "devmat":
+        c.setStrokeColorCMYK(1, 1, 1, 0)
+    else:
+        c.setStrokeGray(0.0)
 
 
 def _draw_page_furniture(c, title: str, style: str, road_mm: float) -> None:
@@ -316,6 +346,9 @@ def build_all(out_dir: Path | None = None, version: str | None = None) -> list[d
             name = f"{course['id']}-a3.pdf"
             info = render_mat_pdf(track, out_dir / name, title=course["id"], bleed_mm=mat.A3_BLEED_MM)  # 入稿テンプレートに合わせる（#173）
             rows.append({"course": course["id"], "style": "a3", "file": name, "road_mm": info["road_mm"]})
+            name = f"{course['id']}-a3-devmat.pdf"  # 開発用マットへ家庭用プリンターで追加印刷する用（#509）
+            info = render_mat_pdf(track, out_dir / name, title=course["id"], style="devmat")
+            rows.append({"course": course["id"], "style": "a3-devmat", "file": name, "road_mm": info["road_mm"]})
             continue
         for style in ("paper", "film"):
             name = f"{course['id']}-a4{'' if style == 'paper' else '-film'}.pdf"
@@ -344,9 +377,13 @@ def build_collection(out_dir: Path | None = None) -> list[dict]:
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     for course in kart_courses.KART_COURSES:
+        track = kart_courses.build_track(course)
         name = f"{course.id}-a3.pdf"
-        info = render_mat_pdf(kart_courses.build_track(course), out_dir / name, title=course.id, bleed_mm=mat.A3_BLEED_MM)
+        info = render_mat_pdf(track, out_dir / name, title=course.id, bleed_mm=mat.A3_BLEED_MM)
         rows.append({"course": course.id, "style": "a3", "file": name, "road_mm": info["road_mm"]})
+        name = f"{course.id}-a3-devmat.pdf"  # 開発用マットへ家庭用プリンターで追加印刷する用（#509）
+        info = render_mat_pdf(track, out_dir / name, title=course.id, style="devmat")
+        rows.append({"course": course.id, "style": "a3-devmat", "file": name, "road_mm": info["road_mm"]})
     return rows
 
 
@@ -355,7 +392,7 @@ def main(argv=None) -> None:
     p.add_argument("--all", action="store_true", help="固定コースを app/print/ に出力する（A4とA3マット）")
     p.add_argument("--collection", action="store_true", help="コース集を app/print/collection/ に出力する（A3横1枚）")
     p.add_argument("--seed", type=int, help="このシードで、A4に収まるコースを生成して出力する")
-    p.add_argument("--style", choices=["paper", "film"], default="paper")
+    p.add_argument("--style", choices=["paper", "film", "devmat"], default="paper", help="devmatは開発用マット用（--matと使う）")
     p.add_argument("--mat", action="store_true", help="A3横・公式プレイマットの座標どおりに配置する（--seed と使う）")
     p.add_argument("--out", default="course.pdf")
     args = p.parse_args(argv)
@@ -370,6 +407,8 @@ def main(argv=None) -> None:
         from .simulator.generator import CourseConditions, generate_track
 
         track = generate_track(args.seed, conditions=CourseConditions(width=(30.0, 38.0), fit_a4=True))
+        if args.style == "devmat" and not args.mat:
+            p.error("devmat（開発用マット用）は --mat と一緒に指定してください")
         if args.mat:
             render_mat_pdf(track, args.out, title=f"seed-{args.seed}", style=args.style)
             print(args.out, "A3横 1枚（マット座標）")
