@@ -43,11 +43,11 @@ describe('pickFastestAiRun（AI最速。#438）', () => {
 
 describe('resolveSelection', () => {
   it('アドレスの指定を使う', () => {
-    expect(resolveSelection(new URLSearchParams('course=fuji&model=a'), catalog)).toEqual({ courseId: 'fuji', runId: 'a' })
+    expect(resolveSelection(new URLSearchParams('course=fuji&model=a'), catalog)).toEqual({ courseId: 'fuji', runId: 'a', missingCourse: null })
   })
   it('指定が無い・無効なときは、最初のコースと、既定のAI', () => {
-    expect(resolveSelection(new URLSearchParams(''), catalog)).toEqual({ courseId: 'oval', runId: 'b' })
-    expect(resolveSelection(new URLSearchParams('course=x&model=y'), catalog)).toEqual({ courseId: 'oval', runId: 'b' })
+    expect(resolveSelection(new URLSearchParams(''), catalog)).toEqual({ courseId: 'oval', runId: 'b', missingCourse: null })
+    expect(resolveSelection(new URLSearchParams('course=x&model=y'), catalog)).toEqual({ courseId: 'oval', runId: 'b', missingCourse: 'x' })
   })
 })
 
@@ -130,5 +130,17 @@ describe('loadCatalog（筑波サーキットも出す。#538）', () => {
       lap_times: { 'suzuka-south': 10, 'suzuka-circuit': 12, 'tsukuba-circuit': 8 },
       respawns: { 'suzuka-south': 1, 'suzuka-circuit': 2, 'tsukuba-circuit': 3 },
     })
+  })
+})
+
+describe('resolveSelection: 存在しないコースの指定（#626）', () => {
+  it('指定されたコースが、この版に無いときは、その名前を返す（黙って置き換えない）', () => {
+    const sel = resolveSelection(new URLSearchParams('course=nowhere&model=a'), catalog)
+    expect(sel.missingCourse).toBe('nowhere')
+    expect(sel.courseId).toBe('oval') // 先頭のコースへ置き換える。置き換えたことは、画面に出す
+  })
+  it('コースの指定が無いとき・有るコースのときは、null', () => {
+    expect(resolveSelection(new URLSearchParams('model=a'), catalog).missingCourse).toBeNull()
+    expect(resolveSelection(new URLSearchParams('course=fuji'), catalog).missingCourse).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Results, { tableColumnWidths } from './Results'
+import { courseVersion, isPlayable, parseVersion } from './lib/query'
 import type { Run } from './lib/types'
 
 const course = (id: string, label: string) => ({
@@ -51,5 +52,62 @@ describe('走行履歴の表の列幅（#483）', () => {
       expect(w.model + w.course * n + w.total + w.created).toBeCloseTo(100)
       expect(w.model).toBeGreaterThanOrEqual(26)
     }
+  })
+})
+
+describe('走行履歴の表のリンク（#626）', () => {
+  const HEAD_OF: Record<string, string> = { fuji: '富士', oval: 'オーバル', 'suzuka-south': '鈴鹿南' }
+  // 表の全てのセルについて、押した先（版×コース）が、プレビューに存在することを確かめる
+  function stubAll() {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const isK2 = url.includes('_k2')
+      const courses = isK2
+        ? [course('suzuka-south', '鈴鹿南コース'), course('fuji', '富士スピードウェイ')]
+        : [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ')]
+      const runs = [
+        run('pp', 'Pure Pursuit', isK2 ? { 'suzuka-south': 4.0, fuji: 3.65 } : { oval: 5.35, fuji: 3.65 }),
+        run('ppo', 'PPO A', isK2 ? { 'suzuka-south': 5.0, fuji: 5.5 } : { oval: 6.0, fuji: 5.5 }),
+      ]
+      const body = url.includes('index_') ? { runs } : { courses, vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+  }
+
+  it.each(['v9', 'v8', 'v7'])('%s: 押せるセルは、全て、そのコース・その行のモデルを開く。開く先の版×コースは、プレビューに存在する', async (v) => {
+    stubAll()
+    history.replaceState(null, '', `/results.html?v=${v}`)
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
+    const version = parseVersion(v)
+    const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent ?? '')
+    let links = 0
+    for (const row of container.querySelectorAll('#table tr[data-run-row]')) {
+      const cells = [...row.querySelectorAll('td')]
+      cells.forEach((cell, i) => {
+        const a = cell.querySelector('a.time') as HTMLAnchorElement | null
+        if (!a) return
+        links += 1
+        const q = new URLSearchParams(a.getAttribute('href')?.split('?')[1] ?? '')
+        const courseId = q.get('course') as string
+        expect(q.get('model')).toBe(row.getAttribute('data-run-row'))
+        expect(isPlayable(version, courseId), `${v}|${courseId} は、プレビューに無い`).toBe(true)
+        expect(q.get('v')).toBe(courseVersion(version, courseId)) // 版が、置き換わらない
+        expect(heads[i]).toContain(HEAD_OF[courseId]) // 押したセルの列と、開くコースが同じ
+      })
+    }
+    expect(links).toBeGreaterThan(0)
+  })
+
+  it('v9のオーバルは、プレビューで再生できないため、押せない。数字は残し、理由を出す', async () => {
+    stubAll()
+    history.replaceState(null, '', '/results.html?v=v9')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
+    const row = container.querySelector('[data-run-row="pp"]') as HTMLElement
+    const span = row.querySelector('span.time') as HTMLElement
+    expect(span.textContent).toBe('5.35')
+    expect(span.getAttribute('title')).toContain('再生できません')
+    expect(row.querySelectorAll('a.time').length).toBeGreaterThan(0) // 富士などは、押せる
+    expect(row.querySelector('a.time[href*="course=oval"]')).toBeNull()
   })
 })

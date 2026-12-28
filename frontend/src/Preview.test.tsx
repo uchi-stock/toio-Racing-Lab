@@ -346,3 +346,20 @@ describe('Preview', () => {
     expect(await screen.findByText('データを読み込めませんでした。')).toBeTruthy()
   })
 })
+
+describe('存在しないコースの指定（#626）', () => {
+  it('現在の版（v9）でオーバルを指定すると、黙って別のコースにせず、理由を出す。有るコースでは出さない', async () => {
+    history.replaceState(null, '', '/?v=v9&course=oval&model=ppo-b')
+    const { container } = render(<Preview />)
+    await waitFor(() => expect(container.querySelector('#course-notice')).not.toBeNull())
+    const notice = (container.querySelector('#course-notice') as HTMLElement).textContent ?? ''
+    expect(notice).toContain('oval')
+    expect(notice).toContain('この版にありません')
+    expect(notice).toContain('富士スピードウェイ') // 置き換え先を、名前で示す
+    cleanup()
+    history.replaceState(null, '', '/?v=v9&course=fuji&model=ppo-b')
+    const again = render(<Preview />)
+    await waitFor(() => expect(again.container.querySelector('#sub')?.textContent).toBeTruthy())
+    expect(again.container.querySelector('#course-notice')).toBeNull()
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, courseVersion, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion } from './query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, courseVersion, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion, isPlayable, MAIN_EXCLUDED_COURSES } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -69,5 +69,15 @@ describe('版ごとの扱い', () => {
 describe('buildQuery', () => {
   it('アドレスの形（?v=&course=&model=）を作る', () => {
     expect(buildQuery('v5', 'fuji', 'pure-pursuit')).toBe('v=v5&course=fuji&model=pure-pursuit')
+  })
+})
+
+describe('isPlayable（#626）', () => {
+  it('現在の版（v9）のオーバルだけ、プレビューで再生できない。ほかの版×コースは、再生できる', () => {
+    expect(MAIN_EXCLUDED_COURSES).toEqual(['oval'])
+    expect(isPlayable('v9', 'oval')).toBe(false)
+    expect(isPlayable('v9', 'fuji')).toBe(true)
+    expect(isPlayable('v9', 'tsukuba-circuit')).toBe(true)
+    for (const v of ['v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1', 'k2'] as const) expect(isPlayable(v, 'oval')).toBe(true)
   })
 })

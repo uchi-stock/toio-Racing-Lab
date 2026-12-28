@@ -153,6 +153,7 @@ function useCatalog(version: Version, initial: URLSearchParams) {
   const [error, setError] = useState(false)
   const [runId, setRunId] = useState('')
   const [courseId, setCourseId] = useState('')
+  const [missingCourse, setMissingCourse] = useState<string | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
   const loaded = useRef(false)
   useEffect(() => {
@@ -164,7 +165,7 @@ function useCatalog(version: Version, initial: URLSearchParams) {
         if (!loaded.current) { // 再試行の読み直しでは、今の選択をアドレスの初期値へ戻さない
           loaded.current = true
           const sel = resolveSelection(initial, c)
-          setRunId(sel.runId); setCourseId(sel.courseId)
+          setRunId(sel.runId); setCourseId(sel.courseId); setMissingCourse(sel.missingCourse)
         }
       })
       .catch((e) => { console.error(e); if (alive) setError(true) })
@@ -172,7 +173,7 @@ function useCatalog(version: Version, initial: URLSearchParams) {
   }, [version, initial, reloadKey])
   // reloadKeyの変化で、一覧と走行の両方の読み込みをやり直す
   const retry = useCallback(() => { setError(false); setReloadKey((k) => k + 1) }, [])
-  return { data, error, setError, retry, reloadKey, runId, setRunId, courseId, setCourseId }
+  return { data, error, setError, retry, reloadKey, runId, setRunId, courseId, setCourseId, missingCourse, clearMissingCourse: () => setMissingCourse(null) }
 }
 
 interface LapArgs {
@@ -234,7 +235,7 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
   const loading = !run?.unmeasured && !shown
   return {
     fastest, course, run, shownRunId, shownCourseId, source, lapData: shown, shownLap, courseUnmeasured, loading,
-    selectCourse: (id: string) => { setError(false); fastest.selectCourse(id, setCourseId) },
+    selectCourse: (id: string) => { setError(false); catalog.clearMissingCourse(); fastest.selectCourse(id, setCourseId) },
     selectRun: (id: string) => { setError(false); fastest.stop(); setRunId(id) },
     playFastest: () => { setError(false); fastest.play() },
   }
@@ -244,7 +245,7 @@ export default function Preview() {
   const [initial] = useState(() => new URLSearchParams(location.search))
   const version = parseVersion(initial.get('v'))
   const catalog = useCatalog(version, initial)
-  const { data, error, retry, runId, courseId } = catalog
+  const { data, error, retry, runId, courseId, missingCourse } = catalog
   const shown = useShown(version, initial, catalog)
   const { fastest, course, run, shownRunId, shownCourseId, source, lapData, shownLap, courseUnmeasured, loading } = shown
 
@@ -261,6 +262,7 @@ export default function Preview() {
   return (
     <>
       <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured, error)}</div>
+      {missingCourse && <div className="info" id="course-notice" role="status">指定されたコース（{missingCourse}）は、この版にありません。{course?.label ?? '別のコース'}を表示しています。</div>}
       <Stage run={run} course={course} lapData={lapData} loading={loading} error={error} onRetry={retry} body={data?.body ?? 18} real={isRealScale(version)} />
       <CourseButtons bench={data?.bench ?? []} courseId={shownCourseId} onSelect={shown.selectCourse} />
       <CollectionLink version={version} />

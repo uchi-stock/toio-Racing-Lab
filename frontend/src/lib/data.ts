@@ -1,5 +1,5 @@
 import type { Benchmark, Course, Run } from './types'
-import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, type Version } from './query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MAIN_EXCLUDED_COURSES, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
 import { BUILD_TIME } from './version'
 
@@ -98,7 +98,7 @@ export async function loadMergedCatalog(): Promise<Catalog> {
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
   if (version === DEFAULT_VERSION) {
     const [catalog, collection] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)])
-    const bench = [...catalog.bench.filter((c) => c.id !== 'oval'), ...collection.courses.filter((c) => c.id === 'suzuka-south' || c.id === 'tsukuba-circuit' || c.id === 'mobility-resort-motegi')]
+    const bench = [...catalog.bench.filter((c) => !MAIN_EXCLUDED_COURSES.includes(c.id)), ...collection.courses.filter((c) => c.id === 'suzuka-south' || c.id === 'tsukuba-circuit' || c.id === 'mobility-resort-motegi')]
     return { ...catalog, bench }
   }
   if (version !== COLLECTION_VERSION) return loadCatalog(version)
@@ -140,11 +140,14 @@ export function splitRuns<R extends { archived?: boolean }>(runs: R[]): { main: 
 }
 
 /** アドレスの指定（?course=&model=から、選ぶコースと結果を決める。指定が無い・無効なときは、既定を使う。 */
-export function resolveSelection(params: URLSearchParams, c: Catalog): { runId: string; courseId: string } {
+export function resolveSelection(params: URLSearchParams, c: Catalog): { runId: string; courseId: string; missingCourse: string | null } {
   const model = params.get('model')
   const course = params.get('course')
+  const courseFound = c.bench.some((x) => x.id === course)
   return {
     runId: c.runs.some((r) => r.id === model) ? (model as string) : pickDefaultRun(c.runs).id,
-    courseId: c.bench.some((x) => x.id === course) ? (course as string) : c.bench[0].id,
+    courseId: courseFound ? (course as string) : c.bench[0].id,
+    // 指定されたコースが、この版に無いとき。別のコースへ置き換えたことを、画面に出すため（#626）
+    missingCourse: course && !courseFound ? course : null,
   }
 }
