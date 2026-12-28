@@ -1,3 +1,10 @@
+## [1.106.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.1...v1.106.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @fontsource/m-plus-rounded-1c to v6 ([5e401cb](https://github.com/uchi-stock/toio-Racing-Lab/commit/5e401cb2c048bc553c6a31e8e09f7f4b58c81a90))
+
 ## [1.106.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.0...v1.106.1) (2026-12-28)
 
 
