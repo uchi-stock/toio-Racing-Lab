@@ -1,3 +1,10 @@
+# [1.106.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.3...v1.106.0) (2026-12-28)
+
+
+### Features
+
+* **preview:** AI最速ボタンを、旧い条件（v8）の最速で、参考として出す（[#628](https://github.com/uchi-stock/toio-Racing-Lab/issues/628)） ([#638](https://github.com/uchi-stock/toio-Racing-Lab/issues/638)) ([e3ec29c](https://github.com/uchi-stock/toio-Racing-Lab/commit/e3ec29cbe3770107f5007873590dfab571e5e22c))
+
 ## [1.105.3](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.2...v1.105.3) (2026-12-28)
 
 
