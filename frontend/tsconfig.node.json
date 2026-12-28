@@ -19,5 +19,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "swConfigPlugin.ts", "swConfigPlugin.test.ts", "font.test.ts"]
+  "include": ["vite.config.ts", "swConfigPlugin.ts", "swConfigPlugin.test.ts", "font.test.ts", "hostingFailures.test.ts"]
 }

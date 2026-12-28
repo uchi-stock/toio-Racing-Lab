@@ -1,6 +1,7 @@
 // 公開URLで、3画面が動くことを確かめる（#50）。使い方: node scripts/e2e-hosting.js <URL>
 // 画面の中身を変えない移行（#51 など）の、「今と同じに動く」確認にも使う。
 const { chromium } = require("playwright");
+const { isAbortedFont } = require("./hosting-failures");
 
 const base = (process.argv[2] || "").replace(/\/$/, "");
 if (!base) { console.error("URLを指定してください"); process.exit(2); }
@@ -19,14 +20,15 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 403などの応答（許可されていないURLなど）と、コンソールのエラーは、今までどおり失敗として数える
   // csp.withgoogle.com も、同じ部品（ボタンのiframe）が、自分で出す通信で、同じ理由で打ち切られる（#424）。許すのは、取得失敗だけ
   const GOOGLE_SIGNIN_PARTS = ["https://accounts.google.com/gsi/", "https://csp.withgoogle.com/"];
-  pg.on("requestfailed", (r) => { if (!GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part))) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
+  // 画面の移動で中断されたフォントの取得は、数えない（#622）。404などのHTTPエラーは、下の response で数える
+  pg.on("requestfailed", (r) => { if (!GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part)) && !isAbortedFont(r.url(), r.failure()?.errorText)) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
-  // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、v8の4コース（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
+  // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、現在の版（v9）の5コース（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎ）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
   await pg.goto(`${base}/?course=suzuka-circuit`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   const courseIds = await pg.locator("#courses button").evaluateAll((els) => els.map((e) => e.getAttribute("data-id")).join(","));
-  ok(courseIds === "fuji,suzuka-circuit,suzuka-south,tsukuba-circuit", "現在の版（v8）: 富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキットが並ぶ（" + courseIds + "）");
+  ok(courseIds === "fuji,suzuka-circuit,suzuka-south,tsukuba-circuit,mobility-resort-motegi", "現在の版（v9）: 富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎが並ぶ（" + courseIds + "）");
   // 走行のデータ（laps）の読み込みが終わってから、次の画面へ移る（読み込み中に移ると、通信が打ち切られて、取得失敗になる）
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   ok((await pg.locator("#courses + #collection-link").getAttribute("href")) === "?v=k2" && /アーカイブ/.test(await pg.textContent("#collection-link")), "現在の版（v8）: コース選択の下に、アーカイブへのリンクがある（#333）");
