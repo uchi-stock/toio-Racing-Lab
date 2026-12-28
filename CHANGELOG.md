@@ -1,3 +1,10 @@
+## [1.106.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.0...v1.106.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **cd:** 配信後の動作確認の、古い期待値と、中断されたフォントの取得の誤検知を直す（[#622](https://github.com/uchi-stock/toio-Racing-Lab/issues/622)） ([#642](https://github.com/uchi-stock/toio-Racing-Lab/issues/642)) ([959f2ea](https://github.com/uchi-stock/toio-Racing-Lab/commit/959f2ea69edf91a98a612a0697923949742bd725)), closes [#638](https://github.com/uchi-stock/toio-Racing-Lab/issues/638)
+
 # [1.106.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.3...v1.106.0) (2026-12-28)
 
 
