@@ -3,7 +3,7 @@ import Modal from './Modal'
 import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, loadMergedCatalog, type Catalog } from './lib/data'
-import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, courseVersion, isArchiveVersion, parseVersion, type Version } from './lib/query'
+import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, courseVersion, isArchiveVersion, isPlayable, parseVersion, type Version } from './lib/query'
 import { formatJstShort } from './lib/format'
 import { UNMEASURED, bestTimes, courseHeaderLines, lapTimeText } from './lib/results'
 import {
@@ -332,7 +332,9 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       const cls = [t == null && !r.unmeasured && !r.unmeasuredCourses?.includes(c.id) ? 'fail' : '', t != null && t === best[c.id] ? 'best' : ''].join(' ').trim()
                       return (
                         <td key={c.id} className={cls}>
-                          <a className="time" href={`./?${buildQuery(courseVersion(version, c.id), c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
+                          {isPlayable(version, c.id)
+                            ? <a className="time" href={`./?${buildQuery(courseVersion(version, c.id), c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
+                            : <span className="time" title="このコースの走行は、プレビューで再生できません（オーバルは、アーカイブにあります）">{lapTimeText(r, c.id)}</span>}
                         </td>
                       )
                     })}
