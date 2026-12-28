@@ -1,3 +1,10 @@
+## [1.105.3](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.2...v1.105.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **results:** 走行履歴の再生できないセルを押せなくし、無効なコースの指定を黙って置き換えない（[#626](https://github.com/uchi-stock/toio-Racing-Lab/issues/626)） ([#636](https://github.com/uchi-stock/toio-Racing-Lab/issues/636)) ([1a31770](https://github.com/uchi-stock/toio-Racing-Lab/commit/1a3177018b147d40a0ccbcc2af8b0c65cf6a85d6))
+
 ## [1.105.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.105.1...v1.105.2) (2026-12-26)
 
 
