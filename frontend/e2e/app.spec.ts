@@ -118,14 +118,23 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   await page.waitForLoadState('networkidle')
 })
 
-test('プレビュー: v9で未計測のAIはメインのボタンに出ず、アドレスで開くと未計測と分かる（#438・#563）', async ({ page }, testInfo) => {
+test('プレビュー: v9で未計測のAIはメインのボタンに出ず、旧い条件（v8）の最速AIが参考として出る。アドレスで開くと未計測と分かる（#438・#563・#628）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
   // 未計測の結果は再生できないため、メインのボタンには出さない（#339）。計測済みの基準だけが並ぶ
-  await expect(page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]')).toHaveCount(0)
-  await expect(page.locator('#model button')).toHaveCount(2)
-  await expect(page.locator('#fastest-ai'), '計測済みのAIが無いため、AI最速ボタンは出さない').toHaveCount(0)
-  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（AIモデル）')
+  await expect(page.locator('#model button:not(#fastest-ai)')).toHaveCount(2)
+  await expect(page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]:not(#fastest-ai)')).toHaveCount(0)
+  // 今の版に計測済みのAIが無い間は、旧い条件（v8）の最速AIを、参考として出す（#628）
+  const reference = page.locator('#fastest-ai')
+  await expect(reference).toHaveCount(1)
+  await expect(reference).toHaveAttribute('data-reference', 'true')
+  await expect(reference).toHaveAttribute('data-run', '20261223-ppo-lookahead-speed-200k')
+  await expect(reference).toContainText('参考・旧い条件')
+  await expect(page.locator('#reference-notice'), '押す前は、旧い条件の案内を出さない').toHaveCount(0)
+  await reference.click()
+  await expect(page.locator('#reference-notice')).toContainText('旧い条件（v8）の走行です')
+  await expect(page).toHaveURL(/v=v9.*fastest=1/) // 遷移せず、版はv9のまま
+  await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（旧い条件の最速AIを再生中）')
   await page.goto('/?v=v9&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-200k')
   await expect(page.locator('#unmeasured')).toHaveCount(1)
   await page.waitForLoadState('networkidle')
