@@ -14,6 +14,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
   const errs = [];
+  // 画面を移動する前に、読み込み中の通信が終わるのを待つ（#622）。読み込み中に移ると、フォントやデータの取得が、ブラウザに中断され、取得失敗に数えられる。
+  // 通信が止まらない画面でも、待ちすぎないよう、5秒で打ち切る
+  const go = async (url) => { await pg.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {}); await pg.goto(url); };
   pg.on("pageerror", (e) => errs.push(e.message));
   pg.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
   // Googleのログインの部品（gsi/以下。ボタンの読み込み・描画時間のログ送信など）は、画面を移動・再読み込みすると、通信の途中で打ち切られる（#316）。この確認が自分で再読み込みするための打ち切りなので、取得失敗には数えない。
@@ -25,7 +28,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
 
   // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、現在の版（v9）の5コース（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎ）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
-  await pg.goto(`${base}/?course=suzuka-circuit`);
+  await go(`${base}/?course=suzuka-circuit`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   const courseIds = await pg.locator("#courses button").evaluateAll((els) => els.map((e) => e.getAttribute("data-id")).join(","));
   ok(courseIds === "fuji,suzuka-circuit,suzuka-south,tsukuba-circuit,mobility-resort-motegi", "現在の版（v9）: 富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎが並ぶ（" + courseIds + "）");
@@ -33,7 +36,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
   ok((await pg.locator("#courses + #collection-link").getAttribute("href")) === "?v=k2" && /アーカイブ/.test(await pg.textContent("#collection-link")), "現在の版（v8）: コース選択の下に、アーカイブへのリンクがある（#333）");
   ok(/鈴鹿サーキット: \d+\.\d\d 秒/.test((await pg.textContent("#sub")) ?? ""), "現在の版（v8）: 鈴鹿サーキットの走りが読める");
-  await pg.goto(`${base}/info.html?v=v8&course=suzuka-circuit&model=pure-pursuit`);
+  await go(`${base}/info.html?v=v8&course=suzuka-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/v8/suzuka-circuit-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v8）: A3の入稿用PDFのリンクがある"), () => ok(false, "現在の版（v8）: A3の入稿用PDFのリンクがある"));
   ok((await pg.locator('#info a[href$="-a4.pdf"]').count()) === 0, "現在の版（v8）: A4用のリンクは無い");
 
@@ -42,7 +45,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
     ok(pdf.ok(), `現在の版（v8）: A3の入稿用PDF（${id}）を取得できる（${pdf.status()}）`);
   }
   // 開発用マット用PDF（#509）: 現在の版（v9。PDFの置き場所はv8と同じコース形のためprint/v8/）の情報画面にリンクがあり、現在の版とコース集（k2）のファイルを取得できる
-  await pg.goto(`${base}/info.html?v=v9&course=suzuka-circuit&model=pure-pursuit`);
+  await go(`${base}/info.html?v=v9&course=suzuka-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/v8/suzuka-circuit-a3-devmat.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（v9）: 開発用マット用PDFのリンクがある（#509）"), () => ok(false, "現在の版（v9）: 開発用マット用PDFのリンクがある（#509）"));
   for (const p of ["print/v8/oval-a3-devmat.pdf", "print/v8/fuji-a3-devmat.pdf", "print/v8/suzuka-circuit-a3-devmat.pdf", "print/collection/suzuka-south-a3-devmat.pdf", "print/collection/suzuka-circuit-a3-devmat.pdf", "print/collection/tsukuba-circuit-a3-devmat.pdf", "print/collection/mobility-resort-motegi-a3-devmat.pdf"]) {
     const pdf = await pg.request.get(`${base}/${p}`);
@@ -50,11 +53,11 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   }
 
   // 0a) 1つ前の版（v7。教習所を含む3コース。#339）: アドレスで開け、教習所を再生できる
-  await pg.goto(`${base}/?v=v7&course=driving-school`);
+  await go(`${base}/?v=v7&course=driving-school`);
   await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "1つ前の版（v7）: 教習所を再生できる"), () => ok(false, "1つ前の版（v7）: 教習所を再生できる"));
 
   // 0b) アーカイブ（コース集の画面。k2。#63・#333）: 鈴鹿の2つと、オーバル・教習所を選べる。筑波サーキットも選べる（#538）。 プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
-  await pg.goto(`${base}/?v=k2&course=suzuka-south`);
+  await go(`${base}/?v=k2&course=suzuka-south`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   ok((await pg.locator("#courses button").count()) === 6, "アーカイブ: 鈴鹿南コース・鈴鹿サーキット・筑波サーキット・モビリティリゾートもてぎ・オーバル・教習所が出る");
   ok((await pg.locator('#courses button[data-id="mobility-resort-motegi"]').count()) === 1, "アーカイブ: モビリティリゾートもてぎも出る（#80）");
@@ -64,19 +67,19 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v9", "アーカイブ: 固定コースに戻るリンクがある");
   await pg.click('#courses button[data-id="driving-school"]');
   await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "アーカイブ: 教習所を再生できる"), () => ok(false, "アーカイブ: 教習所を再生できる"));
-  await pg.goto(`${base}/info.html?v=k2&course=suzuka-south&model=pure-pursuit`);
+  await go(`${base}/info.html?v=k2&course=suzuka-south&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/suzuka-south-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集: A3の印刷用PDFのリンクがある"));
-  await pg.goto(`${base}/info.html?v=k2&course=suzuka-circuit&model=pure-pursuit`);
+  await go(`${base}/info.html?v=k2&course=suzuka-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/suzuka-circuit-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集（鈴鹿サーキット）: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集（鈴鹿サーキット）: A3の印刷用PDFのリンクがある"));
-  await pg.goto(`${base}/info.html?v=k2&course=tsukuba-circuit&model=pure-pursuit`);
+  await go(`${base}/info.html?v=k2&course=tsukuba-circuit&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/tsukuba-circuit-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集（筑波サーキット）: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集（筑波サーキット）: A3の印刷用PDFのリンクがある"));
-  await pg.goto(`${base}/info.html?v=k2&course=mobility-resort-motegi&model=pure-pursuit`);
+  await go(`${base}/info.html?v=k2&course=mobility-resort-motegi&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/mobility-resort-motegi-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集（モビリティリゾートもてぎ）: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集（モビリティリゾートもてぎ）: A3の印刷用PDFのリンクがある"));
-  await pg.goto(`${base}/info.html?v=v9&course=mobility-resort-motegi&model=pure-pursuit`);
+  await go(`${base}/info.html?v=v9&course=mobility-resort-motegi&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/mobility-resort-motegi-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "現在の版（もてぎ）: コース集の印刷用PDFのリンクがある（#603）"), () => ok(false, "現在の版（もてぎ）: コース集の印刷用PDFのリンクがある（#603）"));
 
   // 1) プレビュー: アドレスの形（?v=&course=&model=）が、画面の状態に反映される
-  await pg.goto(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);
+  await go(`${base}/?v=v5&course=fuji&model=20261222-ppo-200k`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
   ok(await pg.locator("#courses button").count() === 3, "プレビュー: 固定コースが3本ある");
   // アーカイブのモデルも、アドレスで指定できる。アーカイブ（過去のモデル）のリンクは出さない（#462）
@@ -116,7 +119,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
 
   // 2) タイム表: 版を切り替えられ、セルを押すと、プレビューへ移る
-  await pg.goto(`${base}/results.html?v=v5`);
+  await go(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr").length > 2, null, { timeout: 20000 });
   ok(await pg.locator("#table tr").count() >= 3, "タイム表: 行がある");
   await pg.locator("#ver button[data-ver=v2]").click();
@@ -125,7 +128,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok(/v=v2/.test(pg.url()), "タイム表: 版を切り替えると、アドレスが変わる（" + pg.url().split("?")[1] + "）");
 
   // 2b) 走行結果（#175）: 旧「学習結果」の、モデルごとのカード・成績・パラメータ・並べ替えが、同じ画面にある
-  await pg.goto(`${base}/results.html?v=v5`);
+  await go(`${base}/results.html?v=v5`);
   await pg.waitForFunction(() => document.querySelectorAll("#table tr[data-run-row]").length > 2, null, { timeout: 20000 });
   // 見出しの数は、決め打ちしない（日時の列を足した #342 で、5個から6個になり、この確認だけが落ち続けた #362）。
   // すべての見出しが並べ替えのボタンで、モデル・コース・合計の5個以上あることを確かめる
@@ -170,16 +173,16 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   const order2 = await pg.locator("#table tr[data-run-row]").evaluateAll((els) => els.map((e) => e.getAttribute("data-run-row")).join(","));
   ok(order1 !== order2, "学習結果: 並べ替えができる");
   // 旧URL（runs.html）は、走行結果へ案内する
-  await pg.goto(`${base}/runs.html`);
+  await go(`${base}/runs.html`);
   await pg.waitForFunction(() => /results\.html/.test(location.pathname), null, { timeout: 10000 }).catch(() => {});
   ok(/results\.html/.test(pg.url()), "旧「学習結果」のアドレスは、走行結果へ移る（" + pg.url().split("/").pop() + "）");
 
   // 2c) 学習画面（#143）: ログイン前は、案内だけで、学習の操作（開始ボタン）は出ない。実際の学習・APIの呼び出しは、しない（#25）
-  await pg.goto(`${base}/toio.html`);
+  await go(`${base}/toio.html`);
   await pg.waitForSelector("#toio-status", { timeout: 20000 });
   ok((await pg.locator("#toio-connect").count()) === 1 && (await pg.locator("#toio-link").count()) === 1, "toioとの接続（確認用）: 画面が出る（#174）");
   await pg.waitForSelector("#toio-expect", { timeout: 20000 }).then(() => ok(true, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"), () => ok(false, "toioとの接続（確認用）: 印刷物の確認（期待座標）が出る（#173）"));
-  await pg.goto(`${base}/urban.html`); // 公道モード（#172）: ログイン不要。赤で待ち、青で進み、目的地に着く
+  await go(`${base}/urban.html`); // 公道モード（#172）: ログイン不要。赤で待ち、青で進み、目的地に着く
   await pg.waitForSelector("#urban-summary", { timeout: 20000 });
   ok((await pg.locator("#urban-light").textContent()).includes("赤"), "公道モード: 時刻0は、赤信号");
   ok((await pg.locator("#urban-verdict").textContent()).trim() === "完走（違反なし）", "公道モード: 違反なしで完走する");
@@ -187,7 +190,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await pg.waitForSelector("#cross-summary", { timeout: 20000 }); // 第2弾: 十字路
   ok((await pg.locator("#cross-verdict").textContent()).trim() === "完走（違反なし）", "公道モード（十字路）: 違反なしで完走する");
   ok((await pg.locator(".tabs a.on").textContent()).trim() === "公道", "公道モード: タブが選ばれている");
-  await pg.goto(`${base}/train.html`);
+  await go(`${base}/train.html`);
   await pg.waitForFunction(() => document.querySelector("#login-required") || document.querySelector("#train-unavailable"), null, { timeout: 20000 });
   ok((await pg.locator("#start").count()) === 0, "学習: ログイン前は、学習を始めるボタンが出ない");
   if (await pg.locator("#login-required").count()) {
@@ -196,7 +199,7 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   ok((await pg.locator(".tabs a.on").textContent()).trim() === "学習", "学習: タブが選ばれている");
 
   // 3) 手動運転: 開始でき、操作が反映される
-  await pg.goto(`${base}/play.html`);
+  await go(`${base}/play.html`);
   // ログインが有効な公開版では、ログイン前は、ゲームではなく案内が出る（#55）。無効な版（ローカル）では、そのままゲームが出る
   await pg.waitForFunction(() => document.querySelector("#login-required") || (window.__play && window.__play.course()), null, { timeout: 20000 });
   if (await pg.locator("#login-required").count()) {
