@@ -1,0 +1,35 @@
+# 自動着手のPR（claude/issue-*）のCIが失敗したとき、自動で見届けて、直す（#653）。
+# 中身は、dev-standardsの共通workflow（reusable-claude-pr-watch.yml）である。CIの完了のイベントで起動する。
+# 失敗ログは、ルールで絞って渡す（dev-standards#2532）。関係しそうなファイルの候補も渡す版（#2553）は、v2.309.0 以降。Renovateが版を上げると、効く。
+# 上限は、claude-pickup.yml・claude-repick.yml と同じ（1日10件）。
+# 認証情報（ANTHROPIC_API_KEY・CLAUDE_CODE_OAUTH_TOKEN）が未登録のときは、直さず、人の判断（needs-human）に回す。
+name: Claude PR Watch
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] 同じリポジトリのPRだけを対象にする（共通版が、フォークを除く）
+    workflows: ["CI", "CodeQL"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+  checks: read
+  id-token: write
+
+jobs:
+  watch:
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.308.0
+    with:
+      # サーキットブレーカー（#646）。uses: の版と同じ値にする（Renovateが、同じ版に揃える）
+      self_ref: v2.308.0
+      # 1日（日本時間）に直す件数の上限。claude-pickup.yml・claude-repick.yml と、同じ値にする（#644）
+      daily_limit: "10"
+      # 検査は、自動着手（claude-pickup.yml）と同じ値にする。学習（PPO）は、動かさない（費用がかかるため）
+      node_version: "26"
+      setup_command: npm --prefix frontend ci && python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
+      check_tools: Bash(python3 -m pytest:*),Bash(npm --prefix frontend run lint:*),Bash(npm --prefix frontend run test:*),Bash(npm --prefix frontend run build:*)
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
