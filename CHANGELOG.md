@@ -1,3 +1,10 @@
+# [1.107.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.2...v1.107.0) (2026-12-29)
+
+
+### Features
+
+* **ci:** 自動着手のPRの失敗したCIを、自動で見届けて直す（claude-pr-watch を取り込む） ([2db6d88](https://github.com/uchi-stock/toio-Racing-Lab/commit/2db6d88f2610a9e706269df5d48f0dc9471c7ff8)), closes [#653](https://github.com/uchi-stock/toio-Racing-Lab/issues/653)
+
 ## [1.106.2](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.1...v1.106.2) (2026-12-28)
 
 
