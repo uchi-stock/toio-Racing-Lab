@@ -23,6 +23,18 @@
   - 存在しないパスも、`404.html` が同じ案内を出す
 - 新URLは、CloudFront のドメイン。独自ドメインを使う場合は、後で足す（URLが変わるので、案内ページのリンクも変える）
 
+## 共有用の画像（OGP）
+
+URLをFacebookやXに貼ると、共有用の画像・題名・説明が出る（#671）。
+標準は、dev-standardsの`docs/frontend/ogp-sharing-pattern.md`である。
+
+- タグは、`frontend/`の全HTML（10個）の`<head>`に、直接書く。`og:url`と`og:image`は、正本の新URL（`https://d30ikm157go1ne.cloudfront.net/`）の絶対URLである
+- 画像は、`app/og-image.png`（1200×630の横長）である。プレビューと走行履歴の画面を、2枚並べている。公開URLの直下に出る
+- 画面が大きく変わったときは、`node scripts/generate-og-image.js`で作り直して、コミットする（`frontend/`で`npm ci`済みであること）
+- `frontend/ogp.test.ts`が、全HTMLのタグ・絶対URL・画像の大きさを守る
+- 公開後は、Facebookの「シェアデバッガー」で、「もう一度スクレイピング」をする。Facebookは、前の結果を覚えているため、画像が変わらないことがある（スマホで使える）
+- 旧URL（GitHub Pages）の案内ページ（`legacy-notice/index.html`・`404.html`）にも、同じタグがある。画像は、案内ページだけが配信されるため、新URLの`og-image.png`を指す
+
 ## 1つ前の版へ戻す手順（スマホで）
 
 画面の配信は、`main` へマージするたびに、自動で行う（`cd.yml`）。戻すときは、変更をマージし直す。
