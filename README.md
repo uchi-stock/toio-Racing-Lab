@@ -6,6 +6,8 @@ toioを使った自律走行AIの開発・学習・競技プラットフォー�
 
 > 自分で作ったAIが、現実の世界で走る。
 
+**初めての方へ**: 「toioとは何か」「何ができるか」「最初の一歩」は、[はじめての方へ](docs/getting-started.md)を読む。
+
 ## なぜ作るのか
 
 - AWS DeepRacerのような機械学習の面白さを、手元の実物のtoioで体験できるようにする
@@ -62,7 +64,8 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 
 | 分類 | ドキュメント | 内容 |
 |---|---|---|
-| はじめに | [インセプションデッキ](docs/inception-deck.md) | なぜ作るのか・提供する体験・やらないこと・技術構成・守るべき原則 |
+| はじめに | [はじめての方へ](docs/getting-started.md) | toioとは何か・このアプリでできること・最初の一歩・用語 |
+|  | [インセプションデッキ](docs/inception-deck.md) | なぜ作るのか・提供する体験・やらないこと・技術構成・守るべき原則 |
 |  | [ロードマップ・評価指標・MVP](docs/roadmap-and-evaluation.md) | Pure Pursuitとの比較・評価指標・MVPの定義・開発ロードマップ・将来像 |
 |  | [構成（アーキテクチャ）](docs/architecture.md) | クラウド学習とスマホアプリの構成・処理フロー・コスト・ジョブ状態 |
 |  | [ディレクトリ構成](docs/directory-structure.md) | リポジトリのディレクトリ構成 |
