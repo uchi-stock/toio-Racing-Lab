@@ -1,3 +1,10 @@
+# [1.108.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.107.0...v1.108.0) (2026-12-30)
+
+
+### Features
+
+* **frontend:** add OGP tags and share image ([#674](https://github.com/uchi-stock/toio-Racing-Lab/issues/674)) ([c34cf55](https://github.com/uchi-stock/toio-Racing-Lab/commit/c34cf557ea1f85bb9aba1b7b5e4d78db9dbdd0be)), closes [#671](https://github.com/uchi-stock/toio-Racing-Lab/issues/671)
+
 # [1.107.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.106.2...v1.107.0) (2026-12-29)
 
 
