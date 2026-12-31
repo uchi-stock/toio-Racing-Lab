@@ -1,6 +1,6 @@
 # 画面の配信（S3 + CloudFront）
 
-画面（`app/`）は、S3 + CloudFront で配信する（#50）。標準技術スタックの選定に沿う（`dev-standards/docs/standard-tech-stack.md`）。
+画面（`app/`）は、S3 + CloudFront で配信する（#50）。標準技術スタックの選定に沿う（`dev-standards/docs/intro/standard-tech-stack/README.md`）。
 全体の判断は #49。
 
 ## 構成

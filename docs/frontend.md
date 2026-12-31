@@ -1,7 +1,7 @@
 # 画面（フロントエンド）の構成（#51）
 
 画面は、標準構成の React 19 + Vite + TypeScript + Bootstrap 5.3 に、**1画面ずつ**移している。
-標準の考え方は、`dev-standards/docs/client-only-vite-spa-pattern.md` を参照する。
+標準の考え方は、`dev-standards/docs/frontend/client-only-vite-spa-pattern/README.md` を参照する。
 
 ## 移行の状況
 
