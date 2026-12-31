@@ -1,3 +1,10 @@
+## [1.108.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.108.0...v1.108.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **docs:** dev-standardsの移転先へリンクを直す ([#697](https://github.com/uchi-stock/toio-Racing-Lab/issues/697)) ([b462636](https://github.com/uchi-stock/toio-Racing-Lab/commit/b462636506bcae977a80cd35ba4d9b85a7e967fe))
+
 # [1.108.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.107.0...v1.108.0) (2026-12-30)
 
 
