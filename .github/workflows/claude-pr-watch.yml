@@ -20,10 +20,10 @@ permissions:
 
 jobs:
   watch:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.312.1
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pr-watch.yml@v2.312.2
     with:
       # サーキットブレーカー（#646）。uses: の版と同じ値にする（Renovateが、同じ版に揃える）
-      self_ref: v2.312.1
+      self_ref: v2.312.2
       # 1日（日本時間）に直す件数の上限。claude-pickup.yml・claude-repick.yml と、同じ値にする（#644）
       daily_limit: "10"
       # 検査は、自動着手（claude-pickup.yml）と同じ値にする。学習（PPO）は、動かさない（費用がかかるため）
