@@ -1,7 +1,7 @@
 # 技術構成の判断（標準構成との比較）
 
 アプリの方向性が固まったため、標準構成に沿って、技術構成を見直した（#49・#190）。
-標準は、[`dev-standards/docs/standard-tech-stack.md`](../dev-standards/docs/standard-tech-stack.md)の「選定の考え方」である。
+標準は、[`dev-standards/docs/intro/standard-tech-stack/standard-tech-stack-01.md`](../dev-standards/docs/intro/standard-tech-stack/standard-tech-stack-01.md)の「選定の考え方」である。
 本書は、要素ごとの判断と、標準との差を残す。差には、理由と、見直す条件を添える。
 
 ## 要素ごとの判断
