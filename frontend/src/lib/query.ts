@@ -81,6 +81,29 @@ export const printDir = (v: Version) => {
   return v === 'v5' || v === 'v6' || v === 'v8' ? `print/${v}/` : 'print/'
 }
 
+/**
+ * 古いアドレスを、いまの置き場所へ移す（#631）。アーカイブの画面（k2・v7）は、オーバルと教習所だけになった。
+ * それ以外のコース（鈴鹿・筑波・もてぎ・富士）を指す古いアドレスは、トップ（v9）の同じコース・同じモデルへ移す。
+ * 移す必要が無いときは null。
+ * 使うのは、アーカイブの画面として開く、プレビューと手動運転だけ。情報の画面の ?v=k2 は、コース集の走行データ・印刷用PDFの置き場で、
+ * 画面のリンク（sourceVersion）が作る正しい形なので、移さない。
+ */
+export function legacyCourseRedirect(search: string): string | null {
+  const params = new URLSearchParams(search)
+  const course = params.get('course')
+  if (!course || !isArchiveScreen(parseVersion(params.get('v'))) || ARCHIVED_COURSES.includes(course)) return null
+  params.set('v', DEFAULT_VERSION)
+  return `?${params.toString()}`
+}
+
+/** 古いアドレスなら、履歴に残さず移して true を返す（その画面は、描かない）。画面の入口から、最初に呼ぶ */
+export function redirectLegacyCourse(loc: Pick<Location, 'search' | 'pathname' | 'hash' | 'replace'> = location): boolean {
+  const query = legacyCourseRedirect(loc.search)
+  if (query === null) return false
+  loc.replace(`${loc.pathname}${query}${loc.hash}`)
+  return true
+}
+
 export function buildQuery(version: Version, course: string, model: string): string {
   return new URLSearchParams({ v: version, course, model }).toString()
 }
