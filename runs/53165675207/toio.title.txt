@@ -1,0 +1,1 @@
+toioとの接続（確認用）: Web Bluetoothが無いブラウザ（iOS Safari相当）では、案内を出し、接続は押せない
