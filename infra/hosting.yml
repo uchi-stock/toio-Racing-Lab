@@ -48,8 +48,12 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  # 公開URL（*.cloudfront.net）は、このディストリビューションに付く。消すと、同じURLは取り直せない（#678）。
+  # 論理ID（SiteDistribution）は変えない。変えると、新しいディストリビューションができ、URLが変わる。
   SiteDistribution:
     Type: AWS::CloudFront::Distribution
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
     Properties:
       DistributionConfig:
         Comment: !Sub "${Prefix} site"
