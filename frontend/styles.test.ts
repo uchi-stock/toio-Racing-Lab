@@ -104,6 +104,10 @@ describe('タップ領域44px（#495・#496）', () => {
     expect(styles).toContain('.run-courses .replay-cue {')
   })
 
+  it('見出しの下の「はじめての方へ」のリンクは、44px以上（#682）', () => {
+    expect(styles).toMatch(/\.app-guide \{[^}]*min-height: 44px/)
+  })
+
   it('アンカーチップと印刷カード・入稿条件の開閉部が44px以上', () => {
     expect(styles).toMatch(/\.info-anchors a \{[^}]*min-height: 44px/)
     expect(styles).toContain('.print-card summary, .print-note summary { min-height: 44px;')

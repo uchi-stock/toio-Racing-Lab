@@ -32,6 +32,8 @@ body {
 }
 h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
 .app-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; } /* 見出しと、アカウントのアイコンを、同じ行に（#169） */
+/* 見出しの下の「はじめての方へ」（#682）。見出しより小さく、押せる高さは44px。横幅は文字の分だけ（余白の誤タップを防ぐ） */
+.app-guide { display: flex; align-items: center; width: fit-content; min-height: 44px; font-size: .8rem; color: #8ab4f8; }
 h2 { font-size: .95rem; font-weight: 700; margin: 22px 0 6px; }
 .sub { font-size: .85rem; color: var(--app-muted); margin: 8px 0 10px; min-height: 1.2em; }
 canvas { width: 100%; aspect-ratio: 297 / 210; margin: 0 auto; background: #ffffff; border-radius: 12px; display: block; }

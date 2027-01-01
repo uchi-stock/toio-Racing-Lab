@@ -53,6 +53,18 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
   await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
 })
 
+test('はじめての方へ: 見出しの下にリンクがあり、押せる高さは44px以上。盤面の固定枠は、スクロールしても上端に張り付く（#682）', async ({ page }) => {
+  await page.goto('/')
+  await loaded(page)
+  const link = page.locator('.app-head + a.app-guide')
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', 'https://github.com/uchi-stock/toio-Racing-Lab/blob/main/docs/getting-started.md')
+  expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await expect.poll(async () => (await page.locator('.preview-sticky').boundingBox())?.y).toBe(0)
+  await page.waitForLoadState('networkidle')
+})
+
 test('コース（鈴鹿南コース）: メインのプレビューで再生でき、A3の印刷リンクが出る。アーカイブから固定コースへ戻れる', async ({ page }, testInfo) => {
   await page.goto('/?course=suzuka-south')
   await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)

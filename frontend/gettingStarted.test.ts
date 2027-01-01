@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 // 「はじめての方へ」（docs/getting-started.md。#670）の画面（タブ）の名前を、Shell.tsx の TABS と一致させる。
@@ -26,6 +26,12 @@ describe('はじめての方へ（docs/getting-started.md）', () => {
     for (const heading of ['## 1. toio とは何か', '## 2. このアプリで何ができるか', '## 3. 最初の一歩', '## 4. 実機のtoioがあると', '## 5. 用語']) {
       expect(doc, heading).toContain(heading)
     }
+  })
+
+  it('アプリの見出しの下のリンク（Shell.tsx。#682）の行き先の文書が、実在する', () => {
+    const path = shell.match(/https:\/\/github\.com\/uchi-stock\/toio-Racing-Lab\/blob\/main\/([^'"]+)/)?.[1]
+    expect(path, 'Shell.tsx に、文書へのリンクがある').toBeDefined()
+    expect(existsSync(`../${path}`), path).toBe(true)
   })
 
   it('README の先頭近く（「なぜ作るのか」の前）と、ドキュメント一覧の表から、リンクされている', () => {
