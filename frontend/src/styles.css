@@ -123,6 +123,8 @@ input[type=range] { width: 100%; margin: 12px 0 0; }
   -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scroll-padding-left: 12px;
 }
 .tabs::-webkit-scrollbar { display: none; }
+/* 他のアプリの紹介（#669）。共通部品のリンクを、押せる高さ（44px以上。#625）にする */
+.other-apps a { display: inline-flex; align-items: center; min-height: 44px; }
 .tabs a {
   flex: 0 0 calc((100% - 4px) / 4); min-width: 0; padding: 0 2px; white-space: nowrap; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 10px;
   background: var(--app-surface); color: var(--app-fg); text-decoration: none; font-size: .8rem;
@@ -492,3 +494,29 @@ a.name-link { display: inline-block; padding: 9px 0; }
 .explanation { margin-top: 10px; }
 .explanation button { width: 100%; } /* タップ領域は、全体のbutton（min-height 44px）に合わせて横いっぱい（#495） */
 .explanation-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; line-height: 1.7; margin-top: 8px; }
+
+/* 横向きの全画面（#664）。iPhone（iOS Safari）は、動画以外の要素に、Fullscreen API が使えない。そのため、CSSだけで、盤面を画面全体に広げる。
+   横向きで、高さが低いとき（スマホ）だけ。ほかの要素は隠し、最小の操作（再生・一時停止と、コースの切り替え）だけを、画面の隅に重ねて残す。
+   縦向きに戻すと、この規則が外れて、元の並びに戻る。キャンバスの描き直しは、resize（向きの変更でも起きる）で、再生の部品が行う */
+.preview-screen { display: contents; }
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.preview-screen) { overflow: hidden; padding: 0; max-width: none; }
+  body:has(.preview-screen) :is(.app-head, .app-guide, .tabs, .other-apps) { display: none; }
+  .preview-screen > :not(.preview-sticky, #courses, .ctl-row:has(> #play)) { display: none; }
+  .preview-screen > .preview-sticky {
+    position: fixed; inset: 0; z-index: 50; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .preview-screen .preview-stage { width: auto; }
+  .preview-screen .preview-stage canvas { width: auto; height: min(100dvh, calc(100dvw * 210 / 297)); }
+  /* 最小の操作: 再生・一時停止は左下、コースの切り替えは右側。盤面の左右の余白に置き、走行を隠さない。半透明で、押せる大きさ（44px以上） */
+  .preview-screen > .ctl-row:has(> #play) { position: fixed; z-index: 60; left: max(12px, env(safe-area-inset-left)); bottom: 12px; margin: 0; }
+  .preview-screen > .ctl-row:has(> #play) [data-rate] { display: none; }
+  .preview-screen > .ctl-row:has(> #play) #play { flex: none; min-width: 104px; min-height: 44px; opacity: .85; }
+  .preview-screen > #courses {
+    position: fixed; z-index: 60; right: max(12px, env(safe-area-inset-right)); top: 12px; bottom: 12px; margin: 0;
+    width: 128px; flex-direction: column; flex-wrap: nowrap; overflow-y: auto; padding: 6px;
+    border-radius: 12px; background: rgba(30, 33, 40, .6);
+  }
+  .preview-screen > #courses button { min-height: 44px; flex: none; font-size: .75rem; }
+}

@@ -138,7 +138,8 @@
 PPOの17件は、モデルのファイル（`model.zip`）がこの環境に無いため、筑波サーキットだけ未計測にした。
 モデルのファイルがある環境で計り直すと、PPOの筑波サーキットの計測が埋まる。
 コマンドは、`--rebuild k1 --from v7 --keep-validation --allow-missing-models` である。
-印刷PDFとPure Pursuit系5件の計測がそろったため、コース選択で選べるようにした（#538）。PPO17件は未計測のまま表示する。
+印刷PDFとPure Pursuit系5件の計測がそろったため、コース選択で選べるようにした（#538）。
+PPO17件は、現在の版（k2）から除いた（#633）。k1の計測は、残している。
 
 印刷用のPDFは、`python -m toio_racer.print_course --collection` で生成できる。
 置き場所は、`app/print/collection/tsukuba-circuit-a3.pdf` である。
@@ -170,9 +171,7 @@ PPOの17件は、モデルのファイル（`model.zip`）がこの環境に無�
 - 先読み調整: 完走（5.25秒）。コースアウトは、0回
 
 結果の計り直しは、Pure Pursuit系の5件だけである（既存の3コースの計測値は、変わっていない）。
-PPOの17件は、モデルのファイル（`model.zip`）がこの環境に無いため、コース集（k2）では未計測のままである。
-モデルのファイルがある環境で計り直すと、PPOの計測が埋まる。
-コマンドは、`--rebuild k2 --from v9 --keep-validation --allow-missing-models` である。
+PPOの17件は、モデルのファイル（`model.zip`）が無いため、コース集（k2）から除いた（#633）。
 旧い版（k1。走行制約が無い車両の計測）には、もてぎを足していない。k1は、そのまま残す。
 
 印刷用のPDFは、`python -m toio_racer.print_course --collection` で生成できる。
@@ -188,8 +187,8 @@ PPOの17件は、モデルのファイル（`model.zip`）がこの環境に無�
 - プレビューと手動運転では、メインのコース選択で、鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎを選ぶ。情報の画面は、`?v=k2` として開く。走行結果では、v9と統合したメインの表に、コース集のコースも並ぶ（#431）
 - プレビューと手動運転の `?v=k2` は、アーカイブの画面で、コース集のコースは出さない（#688。詳しくは [frontend.md](frontend.md)）
 - 印刷用のPDFは、`app/print/collection/<コースid>-a3.pdf`。情報の画面に、ボタンが出る
-- 筑波サーキットは、メインのコース選択でも選べる（#538）。PPO17件は未計測と表示する
-- モビリティリゾートもてぎは、メインのコース選択でも選べる（#80・#614）。PPO17件は未計測と表示する
+- 筑波サーキットは、メインのコース選択でも選べる（#538）
+- モビリティリゾートもてぎは、メインのコース選択でも選べる（#80・#614）
 - 鈴鹿サーキットは、標準の固定コース（v9）にも、同じ形で入っている（#339）。鈴鹿南コースは、コース集だけにある
 - 走行結果のメイン画面では、v9の表に統合して出す（#431）。データ自体は、別の版として持ち続ける
 - 結果は、固定コース（v9）の学習・計測の結果を、**学習せずに**、コース集で計り直したもの。学習済みのモデルが、見たことのないコースで走れるかが分かる
@@ -247,6 +246,7 @@ python scripts/trace_course_map.py map02.gif --check   # リポジトリの制�
 5. `python -m toio_racer.simulator.kart_courses` で、`app/results/benchmark_k2.json` を作り直す
 6. `python -m toio_racer.learning.results --rebuild k2 --from v9 --keep-validation` を実行する。全ての結果を、コース集で計り直す。学習はしない。検証は引き継ぐ。1分ほどで終わる
    - PPOのモデルのファイルが無い環境では、`--allow-missing-models` を付ける。モデルが無いPPOは、新しいコースだけ未計測になる（既存の計測は消えない）
+   - モデルが無いAIは、現在の版では載せない。全コースが未計測で登録された場合は、`--drop-unmeasured k2` で除く（[simulator-fixed-courses.md](simulator-fixed-courses.md)）
 7. `python -m toio_racer.print_course --collection` で、印刷用のPDFを作り直す
    - 鈴鹿サーキットの形を変えると、固定コースv9も変わる。結果が比べられなくなるため、変えずに、新しい版を作る
    - PDFはバイナリのため、Museのsnapshot pushでは提出できない。生成したPDFは、別途追加する

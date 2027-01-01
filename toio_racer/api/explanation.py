@@ -123,7 +123,7 @@ class BedrockExplainer:
     テストでは、偽の ``client`` を渡す（AWSへ接続しない）。
     """
 
-    def __init__(self, model_id: str, client=None, *, max_tokens: int = 1000):
+    def __init__(self, model_id: str, client=None, *, max_tokens: int = 2000):
         self.model_id = (model_id or "").strip()
         self._client = client
         self.max_tokens = max_tokens
@@ -142,7 +142,8 @@ class BedrockExplainer:
             res = self._bedrock().converse(
                 modelId=self.model_id,
                 messages=[{"role": "user", "content": [{"text": prompt}]}],
-                inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0.3},
+                # temperatureなどは渡さない（今のモデルは400で断る）。上限には、考える分のトークンも含まれる
+                inferenceConfig={"maxTokens": self.max_tokens},
             )
         except ExplanationUnavailable:
             raise

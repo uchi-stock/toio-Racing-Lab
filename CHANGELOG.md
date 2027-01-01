@@ -1,3 +1,24 @@
+# [1.115.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.114.0...v1.115.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **infra:** CloudFrontのディストリビューションを、スタックの削除・置き換えから守る（[#678](https://github.com/uchi-stock/toio-Racing-Lab/issues/678)） ([04934fb](https://github.com/uchi-stock/toio-Racing-Lab/commit/04934fbbd97ba4b2b2206f66c871917825302067))
+* **train:** 学習の解説が、有効にしても「準備中」のままになる原因を直す（[#168](https://github.com/uchi-stock/toio-Racing-Lab/issues/168)） ([714f425](https://github.com/uchi-stock/toio-Racing-Lab/commit/714f425956a9270ad18874aa4b81a461479bbaf9))
+
+
+### Features
+
+* **preview:** 最後まで再生したら、約1秒止めて、スタートから繰り返す ([ea03594](https://github.com/uchi-stock/toio-Racing-Lab/commit/ea03594b6b822c0123e812e8d99394c1cf779017)), closes [#679](https://github.com/uchi-stock/toio-Racing-Lab/issues/679)
+* **shell:** 全画面の一番下に、ハブの「遊び・ゲーム」の一覧へのリンクを置く ([cf9391f](https://github.com/uchi-stock/toio-Racing-Lab/commit/cf9391f12e54f09ffb160fd549a899ec40742e17)), closes [#669](https://github.com/uchi-stock/toio-Racing-Lab/issues/669)
+
+# [1.114.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.113.0...v1.114.0) (2027-01-01)
+
+
+### Features
+
+* **results:** モデルが無い未計測のAI17件を現在の版（v9・k2）から削除する ([#729](https://github.com/uchi-stock/toio-Racing-Lab/issues/729)) ([a7d03da](https://github.com/uchi-stock/toio-Racing-Lab/commit/a7d03daab9c8eb53c7aff2e6e6428f663e9988ca))
+
 # [1.113.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.112.0...v1.113.0) (2027-01-01)
 
 

@@ -45,6 +45,14 @@ def test_bucket_is_private_and_versioned(template):
     assert template["Resources"]["SiteBucket"]["DeletionPolicy"] == "Retain"
 
 
+def test_distribution_is_retained_so_the_public_url_does_not_disappear(template):
+    """公開URL（CloudFrontのドメイン）は、ディストリビューションを消すと、取り直せない（#678）。"""
+    distributions = {k: r for k, r in template["Resources"].items() if r["Type"] == "AWS::CloudFront::Distribution"}
+    assert list(distributions) == ["SiteDistribution"]  # 論理IDを変えると、別のディストリビューションができ、URLが変わる
+    assert distributions["SiteDistribution"].get("DeletionPolicy") == "Retain"  # スタックを消しても残す
+    assert distributions["SiteDistribution"].get("UpdateReplacePolicy") == "Retain"  # 置き換えでも残す
+
+
 def test_only_this_cloudfront_distribution_can_read_the_bucket(template):
     stmts = template["Resources"]["SiteBucketPolicy"]["Properties"]["PolicyDocument"]["Statement"]
     assert len(stmts) == 1

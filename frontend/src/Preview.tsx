@@ -66,6 +66,7 @@ function Stage(props: StageProps) {
     <ReplayStage
       course={lapData?.course} lap={lapData?.lap} dt={lapData?.dt ?? 0} body={body} real={real}
       loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={stageNotice(props)}
+      loop // プレビューは、最後まで再生したら、約1秒止めて、繰り返す（#679）
     />
   )
 }
@@ -116,7 +117,7 @@ function ModelButtons({ data, runId, setRunId, courseId, fastestAi, fastestRefer
   data: Catalog | null; runId: string; setRunId: (id: string) => void; courseId: string
   fastestAi: Run | null; fastestReference: boolean; fastestActive: boolean; onFastest: () => void
 }) {
-  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並んでいるため、必ず足す（#628）
+  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並ぶことがあるため、必ず足す（#628）
   const extra = fastestAi && data && (fastestReference || !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id))
     ? <FastestAiButton run={fastestAi} active={fastestActive} courseId={courseId} reference={fastestReference} onPlay={onFastest} />
     : undefined
@@ -299,7 +300,7 @@ export default function Preview() {
   }
 
   return (
-    <>
+    <div className="preview-screen">
       <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured, error)}</div>
       <Notices fastestActive={fastest.active} reference={fastest.reference} missingCourse={missingCourse} courseLabel={course?.label} />
       <Stage run={run} course={course} lapData={lapData} loading={loading} error={error} onRetry={retry} body={data?.body ?? 18} real={isRealScale(version)} />
@@ -310,6 +311,6 @@ export default function Preview() {
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, shownCourseId, shownRunId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
       <div id="msg" />
-    </>
+    </div>
   )
 }

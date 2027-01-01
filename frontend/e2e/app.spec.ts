@@ -150,17 +150,18 @@ test('標準のコース: 富士・鈴鹿サーキット・鈴鹿南コース・
   await page.locator('nav.tabs').evaluate((el) => { el.scrollLeft = el.scrollWidth })
   await expect(page.locator('nav.tabs a[href="maze.html"]')).toBeInViewport()
   await expect(page.locator('#results-link')).toHaveCount(0) // 走行履歴は下部タブにあるため、プレビュー中のリンクは無い（#575）
-  // v9のPPOは、モデルのファイルが無いため未計測（#563）。アドレスで開くと、未計測と分かる
-  await page.goto('/?v=v9&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-residual-200k')
-  await expect(page.locator('#unmeasured')).toHaveCount(1)
-  await captureScreenshot(page, testInfo, 'preview-measured-ai', 'プレビュー（v9で未計測のAIを選んだとき）')
+  // モデルが無いAIは、v9から除いた（#633）。旧い版（v8）のプレビューでは、これまでどおり再生できる
+  await page.goto('/?v=v8&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-200k')
+  await expect(page.locator('#sub')).toHaveText(/鈴鹿サーキット: \d+\.\d\d 秒/)
+  await expect(page).toHaveURL(/model=20261223-ppo-lookahead-speed-200k/)
+  await captureScreenshot(page, testInfo, 'preview-measured-ai', 'プレビュー（旧い版（v8）でAIを再生中）')
   await page.waitForLoadState('networkidle')
 })
 
-test('プレビュー: v9で未計測のAIはメインのボタンに出ず、旧い条件（v8）の最速AIが参考として出る。アドレスで開くと未計測と分かる（#438・#563・#628）', async ({ page }, testInfo) => {
+test('プレビュー: v9のメインのボタンは基準だけで、旧い条件（v8）の最速AIが参考として出る。v9に無いAIを指すアドレスは、基準を表示する（#438・#628・#633）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
-  // 未計測の結果は再生できないため、メインのボタンには出さない（#339）。計測済みの基準だけが並ぶ
+  // v9に計測済みのAIは無い（#633）。計測済みの基準だけが並ぶ
   await expect(page.locator('#model button:not(#fastest-ai)')).toHaveCount(2)
   await expect(page.locator('#model button[data-run="20261223-ppo-lookahead-speed-200k"]:not(#fastest-ai)')).toHaveCount(0)
   // 今の版に計測済みのAIが無い間は、旧い条件（v8）の最速AIを、参考として出す（#628）
@@ -175,7 +176,9 @@ test('プレビュー: v9で未計測のAIはメインのボタンに出ず、�
   await expect(page).toHaveURL(/v=v9.*fastest=1/) // 遷移せず、版はv9のまま
   await captureScreenshot(page, testInfo, 'preview-fastest-ai', 'プレビュー（旧い条件の最速AIを再生中）')
   await page.goto('/?v=v9&course=suzuka-circuit&model=20261223-ppo-lookahead-speed-200k')
-  await expect(page.locator('#unmeasured')).toHaveCount(1)
+  await loaded(page)
+  await expect(page).toHaveURL(/model=pure-pursuit/)
+  await expect(page.locator('#unmeasured'), '「未計測」は出ない（#633）').toHaveCount(0)
   await page.waitForLoadState('networkidle')
 })
 
@@ -220,7 +223,14 @@ test('走行履歴: v9とコース集の統合表で、最下部の版のボタ�
   await expect(page.locator('#table th button[data-sort-col="suzuka-south"]')).toHaveCount(1) // コース集も同じ表に
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(0)
   await expect(page.locator('.results-title #help')).toHaveCount(1)
+  // 現在の表は、基準などのPure Pursuit 5件だけで、「未計測」の行は無い（#633）
+  await expect(page.locator('#table tr[data-run-row]')).toHaveCount(5)
+  await expect(page.locator('#table')).not.toContainText('未計測')
+  await expect(page.locator('#table .rank')).toHaveText(['1位', '2位', '3位', '4位', '5位'])
   await captureScreenshot(page, testInfo, 'results-v9', '走行履歴（現在の統合表）', { fullPage: false })
+  // 旧い版（v8）の表は、AIを含む22件のまま（#633）
+  await page.click('#ver button[data-ver="v8"]')
+  await expect(page.locator('#shown-count')).toContainText('全22件中')
   await page.click('#ver button[data-ver="v7"]')
   await page.waitForFunction(() => /v=v7/.test(location.search))
   await expect(page.locator('#table th button[data-sort-col="driving-school"]')).toHaveCount(1)

@@ -5,6 +5,7 @@
 固定コースは版管理（``benchmark.py``）。走行軌跡は ``laps_<版>.json``。モデル（``model.zip``）は版に依らず共通。
 
 ``python -m toio_racer.learning.results --rebuild v2``  # 登録済みの全モデルを、再学習せず、v2のコースで計り直す
+``python -m toio_racer.learning.results --drop-unmeasured v9,k2``  # モデルが無く未計測の結果を、この版の一覧から除く
 
 ``python -m toio_racer.learning.results --resummarize v9``  # 走らせ直さず、保存済みのタイムから、合計・完走数を作り直す（#632）
 
@@ -256,6 +257,20 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *
     return out
 
 
+def drop_unmeasured(version: str, results_dir: Path = RESULTS_DIR) -> list[str]:
+    """``version`` の一覧から、モデルが無く未計測の結果を除く（#633）。戻り値は、除いた結果のID。
+
+    書き換えるのは、``index_<版>.json`` だけ。他の版の一覧と、結果のフォルダ（走行データ）は、変えない。
+    """
+    index_path = Path(results_dir) / f"index_{version}.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    dropped = [r["id"] for r in index["runs"] if r.get("unmeasured")]
+    if dropped:
+        index["runs"] = mark_archived([r for r in index["runs"] if r["id"] not in dropped])
+        index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    return dropped
+
+
 def fill_unmeasured(version: str, source_versions: list[str], results_dir: Path = RESULTS_DIR) -> list[dict]:
     """``version`` の未計測の結果を、同一コースの既存計測で埋める（#468）。
 
@@ -345,6 +360,8 @@ def main(argv=None):
     p.add_argument("--resummarize", metavar="版", help="この版の合計・完走数を、登録済みのコースごとのタイムから作り直す（走らせ直さない）")
     p.add_argument("--fill-unmeasured", metavar="版",
                    help="この版の未計測の結果を、同一コースの既存計測で埋める（--from に元の版をカンマ区切りで指定）")
+    p.add_argument("--drop-unmeasured", metavar="版",
+                   help="この版の一覧から、未計測の結果を除く（版はカンマ区切りで複数指定できる。他の版と走行データは、残す）")
     p.add_argument("--from", dest="source", default="v1", help="--rebuild / --fill-unmeasured の元の版")
     p.add_argument("--keep-validation", action="store_true", help="--rebuild のとき、検証（ランダムなコース）を計り直さず、元の結果を引き継ぐ")
     p.add_argument("--allow-missing-models", action="store_true",
@@ -353,6 +370,11 @@ def main(argv=None):
     if args.resummarize:
         for e in resummarize(args.resummarize):
             print(e["id"], "未計測" if e.get("unmeasured") else json.dumps(e["summary"], ensure_ascii=False))
+        return
+    if args.drop_unmeasured:
+        for version in args.drop_unmeasured.split(","):
+            for run_id in drop_unmeasured(version):
+                print(version, run_id)
         return
     if args.fill_unmeasured:
         for e in fill_unmeasured(args.fill_unmeasured, args.source.split(",")):

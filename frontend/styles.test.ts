@@ -137,3 +137,24 @@ describe('タップ領域44px（#495・#496）', () => {
     expect(styles).toContain('.print-card summary, .print-note summary { min-height: 44px;')
   })
 })
+
+describe('横向きの全画面（#664）', () => {
+  it('向きと高さで切り替える。縦向きの規則は変えない（横向き・高さが低いときだけ効く）', () => {
+    expect(styles).toContain('@media (orientation: landscape) and (max-height: 500px)')
+    expect(styles).toMatch(/\.preview-screen > \.preview-sticky \{\s*position: fixed; inset: 0;/)
+  })
+
+  it('Fullscreen API は使わない（iPhone の Safari では、動画以外の要素に使えない）', () => {
+    const files = ['src/PreviewStage.tsx', 'src/Preview.tsx', 'src/ReplayPlayer.tsx', 'src/StageFrame.tsx']
+    for (const f of files) {
+      expect(readFileSync(f, 'utf-8'), f).not.toMatch(/requestFullscreen|webkitRequestFullscreen|fullscreenElement/)
+    }
+    expect(styles).not.toMatch(/:fullscreen/)
+  })
+
+  it('最小の操作（再生・一時停止、コースの切り替え）は、押せる高さ（44px以上）で、残る', () => {
+    expect(styles).toMatch(/#play \{ flex: none; min-width: 104px; min-height: 44px;/)
+    expect(styles).toMatch(/\.preview-screen > #courses button \{ min-height: 44px;/)
+  })
+})
+

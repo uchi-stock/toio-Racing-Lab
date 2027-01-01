@@ -162,9 +162,23 @@ def test_explanation_is_off_until_a_model_is_chosen_and_limits_match_the_decisio
     policies = {p["PolicyName"]: p["PolicyDocument"]["Statement"]
                 for p in template["Resources"]["ApiRole"]["Properties"]["Policies"]}
     statements = policies["explanation-bedrock"]
-    assert len(statements) == 1 and statements[0]["Action"] == "bedrock:InvokeModel"  # 呼ぶだけ
-    resources = [r["Sub"] for r in statements[0]["Resource"]]
+    assert len(statements) == 2 and all(s["Action"] == "bedrock:InvokeModel" for s in statements)  # 呼ぶだけ
+    resources = [r["Sub"] for s in statements for r in s["Resource"]]
     assert all("bedrock" in r and not r.endswith(":*") for r in resources)
+
+
+def test_explanation_can_use_the_japan_inference_profile_and_nothing_wider(template):
+    """解説（#168）: 東京からは、日本の推論プロファイル（東京・大阪へ振り分け）で呼ぶ。
+
+    大阪の権限が無いと、振り分けられた呼び出しが断られる。大阪は、日本のプロファイル経由に限る。
+    """
+    policies = {p["PolicyName"]: p["PolicyDocument"]["Statement"]
+                for p in template["Resources"]["ApiRole"]["Properties"]["Policies"]}
+    osaka = policies["explanation-bedrock"][1]
+    assert [r["Sub"] for r in osaka["Resource"]] == [
+        "arn:aws:bedrock:ap-northeast-3::foundation-model/anthropic.*"]
+    assert osaka["Condition"]["StringLike"]["bedrock:InferenceProfileArn"] == {
+        "Sub": "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/jp.anthropic.*"}
 
 
 # ---- 利用者の記録（#686） ----
