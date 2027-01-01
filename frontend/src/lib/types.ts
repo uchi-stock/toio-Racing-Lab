@@ -16,6 +16,8 @@ export interface Run {
   name: string
   kind: string
   created: string
+  /** 現在の表で、タイムがコース集（k2）の計測だけにある、固定コースと共通のコース。走行は、コース集のデータを読む（#632） */
+  collectionCourses?: string[]
   summary: { completed: number; courses?: number; total_time: number | null; lap_times?: Record<string, number | null>; respawns?: Record<string, number> }
   action_mode?: string
   reaction?: string

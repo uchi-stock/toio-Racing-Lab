@@ -1,6 +1,8 @@
 // 学習の依頼API（#141）の呼び出しと、画面に出す値の整え方。
 // 費用が出る操作（依頼）は、サーバー側が、ログイン・予算・1日の回数を確認する。ここは、見た目の案内。
 
+import { DEFAULT_VERSION, MAIN_EXCLUDED_COURSES } from './query'
+import { countTimes } from './results'
 import { courseConditionText } from './runs'
 import type { Laps, Run } from './types'
 
@@ -334,13 +336,28 @@ export function courseLabelOfJob(job: Job): string {
   return hit?.label ?? 'コース条件は記録なし'
 }
 
+/**
+ * 固定コースの集計。現在の版（v9）は、走行履歴の表と同じ5コースで数える（#632）。
+ * 以前の学習の記録は、オーバルを含めて数えてあるため、コースごとのタイムから数え直す。タイム自体は、変えない。
+ */
+export function countedFixed(e: Evaluation | null | undefined): FixedSummary | undefined {
+  const f = e?.fixed
+  if (!f || e.version !== DEFAULT_VERSION || !MAIN_EXCLUDED_COURSES.some((id) => id in f.lap_times)) return f
+  const times = Object.entries(f.lap_times).filter(([id]) => !MAIN_EXCLUDED_COURSES.includes(id)).map(([, t]) => t)
+  return { ...f, ...countTimes(times), courses: times.length }
+}
+
 /** 完了した学習の中で、固定コース合計がいちばん速いもののid（#484）。合計が無いものは対象外 */
 export function bestJobId(jobs: Job[]): string | null {
   let best: Job | null = null
+  let bestTotal = Infinity
   for (const j of jobs) {
-    const total = j.evaluation_result?.fixed?.total_time
+    const total = countedFixed(j.evaluation_result)?.total_time
     if (j.status !== 'COMPLETED' || total == null) continue
-    if (!best || total < (best.evaluation_result?.fixed?.total_time ?? Infinity)) best = j
+    if (!best || total < bestTotal) {
+      best = j
+      bestTotal = total
+    }
   }
   return best?.training_id ?? null
 }
@@ -389,7 +406,7 @@ export function formatSeconds(s: number): string {
 
 /** 固定コースの合計タイムと、完走数の見出し。 */
 export function summaryLine(e: Evaluation | null): string {
-  const f = e?.fixed
+  const f = countedFixed(e)
   if (!f) return '結果を計測中です'
   return f.total_time == null ? `完走 ${f.completed}/${f.courses}` : `合計 ${f.total_time.toFixed(1)} 秒（完走 ${f.completed}/${f.courses}）`
 }

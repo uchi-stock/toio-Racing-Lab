@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { ASPECT, makeEdges, makeView, paintCar, paintCourse, paintTrail } from './lib/course'
-import { getJson, loadPlayableCatalog, type Catalog } from './lib/data'
+import { getJson, lapSource, loadPlayableCatalog, type Catalog } from './lib/data'
 import {
   DEFAULT_VEHICLE, DT, createGame, ghostFrame, pickDefaultGhost, prepareTrack, resultLines, startGame, stepGame, timeText,
   type Game, type Ghost, type Line, type Phase,
 } from './lib/play'
-import { ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, sourceVersion, type Version } from './lib/query'
+import { ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MM_PER_UNIT, collectionSwitch, type Version } from './lib/query'
 import { playStartTone, startSignal } from './lib/startSignal'
 import type { Laps } from './lib/types'
 import { Pad, snapPadValue } from './PlayPad'
@@ -71,11 +71,11 @@ function useGhost(catalog: Catalog | null, courseId: string, ghostId: string, ve
     if (!catalog || !courseId) return
     let alive = true
     ghostRef.current = null // 読み込む間、前のコースのゴーストを、走らせない
-    const source = sourceVersion(version, courseId)
-    const key = `${ghostId}:${source}`
     const run = catalog.runs.find((r) => r.id === ghostId)
+    const source = lapSource(version, courseId, run)
+    const key = `${ghostId}:${source}`
     ;(async () => {
-      if (!run || run.unmeasured) return null // 未計測（#339）は、走りのデータが無い
+      if (!run || run.unmeasured || run.unmeasuredCourses?.includes(courseId)) return null // 未計測（#339）は、走りのデータが無い
       let laps = lapsCache.current[key]
       if (!laps) {
         laps = await getJson<Laps>(`results/${run.id}/laps_${source}.json`)

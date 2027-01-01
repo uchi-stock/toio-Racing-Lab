@@ -159,7 +159,7 @@ def test_measure_runs_the_fixed_and_validation_courses_for_real_with_pure_pursui
                       training_config={"timesteps": 1000, "action_mode": "discrete", "reaction": "none", "seed": 0})
     evaluation, laps = measure_with_factory(pure_pursuit_factory, job)
     fixed = evaluation["fixed"]
-    assert fixed["courses"] == 6 and set(fixed["lap_times"]) == {"oval", "fuji", "suzuka-circuit", "suzuka-south", "tsukuba-circuit", "mobility-resort-motegi"} and fixed["completed"] >= 1
+    assert fixed["courses"] == 5 and set(fixed["lap_times"]) == {"oval", "fuji", "suzuka-circuit", "suzuka-south", "tsukuba-circuit", "mobility-resort-motegi"} and fixed["completed"] >= 1
     assert evaluation["validation"]["episodes"] == 2 and "wide" in evaluation["validation"] and "same" in evaluation["validation"]
     assert evaluation["version"] == "v9"
     assert laps["dt"] > 0 and set(laps["laps"]) == set(fixed["lap_times"])

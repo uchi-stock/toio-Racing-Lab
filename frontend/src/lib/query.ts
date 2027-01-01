@@ -16,7 +16,7 @@ export const ARCHIVE_VERSIONS: Version[] = ['v8', 'v7', 'v6', 'v5', 'v4', 'v3', 
 export const isArchiveVersion = (v: Version): boolean => ARCHIVE_VERSIONS.includes(v)
 /** コース集（k2）にだけあるコース。メイン（v9）のプレビューに足し、走行はk2のデータを読む（#431・#452） */
 export const COLLECTION_ONLY_COURSES = ['suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'] // 鈴鹿南はメインのプレビューにも出す。いずれも走行データはコース集（k2）、印刷PDFはコース集のものを使う（#452・#527・#603）
-/** メイン（v9）のプレビューに出さないコース。オーバルは、アーカイブ（?v=k2）にある（#452）。プレビューの読み込み・走行履歴のリンクが、この決まりを共有する（#626） */
+/** メイン（v9）に出さないコース。オーバルは、アーカイブ（?v=k2）にある（#452）。プレビューの読み込み・走行履歴の表と合計・学習の結果の合計が、この決まりを共有する（#626・#632） */
 export const MAIN_EXCLUDED_COURSES = ['oval']
 /** アーカイブの画面か（?v=k2 と ?v=v7。走行履歴の版のボタンで開く、ほかの旧版は含まない。#688） */
 export const isArchiveScreen = (version: Version): boolean => version === COLLECTION_VERSION || version === ARCHIVE_VERSION

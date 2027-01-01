@@ -160,7 +160,7 @@ def test_save_run_stores_the_adaptive_kind_with_its_settings_and_the_trace(tmp_p
     e = save_run("ad", "Adaptive Pure Pursuit", "adaptive_pure_pursuit", adaptive_pure_pursuit_factory, results_dir=tmp_path,
                  meta={"controller": settings})
     assert e["kind"] == "adaptive_pure_pursuit" and e["action_mode"] == "continuous" and e["controller"] == settings
-    assert e["summary"]["completed"] == 3
+    assert e["summary"]["completed"] == 2  # オーバルは、走らせるが、合計・完走数には入れない（#632）
     laps = json.loads((tmp_path / "ad" / f"laps_{benchmark.VERSION}.json").read_text(encoding="utf-8"))
     for lap in laps["laps"].values():  # 走行ログ（先読み距離・曲率）が残り、画面の再生が読む形（frames）は、そのまま
         assert set(lap["trace"]) == {"dt", "lookahead", "curvature", "speed"} and len(lap["trace"]["lookahead"]) > 10

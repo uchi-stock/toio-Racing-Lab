@@ -11,8 +11,11 @@ const course = (id: string, label: string) => ({
   id, label, width: 20, length: 300, min_radius_ratio: 1.2, note: `${label}の説明`,
   centerline: [[0, 0], [100, 0], [100, 40], [0, 40]],
 })
+// 現在の版は、コースごとのタイムから合計を数える（#632）。完走した本数に、合計を割り振る
+const lapTimes = (completed: number, total: number | null) => (total == null ? {}
+  : Object.fromEntries(['fuji', 'suzuka-circuit', 'suzuka-south'].map((id, i) => [id, i < completed ? total / completed : null])))
 const run = (id: string, name: string, kind: string, completed: number, total: number | null): Run => ({
-  id, name, kind, created: '2026-12-22T00:00:00+00:00', summary: { completed, total_time: total },
+  id, name, kind, created: '2026-12-22T00:00:00+00:00', summary: { completed, total_time: total, lap_times: lapTimes(completed, total) },
   timesteps: 1000, train_seconds: 5, seed: 1, action_mode: 'continuous', reaction: 'none',
 })
 
@@ -104,5 +107,25 @@ describe('旧い条件の最速AIを、参考として出す（#628）', () => {
     await waitFor(() => expect(document.querySelector('#model')).not.toBeNull())
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(document.querySelector('#fastest-ai')).toBeNull()
+  })
+})
+
+describe('現在の版で、そのコースだけ計測が無いモデル（#632）', () => {
+  it('走行を読みに行かず、「未計測」と出す。計測のあるコースは、再生できる', async () => {
+    const only = { ...run('pure-pursuit', 'Pure Pursuit（基準）', 'pure_pursuit', 1, 5), summary: { completed: 1, total_time: 5, lap_times: { fuji: 5 } } }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: { fuji: lap } }
+      if (url.includes('index_')) body = { runs: [only] }
+      else if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース')], vehicle: { body: 23 } }
+      else if (url.includes('benchmark_')) body = { courses: [course('fuji', '富士スピードウェイ')], vehicle: { body: 23 } }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    history.replaceState(null, '', '/?v=v9&course=suzuka-south&model=pure-pursuit')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#unmeasured')?.textContent).toContain('未計測'))
+    expect(document.querySelector('#sub')?.textContent).toBe('Pure Pursuit（基準） ／ 鈴鹿南コース: 未計測')
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_'))).toBe(false)
+    await userEvent.click(document.querySelector('#courses button[data-id="fuji"]') as HTMLElement)
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
   })
 })

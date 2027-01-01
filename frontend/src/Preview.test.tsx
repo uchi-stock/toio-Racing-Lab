@@ -10,8 +10,11 @@ const course = (id: string, label: string) => ({
   id, label, width: 20, length: 300, min_radius_ratio: 1.2, note: `${label}の説明`,
   centerline: [[0, 0], [100, 0], [100, 40], [0, 40]],
 })
+// 現在の版は、コースごとのタイムから合計を数える（#632）。完走した本数に、合計を割り振る
+const lapTimes = (completed: number, total: number | null) => (total == null ? {}
+  : Object.fromEntries(['fuji', 'suzuka-south', 'suzuka-circuit'].map((id, i) => [id, i < completed ? total / completed : null])))
 const run = (id: string, name: string, kind: string, completed: number, total: number | null): Run => ({
-  id, name, kind, created: '2026-12-22T00:00:00+00:00', summary: { completed, total_time: total },
+  id, name, kind, created: '2026-12-22T00:00:00+00:00', summary: { completed, total_time: total, lap_times: lapTimes(completed, total) },
   timesteps: 1000, train_seconds: 5, seed: 1, action_mode: 'continuous', reaction: 'none',
 })
 
@@ -61,6 +64,12 @@ describe('Preview', () => {
   it('コースとモデルを、別々に選べ、選択がアドレスに反映される', async () => {
     const user = userEvent.setup()
     history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
+    // コース別タイムが無いデータ（合計を添える）にする
+    const plain = { runs: index.runs.map((r) => ({ ...r, summary: { ...r.summary, lap_times: undefined } })) }
+    const base = vi.mocked(fetch).getMockImplementation() as (url: string) => Promise<Response>
+    vi.mocked(fetch).mockImplementation((url) => (String(url).includes('index_')
+      ? Promise.resolve({ ok: true, status: 200, json: async () => plain } as Response)
+      : base(String(url))))
     render(<Preview />)
     await waitFor(() => expect(document.querySelectorAll('#courses button')).toHaveLength(2))
     expect(document.querySelector('#model [aria-checked="true"]')?.getAttribute('data-run')).toBe('pure-pursuit')

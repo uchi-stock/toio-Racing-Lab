@@ -7,6 +7,8 @@
 ``python -m toio_racer.learning.results --rebuild v2``  # 登録済みの全モデルを、再学習せず、v2のコースで計り直す
 ``python -m toio_racer.learning.results --drop-unmeasured v9,k2``  # モデルが無く未計測の結果を、この版の一覧から除く
 
+``python -m toio_racer.learning.results --resummarize v9``  # 走らせ直さず、保存済みのタイムから、合計・完走数を作り直す（#632）
+
 ``python -m toio_racer.learning.results --baseline``  # Pure Pursuitを基準として登録
 ``python -m toio_racer.learning.results --model models/x/model.zip --name my_racer``
 """
@@ -106,7 +108,7 @@ def measure_fixed(policy_factory, version: str, action_mode: str, reaction: str,
     クラウド学習だけ、鈴鹿南コースを足したコース一覧を渡す（#476）。
     """
     courses = courses or benchmark.load(benchmark.path_for(version))
-    result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction)
+    result = benchmark.run_benchmark(policy_factory, courses=courses, action_mode=action_mode, reaction=reaction, version=version)
     laps = {
         cid: {
             "completed": lap["completed"], "lap_time": lap["lap_time"], "respawns": lap["respawns"], "frames": lap["frames"],
@@ -188,10 +190,15 @@ def _register(results_dir: Path, version: str, entry: dict) -> None:
     index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _course_count(version: str) -> int:
+    """その版の固定コースのうち、集計に入れる本数。"""
+    return len(benchmark.counted_ids([c["id"] for c in benchmark.load(benchmark.path_for(version))], version))
+
+
 def _unmeasured_entry(old: dict, version: str) -> dict:
     """モデルが無く、``version`` を計測できない結果の登録内容（#339）。設定・検証は残し、タイムは空にする。画面は「未計測」と出す。"""
     entry = {k: v for k, v in old.items() if k != "archived"}
-    entry["summary"] = {"completed": 0, "courses": len(benchmark.load(benchmark.path_for(version))), "total_time": None,
+    entry["summary"] = {"completed": 0, "courses": _course_count(version), "total_time": None,
                         "lap_times": {}, "respawns": {}}
     entry["unmeasured"] = True
     return entry
@@ -221,7 +228,7 @@ def rebuild(version: str, source: str = "v1", results_dir: Path = RESULTS_DIR, *
         if allow_missing_models and old["kind"] == "ppo" and not (run_dir / "model.zip").exists():
             entry = registered.get(old["id"]) or _unmeasured_entry(old, version)
             # コースが増えた版では、計測済みのタイムを残したまま、コース数だけ今の数に合わせる（増えた分は未計測。#80）
-            entry = {**entry, "summary": {**entry["summary"], "courses": len(benchmark.load(benchmark.path_for(version)))}}
+            entry = {**entry, "summary": {**entry["summary"], "courses": _course_count(version)}}
             _register(results_dir, version, entry)
             out.append(entry)
             continue
@@ -310,10 +317,7 @@ def fill_unmeasured(version: str, source_versions: list[str], results_dir: Path 
                 raise ValueError(f"{entry['id']} の走行データの時間刻みが、コースごとに違う")
             dt, laps[cid] = found
         times = {cid: lap["lap_time"] for cid, lap in laps.items()}
-        done = [t for t in times.values() if t is not None]
-        new = {**entry, "summary": {"completed": len(done), "courses": len(laps),
-                                    "total_time": round(sum(done), 2) if done else None, "lap_times": times,
-                                    "respawns": {cid: lap["respawns"] for cid, lap in laps.items()}}}
+        new = {**entry, "summary": benchmark.summarize(times, {cid: lap["respawns"] for cid, lap in laps.items()}, version)}
         new.pop("unmeasured", None)
         filled.append((new, {"dt": dt, "laps": laps}))
     for new, payload in filled:  # 全件そろってから書く（途中まで埋まった状態を作らない）
@@ -321,6 +325,22 @@ def fill_unmeasured(version: str, source_versions: list[str], results_dir: Path 
             json.dumps(payload, separators=(",", ":")), encoding="utf-8")
         _register(results_dir, version, new)
     return [new for new, _ in filled]
+
+
+def resummarize(version: str, results_dir: Path = RESULTS_DIR) -> list[dict]:
+    """``version`` の結果の集計（完走数・コース数・合計）を、登録済みのコースごとのタイムから作り直す（#632）。
+
+    走らせ直さない。コースごとのタイムと、走行データ（``laps_<版>.json``）は、変えない。
+    """
+    index_path = Path(results_dir) / f"index_{version}.json"
+    index = json.loads(index_path.read_text(encoding="utf-8"))
+    for run in index["runs"]:
+        s = run["summary"]
+        run["summary"] = {**s, **benchmark.summarize(s.get("lap_times", {}), s.get("respawns", {}), version),
+                          "courses": _course_count(version)}
+    index["runs"] = mark_archived(index["runs"])
+    index_path.write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    return index["runs"]
 
 
 def _today() -> str:
@@ -337,6 +357,7 @@ def main(argv=None):
     p.add_argument("--action-mode", choices=list(ACTION_MODES), default="continuous")
     p.add_argument("--reaction", choices=["none", "fast", "human"], default="none", help="反応の速さ")
     p.add_argument("--rebuild", metavar="版", help="登録済みの全結果を、この版のコースで計り直す（学習はしない）")
+    p.add_argument("--resummarize", metavar="版", help="この版の合計・完走数を、登録済みのコースごとのタイムから作り直す（走らせ直さない）")
     p.add_argument("--fill-unmeasured", metavar="版",
                    help="この版の未計測の結果を、同一コースの既存計測で埋める（--from に元の版をカンマ区切りで指定）")
     p.add_argument("--drop-unmeasured", metavar="版",
@@ -346,6 +367,10 @@ def main(argv=None):
     p.add_argument("--allow-missing-models", action="store_true",
                    help="--rebuild のとき、model.zip が無いPPOの結果を、「未計測」として登録する（計測済みなら、そのまま残す）")
     args = p.parse_args(argv)
+    if args.resummarize:
+        for e in resummarize(args.resummarize):
+            print(e["id"], "未計測" if e.get("unmeasured") else json.dumps(e["summary"], ensure_ascii=False))
+        return
     if args.drop_unmeasured:
         for version in args.drop_unmeasured.split(","):
             for run_id in drop_unmeasured(version):

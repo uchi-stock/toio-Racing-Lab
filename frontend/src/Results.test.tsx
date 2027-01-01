@@ -68,7 +68,7 @@ describe('Results（走行履歴: タイム表の部分）', () => {
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
     expect(container.querySelector('#ver button[data-ver="v9"]')?.classList.contains('on')).toBe(true) // 版のボタンは最下部（#439）
     const heads = [...container.querySelectorAll('#table th')].map((e) => e.textContent?.replace(/ [▲▼]$/, ''))
-    expect(heads).toEqual(['モデル', 'オーバル', '富士スピードウェイ', '鈴鹿南コース', '合計', '日時']) // 全パターンを1つの表に
+    expect(heads).toEqual(['モデル', '富士スピードウェイ', '鈴鹿南コース', '合計', '日時']) // 1つの表に。オーバルの列は無い（#632）
     expect(container.querySelector('#archive-link')).toBeNull() // アーカイブ欄は削除（#439）
     expect(container.querySelector('nav.tabs a[href="results.html"]')?.textContent).toBe('走行履歴') // 走行履歴は下部タブに戻した（#558）
     const title = container.querySelector('.results-title') as HTMLElement

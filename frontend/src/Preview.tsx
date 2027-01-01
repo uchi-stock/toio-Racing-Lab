@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, splitRuns, type Catalog } from './lib/data'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getJson, lapSource, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { ARCHIVED_COURSES, ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, PREVIOUS_VERSION, sourceVersion, type Version } from './lib/query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, buildQuery, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, PREVIOUS_VERSION, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
 import { CourseButtons, CourseUnmeasuredNotice, ReplayStage } from './PreviewStage'
@@ -49,15 +49,23 @@ interface StageProps {
   real: boolean
 }
 
+/** 現在の表の結果で、そのコースだけ計測が無いか（走行のデータは、読みに行かない） */
+const courseMissing = (run: Run | undefined, courseId: string | undefined): boolean => !!courseId && !!run?.unmeasuredCourses?.includes(courseId)
+
+/** 走行が無いときの案内。モデルごと未計測か、そのコースだけ未計測か */
+function stageNotice({ run, course, lapData, loading, error }: StageProps) {
+  if (run?.unmeasured) return <UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} />
+  const noLap = !error && !loading && !!lapData && !lapData.lap
+  return noLap || courseMissing(run, course?.id) ? <CourseUnmeasuredNotice /> : undefined
+}
+
 /** 走行の再生。計測していないモデルでは、その案内。切替中は読み込み中表示で、旧走行を再生しない（#477） */
-function Stage({ run, course, lapData, loading, error, onRetry, body, real }: StageProps) {
-  let unmeasured
-  if (run?.unmeasured) unmeasured = <UnmeasuredNotice runId={run.id} courseId={course?.id ?? ''} />
-  else if (!error && !loading && lapData && !lapData.lap) unmeasured = <CourseUnmeasuredNotice />
+function Stage(props: StageProps) {
+  const { lapData, loading, error, onRetry, body, real } = props
   return (
     <ReplayStage
       course={lapData?.course} lap={lapData?.lap} dt={lapData?.dt ?? 0} body={body} real={real}
-      loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={unmeasured}
+      loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={stageNotice(props)}
       loop // プレビューは、最後まで再生したら、約1秒止めて、繰り返す（#679）
     />
   )
@@ -121,35 +129,32 @@ function ModelButtons({ data, runId, setRunId, courseId, fastestAi, fastestRefer
   )
 }
 
-/** AI最速ボタンの最速AI。source は、その走行を読む版。reference が真なら、旧い条件（v8）の参考（#628） */
+/** AI最速ボタンの最速AI。source は、その走行を読む版（現在の版は、コースごとに lapSource で決まる）。reference が真なら、旧い条件（v8）の参考（#628） */
 interface FastestAi { run: Run; bench: Course[]; source: Version; reference: boolean }
 
 /**
- * AI最速ボタン用に、コース集（k2）の計測から最速AIとコース形状を読む（v9だけ。読めなくても、プレビュー自体は出す。#438・#464）。
- * コース集にも今の版にも、計測済みのAIが1件も無いときだけ、旧い条件（v8）の最速AIを、参考として出す。
+ * AI最速ボタン用の最速AI（v9だけ。#438・#464）。走行履歴と同じ5コースの合計で選ぶ（#632）。
+ * 今の版（コース集を含む）に、計測済みのAIが1件も無いときだけ、旧い条件（v8）の最速AIを、参考として出す（読めなくても、プレビュー自体は出す）。
  * 後から、今の版で計測済みのAIが現れたら、参考は出なくなり、通常の最速ボタンに入れ替わる（#628）。
  */
 function useFastestAi(version: Version, data: Catalog | null): FastestAi | null {
-  const [fastestAi, setFastestAi] = useState<FastestAi | null>(null)
+  const [previous, setPrevious] = useState<FastestAi | null>(null)
+  const current = useMemo<FastestAi | null>(() => {
+    const run = version === DEFAULT_VERSION && data ? pickFastestAiRun(data.runs) : undefined
+    return run && data ? { run, bench: data.bench, source: DEFAULT_VERSION, reference: false } : null
+  }, [version, data])
   useEffect(() => {
-    if (version !== DEFAULT_VERSION || !data) return
+    if (version !== DEFAULT_VERSION || !data || current) return
     let alive = true
-    const currentHasAi = data.runs.some((r) => !r.unmeasured && pickFastestAiRun([r]))
-    const find = async (): Promise<FastestAi | null> => {
-      const collection = await loadCatalog(COLLECTION_VERSION)
-      const run = pickFastestAiRun(collection.runs)
-      if (run) return { run, bench: collection.bench, source: COLLECTION_VERSION, reference: false }
-      if (currentHasAi) return null
-      const previous = await loadCatalog(PREVIOUS_VERSION)
-      const old = pickFastestAiRun(previous.runs.filter((r) => !r.unmeasured))
-      return old ? { run: old, bench: previous.bench, source: PREVIOUS_VERSION, reference: true } : null
-    }
-    find()
-      .then((found) => { if (alive && found) setFastestAi(found) })
+    loadCatalog(PREVIOUS_VERSION)
+      .then((c) => {
+        const old = pickFastestAiRun(c.runs.filter((r) => !r.unmeasured))
+        if (alive && old) setPrevious({ run: old, bench: c.bench, source: PREVIOUS_VERSION, reference: true })
+      })
       .catch((e) => console.error(e))
     return () => { alive = false }
-  }, [version, data])
-  return fastestAi
+  }, [version, data, current])
+  return current ?? previous
 }
 
 /**
@@ -176,7 +181,7 @@ function useFastestPlay(version: Version, initial: URLSearchParams, data: Catalo
   }
   return {
     fastestAi, active, run: active ? fastestAi.run : undefined, course, play, selectCourse, stop: () => setOn(false),
-    source: fastestAi?.source ?? COLLECTION_VERSION, reference: !!fastestAi?.reference,
+    source: fastestAi?.source ?? DEFAULT_VERSION, reference: !!fastestAi?.reference,
   }
 }
 
@@ -226,7 +231,7 @@ function useLap({ version, run, course, runId, courseId, shownRunId, shownCourse
     const q = new URLSearchParams(buildQuery(version, shownCourseId, shownRunId))
     if (fastestActive) q.set('fastest', '1')
     history.replaceState(null, '', `?${q.toString()}`)
-    if (run.unmeasured && !fastestActive) return // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
+    if ((run.unmeasured && !fastestActive) || courseMissing(run, course.id)) return // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
     let alive = true
     const key = `${shownRunId}:${source}`
     const load = cache.current[key] ? Promise.resolve(cache.current[key])
@@ -245,6 +250,12 @@ function shownLapData(lapData: LapData | null, runId: string, course: Course | u
   return lapData?.runId === runId && lapData.course === course && lapData.source === source ? lapData : null
 }
 
+/** そのコースが未計測か・走行を読み込み中か。未計測のコースは、読みに行かないので、読み込み中にしない */
+function lapState(run: Run | undefined, courseId: string, shown: LapData | null) {
+  const missing = courseMissing(run, courseId)
+  return { courseUnmeasured: missing || (!!shown && !shown.lap), loading: !run?.unmeasured && !missing && !shown }
+}
+
 /** 画面に出すモデル・コース（最速AIの再生中はそちら）。選択の操作もここで束ねる */
 function useShown(version: Version, initial: URLSearchParams, catalog: ReturnType<typeof useCatalog>) {
   const { data, runId, setRunId, courseId, setCourseId, setError, reloadKey } = catalog
@@ -253,7 +264,7 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
   const run = fastest.run ?? data?.runs.find((r) => r.id === runId)
   const shownRunId = run?.id ?? runId
   const shownCourseId = course?.id ?? courseId
-  const source = fastest.active ? fastest.source : sourceVersion(version, courseId)
+  const source = lapSource(fastest.active ? fastest.source : version, shownCourseId, run)
   // 毎描画で変わる関数を渡すと、走行読み込みが繰り返されて画面が固まるため、固定する
   const onError = useCallback(() => setError(true), [setError])
   const lapData = useLap({
@@ -262,10 +273,8 @@ function useShown(version: Version, initial: URLSearchParams, catalog: ReturnTyp
   })
   const shown = shownLapData(lapData, shownRunId, course, source)
   const shownLap = shown?.lap
-  const courseUnmeasured = !!shown && !shown.lap
-  const loading = !run?.unmeasured && !shown
   return {
-    fastest, course, run, shownRunId, shownCourseId, source, lapData: shown, shownLap, courseUnmeasured, loading,
+    fastest, course, run, shownRunId, shownCourseId, source, lapData: shown, shownLap, ...lapState(run, shownCourseId, shown),
     selectCourse: (id: string) => { setError(false); catalog.clearMissingCourse(); fastest.selectCourse(id, setCourseId) },
     selectRun: (id: string) => { setError(false); fastest.stop(); setRunId(id) },
     playFastest: () => { setError(false); fastest.play() },

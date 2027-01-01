@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, previewCourses, resolveSelection, resultsUrl, type Catalog } from './data'
+import { lapSource, loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, previewCourses, resolveSelection, resultsUrl, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -54,10 +54,10 @@ describe('resolveSelection', () => {
 describe('mergeCatalogs（v9とコース集の統合。#431）', () => {
   const course = (id: string) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] as [number, number][] })
   const main: Catalog = {
-    bench: [course('oval'), course('suzuka-circuit')], body: 23,
+    bench: [course('fuji'), course('suzuka-circuit')], body: 23,
     runs: [
       { id: 'ai', name: 'AI', kind: 'ppo', created: '2026-12-22T00:00:00+00:00', unmeasured: true, summary: { completed: 0, courses: 2, total_time: null, lap_times: {} } },
-      { id: 'pp', name: 'PP', kind: 'pure_pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 15, lap_times: { oval: 5, 'suzuka-circuit': 10 } } },
+      { id: 'pp', name: 'PP', kind: 'pure_pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 15, lap_times: { fuji: 5, 'suzuka-circuit': 10 } } },
     ],
   }
   const collection: Catalog = {
@@ -69,16 +69,38 @@ describe('mergeCatalogs（v9とコース集の統合。#431）', () => {
   }
   it('コースは重ならない全パターン、結果は同じidを1行にまとめ、未計測のコースを分ける', () => {
     const merged = mergeCatalogs(main, collection)
-    expect(merged.bench.map((c) => c.id)).toEqual(['oval', 'suzuka-circuit', 'suzuka-south'])
+    expect(merged.bench.map((c) => c.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south'])
     expect(merged.runs).toHaveLength(2)
     const ai = merged.runs[0]
     expect(ai.unmeasured).toBe(false)
-    expect(ai.unmeasuredCourses).toEqual(['oval'])
+    expect(ai.unmeasuredCourses).toEqual(['fuji'])
     expect(ai.summary).toMatchObject({ completed: 1, courses: 3, total_time: 8 })
-    expect(ai.summary.lap_times).toEqual({ oval: null, 'suzuka-circuit': null, 'suzuka-south': 8 })
+    expect(ai.summary.lap_times).toEqual({ fuji: null, 'suzuka-circuit': null, 'suzuka-south': 8 })
     const pp = merged.runs[1]
     expect(pp.unmeasuredCourses).toEqual([])
     expect(pp.summary).toMatchObject({ completed: 3, courses: 3, total_time: 24 })
+  })
+  it('共通のコースの計測が、コース集にだけあるときは、走行もコース集のデータを読む（#632）', () => {
+    const merged = mergeCatalogs(main, collection)
+    const row = (id: string) => merged.runs.find((r) => r.id === id)
+    expect(lapSource('v9', 'suzuka-south', row('pp'))).toBe('k2')
+    expect(lapSource('v9', 'suzuka-circuit', row('pp'))).toBe('v9')
+    const only = mergeCatalogs(
+      { ...main, runs: [{ ...main.runs[0], summary: { completed: 0, total_time: null, lap_times: {} } }] },
+      { ...collection, runs: [{ ...collection.runs[0], summary: { completed: 1, total_time: 7, lap_times: { 'suzuka-circuit': 7 } } }] },
+    )
+    expect(lapSource('v9', 'suzuka-circuit', only.runs[0])).toBe('k2')
+  })
+  it('オーバルは、列にも合計・完走数にも入れない。合計は、残る5コースの数字の足し算（#632）', () => {
+    const five = ['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi']
+    const row = (lap_times: Record<string, number>): Run => ({ id: 'pp', name: 'PP', kind: 'pure_pursuit', created: '2026-12-22T00:00:00+00:00', summary: { completed: 0, total_time: null, lap_times } })
+    const merged = mergeCatalogs(
+      { body: 23, bench: ['oval', 'fuji', 'suzuka-circuit'].map(course), runs: [row({ oval: 5.35, fuji: 7.9, 'suzuka-circuit': 11.7 })] },
+      { body: 23, bench: ['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi'].map(course), runs: [row({ 'suzuka-south': 12.2, 'suzuka-circuit': 11.7, 'tsukuba-circuit': 11, 'mobility-resort-motegi': 12.3 })] },
+    )
+    expect(merged.bench.map((c) => c.id)).toEqual(five)
+    expect(Object.keys(merged.runs[0].summary.lap_times ?? {})).toEqual(five)
+    expect(merged.runs[0].summary).toMatchObject({ completed: 5, courses: 5, total_time: 55.1 })
   })
 })
 
@@ -87,7 +109,7 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
   const benchOf = (ids: string[]) => ({ courses: ids.map((id) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })), vehicle: { body: 23 } })
   const mockFetch = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const version = /_(v7|v9|k2)\.json/.exec(url)?.[1]
-    let body: unknown = { runs: [{ id: `run-${version}` }] }
+    let body: unknown = { runs: [{ id: `run-${version}`, summary: { lap_times: {} } }] }
     if (url.includes('benchmark_v9')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
     else if (url.includes('benchmark_k2')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi'])
     else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
@@ -97,6 +119,22 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
     mockFetch()
     const c = await loadPlayableCatalog('v9')
     expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'])
+  })
+  it('AI最速と、初めに見せるモデルは、オーバルを除いた5コースの合計で選ぶ（#632）', async () => {
+    const ai = (id: string, lap_times: Record<string, number>) => ({ id, name: id, kind: 'ppo', created: '2026-12-22T00:00:00+00:00', summary: { completed: Object.keys(lap_times).length, total_time: Object.values(lap_times).reduce((a, b) => a + b, 0), lap_times } })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown
+      if (url.includes('benchmark_v9')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
+      else if (url.includes('benchmark_k2')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi'])
+      // oval-fast は、オーバルを含む3コースでは速いが、5コースでは遅い
+      else if (url.includes('index_v9')) body = { runs: [ai('oval-fast', { oval: 1, fuji: 6, 'suzuka-circuit': 6 }), ai('five-fast', { oval: 20, fuji: 5, 'suzuka-circuit': 5 })] }
+      else body = { runs: ['oval-fast', 'five-fast'].map((id) => ai(id, { 'suzuka-south': 5, 'suzuka-circuit': 5, 'tsukuba-circuit': 5, 'mobility-resort-motegi': 5 })) }
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    const c = await loadPlayableCatalog('v9')
+    expect(c.runs.map((r) => r.summary.total_time)).toEqual([27, 25])
+    expect(pickFastestAiRun(c.runs)?.id).toBe('five-fast')
+    expect(pickDefaultRun(c.runs).id).toBe('five-fast')
   })
   it.each(['k2', 'v7'] as const)('アーカイブ（%s）は、オーバルと教習所だけ。結果の一覧とコースは、v7のデータを読む（#688）', async (v) => {
     mockFetch()

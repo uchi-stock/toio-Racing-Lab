@@ -170,3 +170,17 @@ python -m toio_racer.learning.results --drop-unmeasured v9,k2
 ```
 
 このコマンドは、指定した版の一覧（`index_<版>.json`）だけを書き換える。
+
+## v9の合計は、オーバルを除く5コース（#632）
+
+走行履歴の表（v9とコース集）に、オーバルの列は無い。合計・完走数にも、オーバルを入れない。
+
+- 走行データ（`laps_v9.json`）と、コースごとのタイム（`lap_times`）は、残す。あとから見直せる
+- 集計から外すコースは、`benchmark.SUMMARY_EXCLUDED` で決める。v8以前の結果は、変わらない
+- v10以降の固定コースには、はじめからオーバルを入れない（測り直しの対象にしない。#627）
+- 保存済みのタイムから、集計だけを作り直すコマンドは、次のとおり。走らせ直さない
+
+  ```bash
+  python -m toio_racer.learning.results --resummarize v9
+  ```
+
