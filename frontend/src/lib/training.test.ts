@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ACTION_LABEL, ApiError, buildRequest, courseChoiceOfRun, currentCourseChoice, defaultForm, formatCost, formFromRun, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Options } from './training'
+import { ACTION_LABEL, ApiError, bestJobId, buildRequest, courseChoiceOfRun, currentCourseChoice, defaultForm, formatCost, countedFixed, formFromRun, formatSeconds, isActive, isLookaheadMode, summaryLine, trainingApi, type Evaluation, type Job, type Options } from './training'
 import type { Run } from './types'
 
 const REWARD_DEFAULTS = { progress: 1, speed: 0.1, lateral: 0.5, heading: 0.2, smoothness: 0.1, time_cost: 0.1, idle_turn: 0.3, edge_proximity: 0.3, inner_proximity: 0.5, racing_line: 0, edge_start: 0.6 }
@@ -83,5 +83,27 @@ describe('先読み方式（#287）', () => {
     expect(ACTION_LABEL.lookahead_speed_residual).toBe('AIが規則を直す（先読み距離と速さ）')
     expect(isLookaheadMode('discrete')).toBe(false)
     expect(isLookaheadMode('continuous')).toBe(false)
+  })
+})
+
+describe('固定コースの集計は、走行履歴の表と同じ5コース（#632）', () => {
+  const evaluation = (version: string, oval: number, fuji: number | null): Evaluation => ({
+    version,
+    fixed: { completed: fuji == null ? 2 : 3, courses: 3, total_time: oval + (fuji ?? 0) + 10, lap_times: { oval, fuji, 'suzuka-circuit': 10 } },
+  })
+  const job = (id: string, e: Evaluation) => ({ training_id: id, status: 'COMPLETED', evaluation_result: e }) as unknown as Job
+
+  it('現在の版（v9）は、オーバルを除いて数え直す。タイムの記録は、変えない', () => {
+    const e = evaluation('v9', 5, 7)
+    expect(countedFixed(e)).toMatchObject({ completed: 2, courses: 2, total_time: 17 })
+    expect(countedFixed(e)?.lap_times).toEqual({ oval: 5, fuji: 7, 'suzuka-circuit': 10 })
+    expect(summaryLine(e)).toBe('合計 17.0 秒（完走 2/2）')
+    expect(countedFixed(evaluation('v9', 5, null))).toMatchObject({ completed: 1, courses: 2, total_time: 10 })
+  })
+  it('旧版（v8）の学習は、そのまま', () => {
+    expect(countedFixed(evaluation('v8', 5, 7))).toMatchObject({ completed: 3, courses: 3, total_time: 22 })
+  })
+  it('ベストは、数え直した合計で選ぶ', () => {
+    expect(bestJobId([job('oval-fast', evaluation('v9', 1, 9)), job('five-fast', evaluation('v9', 20, 8))])).toBe('five-fast')
   })
 })

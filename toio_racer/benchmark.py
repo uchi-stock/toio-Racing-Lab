@@ -52,6 +52,9 @@ VERSION = "v9"  # 現在の版
 # アプリに載る結果（計測・再生）の条件（#82）。学習（訓練）は、これと別で、今までどおり（ゲームオーバー・制限時間は既定）
 OFFTRACK_MODE = "respawn"  # コースアウトしたら、その場で1回転して再開する
 TIME_LIMIT_RATIO = 0.1 / 2.25  # 最高速度の約4.4%の平均速度で走れば間に合う長さ（#112で10%の1.5倍、#129でさらに1.5倍＝10%の2.25倍の長さ。環境の既定の25%の、約5.6倍）
+# 版ごとの、集計（完走数・コース数・合計タイム）に入れないコース（#632）。走行の計測と、走行データは、残す。
+# v10以降の固定コースには、はじめからオーバルを入れない（測り直しの対象にしない。#627）
+SUMMARY_EXCLUDED = {"v9": ("oval",)}
 RESULTS = Path(__file__).resolve().parents[1] / "app" / "results"
 
 
@@ -238,7 +241,7 @@ def load_learning_courses() -> list[dict]:
 
     学習結果のシミュレーターはプレビューと同じ5本（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎ）に
     するため、鈴鹿南コース・筑波サーキット・もてぎの走行も保存する。
-    オーバルも計測に残し、走行履歴の統合表の全パターンとそろえる。
+    オーバルも計測して走行データを残すが、v9の集計（合計・完走数）には入れない（``SUMMARY_EXCLUDED``。#632）。
     """
     courses = load()
     extra = [c for c in load(path_for("k2")) if c["id"] in ("suzuka-south", "tsukuba-circuit", "mobility-resort-motegi")
@@ -246,15 +249,35 @@ def load_learning_courses() -> list[dict]:
     return [*courses, *extra]
 
 
+def counted_ids(course_ids, version: str | None) -> list[str]:
+    """集計に入れるコースのID。``version`` が ``None`` のときは、すべて入れる。"""
+    excluded = SUMMARY_EXCLUDED.get(version, ())
+    return [cid for cid in course_ids if cid not in excluded]
+
+
+def summarize(lap_times: dict, respawns: dict, version: str | None = None) -> dict:
+    """コースごとのタイム（未完走は ``None``）から、結果の集計を作る。``lap_times``・``respawns`` は、全コース分を残す。"""
+    counted = counted_ids(lap_times, version)
+    done = [lap_times[cid] for cid in counted if lap_times[cid] is not None]
+    return {
+        "completed": len(done),
+        "courses": len(counted),
+        "total_time": round(float(np.sum(done)), 2) if done else None,
+        "lap_times": lap_times,
+        "respawns": respawns,  # コースごとの、コースアウトの回数（一覧画面で見せる。#140）
+    }
+
+
 def run_benchmark(
     policy_factory: Callable[[RacingEnv], Callable], courses=None, action_mode: str = "continuous", reaction: str = "none",
-    offtrack_mode: str = OFFTRACK_MODE,
+    offtrack_mode: str = OFFTRACK_MODE, version: str | None = None,
 ) -> dict:
     """全固定コースを、同じ条件（固定スタート・決定的な方策）で走らせる。
 
     コースアウトしたら、その場で1回転して再開し、制限時間は長め（#82）。
 
     戻り値の ``lap_times`` は完走したコースだけ秒数が入り、未完走は ``None``。
+    ``version`` を渡すと、その版で集計に入れないコース（``SUMMARY_EXCLUDED``）を、合計・完走数から外す（#632）。
     """
     from .learning.replay import run_lap
 
@@ -264,15 +287,8 @@ def run_benchmark(
         for c in courses
     }
     times = {cid: (lap["lap_time"] if lap["completed"] else None) for cid, lap in laps.items()}
-    done = [t for t in times.values() if t is not None]
-    summary = {
-        "completed": len(done),
-        "courses": len(courses),
-        "total_time": round(float(np.sum(done)), 2) if done else None,
-        "lap_times": times,
-        "respawns": {cid: lap["respawns"] for cid, lap in laps.items()},  # コースごとの、コースアウトの回数（一覧画面で見せる。#140）
-    }
-    return {"summary": summary, "laps": laps}
+    respawns = {cid: lap["respawns"] for cid, lap in laps.items()}
+    return {"summary": summarize(times, respawns, version), "laps": laps}
 
 
 if __name__ == "__main__":

@@ -262,11 +262,11 @@ function SortTh({ col, label, sort, onSort }: { col: string; label: ReactNode; s
 }
 
 /** 合計の欄。全コースを完走していなければ、完走数も出す。その版で計測していない結果は「未計測」（#339） */
-function TotalCell({ run, all, courses }: { run: Catalog['runs'][number]; all: boolean; courses: number }) {
+function TotalCell({ run, all, courses, digits }: { run: Catalog['runs'][number]; all: boolean; courses: number; digits: number }) {
   if (run.unmeasured) return UNMEASURED
   return (
     <>
-      {run.summary.total_time == null ? '-' : run.summary.total_time.toFixed(1)}
+      {run.summary.total_time == null ? '-' : run.summary.total_time.toFixed(digits)}
       {run.unmeasuredCourses?.length
         ? <><br />未計測あり</>
         : !all && (<><br />{run.summary.completed}/{run.summary.courses ?? courses}完走</>)}
@@ -286,15 +286,14 @@ export function tableColumnWidths(courseCount: number): { model: number; course:
   return { model, course, total, created }
 }
 
-/** 押せないセルの理由。現在の版はオーバル、アーカイブ（v7）はオーバル・教習所のほかが、プレビューに無い（#626・#688） */
-function unplayableTitle(version: Version): string {
-  const reason = version === DEFAULT_VERSION ? 'オーバルは、アーカイブにあります' : 'アーカイブは、オーバルと教習所だけです'
-  return `このコースの走行は、プレビューで再生できません（${reason}）`
-}
+/** 押せないセルの理由。アーカイブ（v7）は、オーバル・教習所のほかが、プレビューに無い（#626・#688） */
+const UNPLAYABLE_TITLE = 'このコースの走行は、プレビューで再生できません（アーカイブは、オーバルと教習所だけです）'
 
 /** モデルごとの、固定コースのタイム表 */
 function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, runHref, onOpen }: TableProps) {
   const widths = tableColumnWidths(courses.length)
+  // 現在の表の合計は、コースの数字を足した値と一致するよう、同じ小数2桁で出す（#632）。旧版の表は、そのまま
+  const totalDigits = version === DEFAULT_VERSION ? 2 : 1
   return (
     <div className="tablewrap">
       <table id="table">
@@ -340,11 +339,11 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                         <td key={c.id} className={cls}>
                           {isPlayable(version, c.id)
                             ? <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
-                            : <span className="time" title={unplayableTitle(version)}>{lapTimeText(r, c.id)}</span>}
+                            : <span className="time" title={UNPLAYABLE_TITLE}>{lapTimeText(r, c.id)}</span>}
                         </td>
                       )
                     })}
-                    <td className={`sum${all || r.unmeasured || r.unmeasuredCourses?.length ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} /></td>
+                    <td className={`sum${all || r.unmeasured || r.unmeasuredCourses?.length ? '' : ' fail'}`}><TotalCell run={r} all={all} courses={catalog.bench.length} digits={totalDigits} /></td>
                     <td className="created">{formatJstShort(r.created).split(' ').map((part) => <span key={part} className="created-line">{part}</span>)}</td>
                   </tr>
                 )

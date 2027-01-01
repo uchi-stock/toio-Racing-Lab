@@ -6,7 +6,7 @@ import type { Run } from './lib/types'
 
 const course = (id: string, label: string) => ({ id, label, width: 20, length: 600, min_radius_ratio: 1.2, centerline: [[0, 0], [200, 0], [200, 100], [0, 100]] as [number, number][] })
 const run = (id: string, name: string, extra: Partial<Run> = {}): Run => ({
-  id, name, kind: 'ppo', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 9.5 }, ...extra,
+  id, name, kind: 'ppo', created: '2026-12-22T00:00:00+00:00', summary: { completed: 2, courses: 2, total_time: 9.5, lap_times: { box: 4.2, tri: 5.3 } }, ...extra,
 })
 const RUNS = [run('pp', 'Pure Pursuit', { kind: 'pure-pursuit' }), run('human', 'PPO（人間並み）', { reaction: 'human' })]
 const LAPS = { dt: 0.1, laps: { box: { completed: true, lap_time: 4.2, frames: [[0, 0, 0], [1, 0, 0]] }, tri: { completed: false, lap_time: null, frames: [[0, 0, 0]] } } }

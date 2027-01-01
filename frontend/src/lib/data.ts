@@ -1,6 +1,7 @@
 import type { Benchmark, Course, Run } from './types'
-import { ARCHIVE_VERSION, COLLECTION_ONLY_COURSES, COLLECTION_VERSION, DEFAULT_VERSION, isArchiveScreen, isPlayable, type Version } from './query'
+import { ARCHIVE_VERSION, COLLECTION_ONLY_COURSES, COLLECTION_VERSION, DEFAULT_VERSION, MAIN_EXCLUDED_COURSES, isArchiveScreen, isPlayable, sourceVersion, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
+import { countTimes } from './results'
 import { BUILD_TIME } from './version'
 
 /**
@@ -45,9 +46,11 @@ export async function loadCatalog(version: Version): Promise<Catalog> {
  * 走行履歴の現在の表（#431）。v8とコース集（k1）を、1つの表に統合する。
  * コースは重ならない全パターン（鈴鹿サーキットは共通なので1列）。結果は同じidを1行にまとめ、
  * タイムはコースごとに合わせる。片方で計測していないコースは「未計測」にする。
+ * オーバルは、列にも合計にも入れない（#632。走行データは、消さない）。
  */
 export function mergeCatalogs(main: Catalog, collection: Catalog): Catalog {
   const bench = [...main.bench, ...collection.bench.filter((c) => !main.bench.some((m) => m.id === c.id))]
+    .filter((c) => !MAIN_EXCLUDED_COURSES.includes(c.id))
   const byId = new Map(collection.runs.map((r) => [r.id, r]))
   const runs = main.runs.map((r) => mergeRun(bench, main, r, byId.get(r.id)))
   for (const r of collection.runs) if (!main.runs.some((m) => m.id === r.id)) runs.push(mergeRun(bench, main, r, r))
@@ -59,18 +62,32 @@ function mergeRun(bench: Course[], main: Catalog, a: Run, b?: Run): Run {
   const lap: Record<string, number | null> = {}
   const respawns: Record<string, number> = {}
   const unmeasuredCourses: string[] = []
+  const collectionCourses: string[] = []
   for (const c of bench) {
     const inMain = main.bench.some((m) => m.id === c.id)
     const cell = courseCell(c.id, inMain ? a : b, inMain ? b : a)
     lap[c.id] = cell.time
     if (cell.respawns != null) respawns[c.id] = cell.respawns
     if (cell.unmeasured) unmeasuredCourses.push(c.id)
+    if (inMain && onlyInCollection(c.id, a, b)) collectionCourses.push(c.id)
   }
-  const done = Object.values(lap).filter((x): x is number => x != null)
   return {
-    ...a, unmeasured: unmeasuredCourses.length === bench.length, unmeasuredCourses,
-    summary: { completed: done.length, courses: bench.length, total_time: done.length ? done.reduce((x, y) => x + y, 0) : null, lap_times: lap, respawns },
+    ...a, unmeasured: unmeasuredCourses.length === bench.length, unmeasuredCourses, collectionCourses,
+    summary: { ...countTimes(Object.values(lap)), courses: bench.length, lap_times: lap, respawns },
   }
+}
+
+/** 固定コースと共通のコースで、固定コースの版には計測が無く、コース集にだけあるか */
+function onlyInCollection(courseId: string, main: Run, collection?: Run): boolean {
+  const mine = main.summary.lap_times
+  const theirs = collection?.summary.lap_times
+  if (!theirs || !(courseId in theirs) || mine?.[courseId] != null) return false
+  return theirs[courseId] != null || !(mine && courseId in mine)
+}
+
+/** その走行を読む版。現在の表で、コース集にだけ計測があるコースは、コース集のデータを読む（#632） */
+export function lapSource(version: Version, courseId: string, run?: Run): Version {
+  return run?.collectionCourses?.includes(courseId) ? COLLECTION_VERSION : sourceVersion(version, courseId)
 }
 
 /** 1コース分のタイム。共通コースは、片方で計測していれば未完走（未計測ではない） */
@@ -103,14 +120,16 @@ export function previewCourses(version: Version, bench: Course[], collection: Co
 /**
  * プレビュー・手動運転で、選べるコースと結果の一覧を読む（#452）。
  * アーカイブ（?v=k2・?v=v7）は、結果の一覧もコースも、v7のデータを読む（#688）。
- * 走行履歴の表・情報の画面は、版のコースだけの loadCatalog を使う。
+ * 現在の版（v9）の結果は、走行履歴と同じ5コースにそろえて、合計を数える（#632。最速AIと、初めに見せるモデルが、この合計で決まる）。
+ * 情報の画面と、走行履歴の旧版の表は、版のコースだけの loadCatalog を使う。
  */
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
-  const [catalog, collection] = await Promise.all([
-    loadCatalog(isArchiveScreen(version) ? ARCHIVE_VERSION : version),
-    version === DEFAULT_VERSION ? getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`).then((b) => b.courses) : [],
-  ])
-  return { ...catalog, bench: previewCourses(version, catalog.bench, collection) }
+  if (version !== DEFAULT_VERSION) {
+    const catalog = await loadCatalog(isArchiveScreen(version) ? ARCHIVE_VERSION : version)
+    return { ...catalog, bench: previewCourses(version, catalog.bench) }
+  }
+  const [main, collection] = await Promise.all([loadCatalog(DEFAULT_VERSION), loadCatalog(COLLECTION_VERSION)])
+  return { ...main, runs: mergeCatalogs(main, collection).runs, bench: previewCourses(version, main.bench, collection.bench) }
 }
 
 /** AI（PPO）の最速モデル。完走したコースが多く、合計タイムが短いもの（完走が少ないものの合計は、短く見えてしまうため。#438）。 */

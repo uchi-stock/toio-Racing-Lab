@@ -98,17 +98,36 @@ describe('走行履歴の表のリンク（#626）', () => {
     expect(links).toBeGreaterThan(0)
   })
 
-  it('v9のオーバルは、プレビューで再生できないため、押せない。数字は残し、理由を出す', async () => {
+  it('v9の表に、オーバルの列は無い。合計は、表の数字の足し算で、順位も、その合計の順（#632）', async () => {
     stubAll()
     history.replaceState(null, '', '/results.html?v=v9')
     const { container } = render(<Results />)
     await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
+    expect([...container.querySelectorAll('#table col')].map((c) => c.getAttribute('data-col'))).toEqual(['model', 'fuji', 'suzuka-south', 'total', 'created'])
+    const rows = [...container.querySelectorAll('#table tr[data-run-row]')]
+    expect(rows.map((r) => r.getAttribute('data-run-row'))).toEqual(['pp', 'ppo'])
+    expect(rows.map((r) => r.querySelector('td.sum')?.textContent)).toEqual(['7.65', '10.50'])
+  })
+
+  it('v8の表は、変わらない（オーバルの列があり、合計は小数1桁）', async () => {
+    stubAll()
+    history.replaceState(null, '', '/results.html?v=v8')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
+    expect([...container.querySelectorAll('#table col')].map((c) => c.getAttribute('data-col'))).toEqual(['model', 'oval', 'fuji', 'total', 'created'])
+    expect(container.querySelector('[data-run-row="pp"] td.sum')?.textContent).toBe('9.0')
+  })
+
+  it('アーカイブ（v7）の富士は、プレビューで再生できないため、押せない。数字は残し、理由を出す', async () => {
+    stubAll()
+    history.replaceState(null, '', '/results.html?v=v7')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
     const row = container.querySelector('[data-run-row="pp"]') as HTMLElement
     const span = row.querySelector('span.time') as HTMLElement
-    expect(span.textContent).toBe('5.35')
+    expect(span.textContent).toBe('3.65')
     expect(span.getAttribute('title')).toContain('再生できません')
-    expect(row.querySelectorAll('a.time').length).toBeGreaterThan(0) // 富士などは、押せる
-    expect(row.querySelector('a.time[href*="course=oval"]')).toBeNull()
+    expect(row.querySelectorAll('a.time').length).toBeGreaterThan(0) // オーバルは、押せる
   })
 
   it('v7の富士は、アーカイブの画面に無いため、押せない（#688）', async () => {

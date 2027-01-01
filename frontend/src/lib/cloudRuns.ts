@@ -1,7 +1,7 @@
 import { formatJst } from './format'
 import { ARCHIVE_VERSION, parseVersion, type Version } from './query'
 import { DEFAULT_HYPERPARAMETERS } from './runs'
-import { COURSE_CHOICES, OLD_COURSE_CHOICES, type Job } from './training'
+import { COURSE_CHOICES, OLD_COURSE_CHOICES, countedFixed, type Job } from './training'
 import type { Run } from './types'
 
 // 自分のクラウド学習（学習画面の「学習の結果」）を、走行結果の表の行（Run）に変える（#250）。
@@ -37,7 +37,8 @@ const nameOf = (job: Job): string => `自分の学習 ${formatJst(job.created_at
  */
 export function jobToRun(job: Job, version: Version | null): Run | null {
   const e = job.evaluation_result
-  if (job.status !== 'COMPLETED' || !e?.fixed) return null
+  const fixed = countedFixed(e)
+  if (job.status !== 'COMPLETED' || !e || !fixed) return null
   if (version && e.version !== version) return null
   const choice = courseChoiceOf(job.track_set)
   const cfg = job.training_config
@@ -48,8 +49,8 @@ export function jobToRun(job: Job, version: Version | null): Run | null {
     cloud: true,
     created: job.created_at,
     summary: {
-      completed: e.fixed.completed, courses: e.fixed.courses, total_time: e.fixed.total_time,
-      lap_times: e.fixed.lap_times, respawns: e.fixed.respawns,
+      completed: fixed.completed, courses: fixed.courses, total_time: fixed.total_time,
+      lap_times: fixed.lap_times, respawns: fixed.respawns,
     },
     action_mode: cfg.action_mode,
     reaction: cfg.reaction,
