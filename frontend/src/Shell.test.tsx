@@ -67,3 +67,31 @@ describe('Shell（下部のモード切り替え #558）', () => {
     }
   })
 })
+
+describe('Shell（他のアプリの紹介 #669）', () => {
+  it('どの画面でも、中身の後ろ（一番下）に、ハブの「遊び・ゲーム」の一覧へのリンクがある。URLは、共通部品が作る', () => {
+    for (const active of ['preview', 'train', 'results', 'play', 'urban', 'maze', undefined] as const) {
+      const { container } = render(
+        <Shell active={active}>
+          <p id="body-text">中身</p>
+        </Shell>,
+      )
+      const link = container.querySelector('.other-apps a')
+      expect(link?.textContent, String(active)).toBe('遊び・ゲームのアプリ一覧を見る →')
+      expect(link?.getAttribute('href')).toBe('https://bamiyanapp.github.io/dev-standards/#play')
+      const body = container.querySelector('#body-text') as Element
+      expect(body.compareDocumentPosition(link as Element) & Node.DOCUMENT_POSITION_FOLLOWING, '中身より後ろ').toBeTruthy()
+      cleanup()
+    }
+  })
+
+  it('アプリの一覧は出さない（リンク1本だけ）', () => {
+    const { container } = render(
+      <Shell active="preview">
+        <p>中身</p>
+      </Shell>,
+    )
+    expect(container.querySelectorAll('.other-apps a')).toHaveLength(1)
+    expect(container.querySelector('.other-apps ul')).toBeNull()
+  })
+})

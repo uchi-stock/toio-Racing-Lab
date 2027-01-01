@@ -3,6 +3,7 @@ import { AccountMenu } from './LoginButton'
 import ShareButton from './ShareButton'
 import ServiceWorkerRegistration from './pwa/ServiceWorkerRegistration.jsx'
 import UpdateNotifier from './pwa/UpdateNotifier.jsx'
+import OtherApps from './shared/OtherApps.jsx'
 
 type TabId = 'preview' | 'train' | 'results' | 'play' | 'urban' | 'maze'
 
@@ -53,6 +54,8 @@ export default function Shell({ active, children }: { active?: TabId; children: 
         ))}
       </nav>
       {children}
+      {/* 他のアプリの紹介（#669）。ハブページの「遊び・ゲーム」の一覧へ。URLは、共通部品が作る（手で書かない） */}
+      <div className="other-apps"><OtherApps category="play" categoryLabel="遊び・ゲーム" /></div>
     </>
   )
 }
