@@ -18,10 +18,16 @@
 （既定0.2。1/5）になる。曲がる半径は変わらず、速さだけが落ちる。
 その場の旋回（前進速度が0）は対象外で、コースアウト時のスピン（環境側で記録する動き）も変わらない。
 1.0は、制限なし（固定コース v1〜v8・コース集 k1 の計測は、これで行った）。
+
+慣性（#630）: 指令した速さが一瞬で切り替わっても、前進速度は、加速・減速の上限つきで近づく。
+減速（ブレーキ）は、加速より強い。左右の車輪速度の差（旋回の指令）は、すぐに効く。そのため、止まった状態からの
+その場の旋回は変わらない。上限は、``max_accel``・``max_decel``。0は、慣性なし（既定。固定コース v1〜v9・
+コース集 k1・k2 の計測は、これで行った）。慣性のある車両は、``INERTIA_PARAMS``。
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 import numpy as np
@@ -37,6 +43,11 @@ from .track import wrap_angle
 # 半径40ユニット（オーバルの端）では、最高速度の約8割まで。直線と、ゆるいカーブは、最高速度のまま走れる。
 DEFAULT_MAX_LATERAL_ACCEL = 1000.0
 
+# 慣性の初期値（#630。仮置き: 実機で測れたら、差し替える: #40）。
+# 走りを、連続した動きに見せる長さにする。ブレーキは、カーブの手前で止まれるよう、加速より少し強くする。
+INERTIA_ACCEL_SECONDS = 1.0  # 止まった状態から、最高速まで [s]
+INERTIA_BRAKE_SECONDS = 0.7  # 最高速から、止まるまで [s]
+
 
 @dataclass(frozen=True)
 class VehicleParams:
@@ -47,11 +58,17 @@ class VehicleParams:
     max_lateral_accel: float = DEFAULT_MAX_LATERAL_ACCEL
     # 走行制約（#563）。最も急なハンドルでの速度の割合。1.0で制限なし
     steering_min_speed_ratio: float = 0.2
+    max_accel: float = 0.0  # 前進速度の加速の上限 [unit/s^2]。0で制限なし（#630）
+    max_decel: float = 0.0  # 前進速度の減速の上限 [unit/s^2]。0で制限なし（#630）
 
 
 LEGACY_PARAMS = VehicleParams(wheel_base=26.0, max_speed=100.0, max_lateral_accel=0.0, steering_min_speed_ratio=1.0)  # 旧い仮置きの値（v1・v2の計測時）
 UNLIMITED_TURN_PARAMS = VehicleParams(max_lateral_accel=0.0, steering_min_speed_ratio=1.0)  # 旋回の限界が無い、実寸の車両（v3〜v6の計測時）
 NO_STEERING_SLOWDOWN_PARAMS = VehicleParams(steering_min_speed_ratio=1.0)  # 走行制約が無い、実寸の車両（v7・v8・k1の計測時）
+INERTIA_PARAMS = VehicleParams(  # 慣性のある車両（#630。v10・k3で使う）
+    max_accel=mm_to_units(CUBE_MAX_SPEED_MM_S) / INERTIA_ACCEL_SECONDS,
+    max_decel=mm_to_units(CUBE_MAX_SPEED_MM_S) / INERTIA_BRAKE_SECONDS,
+)
 
 
 class Vehicle:
@@ -89,9 +106,18 @@ class Vehicle:
         self.v_l *= ratio
         self.v_r *= ratio
 
+    def _apply_inertia(self, previous_speed: float, dt: float) -> None:
+        """前進速度の変化を、加速・減速の上限に収める。左右の車輪速度の差（旋回の指令）は、変えない。"""
+        p = self.params
+        goal = self.speed
+        shift = approach_speed(previous_speed, goal, dt, p.max_accel, p.max_decel) - goal
+        self.v_l += shift
+        self.v_r += shift
+
     def step(self, action, dt: float) -> None:
         """``action = [left, right]``（各-1.0〜1.0）で ``dt`` 秒進める。"""
         p = self.params
+        previous_speed = self.speed
         target = np.clip(np.asarray(action, dtype=float), -1.0, 1.0) * p.max_speed
         if p.motor_lag > 0.0:
             k = 1.0 - np.exp(-dt / p.motor_lag)
@@ -100,11 +126,28 @@ class Vehicle:
         else:
             self.v_l, self.v_r = float(target[0]), float(target[1])
         self._apply_steering_slowdown()
+        self._apply_inertia(previous_speed, dt)
         v, w = self.speed, self.yaw_rate
         mid = self.theta + w * dt / 2.0
         self.x += v * np.cos(mid) * dt
         self.y += v * np.sin(mid) * dt
         self.theta = float(wrap_angle(self.theta + w * dt))
+
+
+def approach_speed(current: float, goal: float, dt: float, max_accel: float, max_decel: float) -> float:
+    """前進速度 ``current`` が、目標 ``goal`` へ ``dt`` 秒で近づいた後の速度。上限が0なら、その向きの制限はない。
+
+    速さ（絶対値）が増えるなら加速、減るなら減速の上限を使う。前後が切り替わるときは、いったん止まってから加速する。
+    """
+    if current * goal < 0:
+        stop_time = abs(current) / max_decel if max_decel > 0 else 0.0
+        if stop_time > dt:
+            return current - math.copysign(max_decel * dt, current)
+        current, dt = 0.0, dt - stop_time
+    limit = max_accel if abs(goal) > abs(current) else max_decel
+    if limit <= 0 or abs(goal - current) <= limit * dt:
+        return goal
+    return current + math.copysign(limit * dt, goal - current)
 
 
 def steering_speed_ratio(v_l: float, v_r: float, min_ratio: float = 0.2) -> float:
