@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion, isPlayable, MAIN_EXCLUDED_COURSES } from './query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, VERSIONS, ARCHIVE_VERSIONS, VERSION_INFO, buildQuery, collectionSwitch, courseInfo, isA3Only, isArchiveVersion, isRealScale, parseVersion, printDir, sourceVersion, isPlayable, MAIN_EXCLUDED_COURSES, legacyCourseRedirect, redirectLegacyCourse } from './query'
 
 describe('parseVersion', () => {
   it('知っている版は、そのまま使う', () => {
@@ -84,5 +84,42 @@ describe('isPlayable（#626）', () => {
       expect(isPlayable(v, 'fuji')).toBe(false)
     }
     expect(isPlayable('v8', 'fuji')).toBe(true)
+  })
+})
+
+describe('古いアドレスの移し替え（#631）', () => {
+  it('アーカイブの画面（k2・v7）で、オーバル・教習所以外のコースを指すアドレスは、トップ（v9）の同じコース・同じモデルへ移る', () => {
+    for (const course of ['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi', 'fuji']) {
+      expect(legacyCourseRedirect(`?v=k2&course=${course}&model=ppo-a`), `k2 ${course}`).toBe(`?v=v9&course=${course}&model=ppo-a`)
+    }
+    expect(legacyCourseRedirect('?v=v7&course=fuji&model=pure-pursuit')).toBe('?v=v9&course=fuji&model=pure-pursuit')
+  })
+
+  it('ほかのパラメーター・並びは、そのまま残る', () => {
+    expect(legacyCourseRedirect('?model=ppo-a&course=suzuka-south&v=k2&x=1')).toBe('?model=ppo-a&course=suzuka-south&v=v9&x=1')
+  })
+
+  it('移さないもの: アーカイブのコース（オーバル・教習所）・トップ・旧版・コースの指定が無いアドレス', () => {
+    expect(legacyCourseRedirect('?v=k2&course=oval')).toBeNull()
+    expect(legacyCourseRedirect('?v=v7&course=driving-school&model=ppo-a')).toBeNull()
+    expect(legacyCourseRedirect('?v=v9&course=suzuka-south')).toBeNull()
+    expect(legacyCourseRedirect('?v=v8&course=fuji')).toBeNull()
+    expect(legacyCourseRedirect('?v=k2')).toBeNull()
+    expect(legacyCourseRedirect('')).toBeNull()
+    expect(legacyCourseRedirect('?course=suzuka-south'), 'vが無いときは、トップの扱い').toBeNull()
+  })
+
+  it('redirectLegacyCourse: 移すときは、パス・ハッシュを残して置き換え（履歴に残さない）、true を返す', () => {
+    const calls: string[] = []
+    const loc = { search: '?v=k2&course=suzuka-south&model=m', pathname: '/index.html', hash: '#a', replace: (u: string | URL) => { calls.push(String(u)) } }
+    expect(redirectLegacyCourse(loc)).toBe(true)
+    expect(calls).toEqual(['/index.html?v=v9&course=suzuka-south&model=m#a'])
+  })
+
+  it('redirectLegacyCourse: 移す必要が無いときは、何もせず false', () => {
+    const calls: string[] = []
+    const loc = { search: '?v=k2&course=oval', pathname: '/', hash: '', replace: (u: string | URL) => { calls.push(String(u)) } }
+    expect(redirectLegacyCourse(loc)).toBe(false)
+    expect(calls).toEqual([])
   })
 })
