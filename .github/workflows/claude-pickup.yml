@@ -17,12 +17,12 @@ permissions:
 
 jobs:
   pickup:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.312.2
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-pickup.yml@v2.312.4
     with:
       # 1日（日本時間）に着手する件数の上限。claude-repick.yml の daily_limit と、同じ値にする（#644）
       daily_limit: "10"
       # サーキットブレーカー（#646）。基盤の失敗が連続したら、翌月まで止める。uses: の版と同じ値にする（Renovateが揃える）
-      self_ref: v2.312.2
+      self_ref: v2.312.4
       # PRの前に、Claudeが検査を動かせるようにする。学習（PPO）は、動かさない（費用がかかるため）
       node_version: "26"
       setup_command: npm --prefix frontend ci && python3 -m pip install -q --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
