@@ -1,5 +1,5 @@
 import type { Benchmark, Course, Run } from './types'
-import { ARCHIVED_COURSES, ARCHIVE_VERSION, COLLECTION_VERSION, DEFAULT_VERSION, MAIN_EXCLUDED_COURSES, type Version } from './query'
+import { ARCHIVE_VERSION, COLLECTION_ONLY_COURSES, COLLECTION_VERSION, DEFAULT_VERSION, isArchiveScreen, isPlayable, type Version } from './query'
 import { DEFAULT_VEHICLE, type Vehicle } from './play'
 import { BUILD_TIME } from './version'
 
@@ -89,21 +89,28 @@ export async function loadMergedCatalog(): Promise<Catalog> {
 }
 
 /**
- * プレビュー・手動運転で、選べるコースと結果の一覧を読む（#452）。
+ * プレビュー・手動運転で、選べるコースの一覧。メインもアーカイブも、この関数が決める（#688）。
+ * bench は、その画面が読む版のコース。collection は、メインに足すコース集（k2）のコース。
  * メイン（v9）は、富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・モビリティリゾートもてぎの5本。
- * オーバルは出さず、鈴鹿南コース・筑波サーキット・もてぎはコース集（k2）の形状を足す（#538・#614）。
- * アーカイブの画面（コース集）には、オーバル・教習所（v7）も並べる（#333）。
- * 走行履歴の表・情報の画面は、版のコースだけの loadCatalog を使う（表の列は、変えない）。
+ * オーバルは出さず、鈴鹿南コース・筑波サーキット・もてぎはコース集の形状を足す（#538・#614）。
+ * アーカイブ（k2・v7）は、オーバル・教習所の2本だけ。旧版は、その版のコースのまま。
+ */
+export function previewCourses(version: Version, bench: Course[], collection: Course[] = []): Course[] {
+  const added = version === DEFAULT_VERSION ? collection.filter((c) => COLLECTION_ONLY_COURSES.includes(c.id)) : []
+  return [...bench.filter((c) => isPlayable(version, c.id)), ...added]
+}
+
+/**
+ * プレビュー・手動運転で、選べるコースと結果の一覧を読む（#452）。
+ * アーカイブ（?v=k2・?v=v7）は、結果の一覧もコースも、v7のデータを読む（#688）。
+ * 走行履歴の表・情報の画面は、版のコースだけの loadCatalog を使う。
  */
 export async function loadPlayableCatalog(version: Version): Promise<Catalog> {
-  if (version === DEFAULT_VERSION) {
-    const [catalog, collection] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`)])
-    const bench = [...catalog.bench.filter((c) => !MAIN_EXCLUDED_COURSES.includes(c.id)), ...collection.courses.filter((c) => c.id === 'suzuka-south' || c.id === 'tsukuba-circuit' || c.id === 'mobility-resort-motegi')]
-    return { ...catalog, bench }
-  }
-  if (version !== COLLECTION_VERSION) return loadCatalog(version)
-  const [catalog, old] = await Promise.all([loadCatalog(version), getJson<Benchmark>(`results/benchmark_${ARCHIVE_VERSION}.json`)])
-  return { ...catalog, bench: [...catalog.bench, ...old.courses.filter((c) => ARCHIVED_COURSES.includes(c.id))] }
+  const [catalog, collection] = await Promise.all([
+    loadCatalog(isArchiveScreen(version) ? ARCHIVE_VERSION : version),
+    version === DEFAULT_VERSION ? getJson<Benchmark>(`results/benchmark_${COLLECTION_VERSION}.json`).then((b) => b.courses) : [],
+  ])
+  return { ...catalog, bench: previewCourses(version, catalog.bench, collection) }
 }
 
 /** AI（PPO）の最速モデル。完走したコースが多く、合計タイムが短いもの（完走が少ないものの合計は、短く見えてしまうため。#438）。 */

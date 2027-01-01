@@ -25,7 +25,7 @@ function readBest(courseId: string): number | null {
 
 const renderLine = (line: Line) => line.map((seg, i) => (typeof seg === 'string' ? seg : <b key={i}>{seg.b}</b>))
 
-/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）か、アーカイブ（?v=k1。コース集と教習所。#333）か、1つ前の版（?v=v7）。ログインが要る（#55）。 */
+/** 手動運転（人が走る。AIと勝負）。結果のデータは、固定コースの現在の版（DEFAULT_VERSION）か、アーカイブ（?v=k2・?v=v7。オーバルと教習所。#688）。ログインが要る（#55）。 */
 export default function Play() {
   return (
     <Shell active="play">
@@ -40,7 +40,7 @@ type Vehicle = NonNullable<Catalog['vehicle']>
 type BenchCourse = Catalog['bench'][number]
 type Track = ReturnType<typeof prepareTrack>
 
-/** 手動運転で使う版。アドレスが ?v=k1 ならアーカイブ（コース集と教習所。#333）、?v=v7 なら1つ前の版（教習所を含む3コース。#339）、それ以外は、固定コースの現在の版 */
+/** 手動運転で使う版。アドレスが ?v=k2・?v=v7 ならアーカイブ（オーバルと教習所。#688）、それ以外は、固定コースの現在の版 */
 const playVersion = (): Version => {
   const v = new URLSearchParams(location.search).get('v')
   return [COLLECTION_VERSION, ARCHIVE_VERSION].find((x) => x === v) ?? DEFAULT_VERSION

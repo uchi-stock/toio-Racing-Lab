@@ -24,6 +24,7 @@ const index = {
 }
 const bench = { courses: [course('oval', 'オーバル（易しい）'), course('fuji', '富士スピードウェイ（標準）')], vehicle: { body: 23 } }
 const collectionBench = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
+const archiveBench = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('driving-school', '教習所')], vehicle: { body: 23 } }
 
 function mockFetch() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
@@ -99,8 +100,8 @@ describe('Preview', () => {
     render(<Preview />)
     await waitFor(() => expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v9'))
     expect(document.querySelector('#collection-link')?.textContent).toContain('固定コース')
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k2.json?build='))
-    expect(document.querySelector('#verinfo')?.textContent).toContain('カートコース')
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v7.json?build='))
+    await waitFor(() => expect(document.querySelector('#verinfo')?.textContent).toContain('以前の標準のコース'))
     cleanup()
     history.replaceState(null, '', '/')
     render(<Preview />)
@@ -109,54 +110,39 @@ describe('Preview', () => {
     expect(document.querySelector('#courses')?.nextElementSibling?.id).toBe('collection-link')
   })
 
-  it('アーカイブでは、オーバル・教習所（v7）も選べる。走行はv7のデータを読み、読み込む間、前のコースのタイムを出さない（#333）', async () => {
-    let release = () => {}
-    const gate = new Promise<void>((resolve) => { release = resolve })
-    const old = { courses: [course('oval', 'オーバル'), course('driving-school', '教習所')], vehicle: { body: 23 } }
+  it.each(['k2', 'v7'])('アーカイブ（?v=%s）は、オーバルと教習所だけ。結果の一覧・走行・コースの情報は、v7のデータを読む（#333・#688）', async (v) => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-      let body: unknown = { dt: 0.05, laps: { oval: lap, fuji: lap, 'suzuka-south': lap, 'suzuka-circuit': lap } }
+      let body: unknown = { dt: 0.05, laps: { oval: lap, 'driving-school': { ...lap, lap_time: 7.5 } } }
       if (url.includes('index_')) body = index
-      else if (url.includes('benchmark_v7')) body = old
-      else if (url.includes('benchmark_k2')) body = collectionBench
+      else if (url.includes('benchmark_v7')) body = archiveBench
       else if (url.includes('benchmark_')) body = bench
-      else if (url.includes('laps_v7')) {
-        await gate
-        body = { dt: 0.05, laps: { 'driving-school': { ...lap, lap_time: 7.5 } } }
-      }
       return { ok: true, status: 200, json: async () => body } as Response
     }))
-    history.replaceState(null, '', '/?v=k2')
+    history.replaceState(null, '', `/?v=${v}`)
     render(<Preview />)
-    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toContain('1.00 秒'))
+    await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('PPO B ／ オーバル: 1.00 秒'))
     const ids = [...document.querySelectorAll('#courses button')].map((b) => b.getAttribute('data-id'))
-    expect(ids, 'コース集のコースの後ろに、オーバル・教習所が並ぶ').toEqual(['suzuka-south', 'suzuka-circuit', 'oval', 'driving-school'])
+    expect(ids, '富士とコース集のコースは、並ばない').toEqual(['oval', 'driving-school'])
+    expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v9')
 
     await userEvent.click(document.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
-    expect(document.querySelector('#sub')?.textContent).toBe('読み込み中…')
-    release()
     await waitFor(() => expect(document.querySelector('#sub')?.textContent).toBe('PPO B ／ 教習所: 7.50 秒'))
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build='))
-    expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe('?v=k2&course=driving-school&model=ppo-b')
+    for (const file of ['index_v7.json', 'benchmark_v7.json', 'ppo-b/laps_v7.json']) {
+      expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining(`results/${file}?build=`))
+    }
+    expect(location.search, '開き直すと、アーカイブの教習所に戻る').toBe(`?v=${v}&course=driving-school&model=ppo-b`)
     expect(document.querySelector('#info-link')?.getAttribute('href')).toBe('info.html?v=v7&course=driving-school&model=ppo-b')
     expect(document.querySelector('#verinfo')?.textContent).toContain('以前の標準のコース')
   })
 
-  it('1つ前の版（?v=v7）を開ける。固定コースに戻るリンクがある（#339）', async () => {
-    history.replaceState(null, '', '/?v=v7')
-    render(<Preview />)
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/ppo-b/laps_v7.json?build=')))
-    expect(document.querySelector('#collection-link')?.getAttribute('href')).toBe('?v=v9')
-    expect(document.querySelector('#verinfo')?.textContent).toContain('教習所')
-  })
-
-  it('未計測のモデルは、走行を読みに行かず、「未計測」と、これまでの走り（v7）へのリンクを出す（#339）', async () => {
+  it('未計測のモデルは、走行を読みに行かず、「未計測」と出す。アーカイブに無いコースでは、これまでの走りへのリンクを出さない（#339・#688）', async () => {
     index.runs.push({ ...run('ppo-x', 'PPO X', 'ppo', 0, null), unmeasured: true, archived: true })
     try {
       history.replaceState(null, '', '/?v=v9&course=fuji&model=ppo-x')
       render(<Preview />)
       await waitFor(() => expect(document.querySelector('#unmeasured')).not.toBeNull())
       expect(document.querySelector('#sub')?.textContent).toBe('PPO X ／ 富士スピードウェイ（標準）: 未計測')
-      expect(document.querySelector('#unmeasured a')?.getAttribute('href')).toBe('?v=v7&course=fuji&model=ppo-x')
+      expect(document.querySelector('#unmeasured a'), '富士は、アーカイブに無い').toBeNull()
       expect(document.querySelector('#model-archive, details.archive')).toBeNull() // アーカイブ（過去のモデル）のリンクは出さない（#462）
       expect(document.querySelector('#results-link')).toBeNull() // 走行履歴は下部タブにあるため、プレビュー中のリンクは出さない（#575）
       expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_'))).toBe(false)
@@ -164,6 +150,23 @@ describe('Preview', () => {
       await userEvent.click(document.querySelector('#model [data-run="ppo-b"]') as HTMLElement)
       await waitFor(() => expect(document.querySelector('#play')).not.toBeNull()) // 計測したモデルに変えると、再生できる
       expect(document.querySelector('#unmeasured')).toBeNull()
+    } finally {
+      index.runs.pop()
+    }
+  })
+
+  it.each(['oval', 'driving-school'])('未計測のモデルで、アーカイブのコース（%s）では、これまでの走り（v7）へのリンクを出す（#339・#688）', async (id) => {
+    index.runs.push({ ...run('ppo-x', 'PPO X', 'ppo', 0, null), unmeasured: true, archived: true })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      let body: unknown = { dt: 0.05, laps: {} }
+      if (url.includes('index_')) body = index
+      else if (url.includes('benchmark_')) body = archiveBench
+      return { ok: true, status: 200, json: async () => body } as Response
+    }))
+    try {
+      history.replaceState(null, '', `/?v=v5&course=${id}&model=ppo-x`)
+      render(<Preview />)
+      await waitFor(() => expect(document.querySelector('#unmeasured a')?.getAttribute('href')).toBe(`?v=v7&course=${id}&model=ppo-x`))
     } finally {
       index.runs.pop()
     }

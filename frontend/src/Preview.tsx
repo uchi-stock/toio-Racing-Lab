@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getJson, loadCatalog, loadPlayableCatalog, pickDefaultRun, pickFastestAiRun, resolveSelection, splitRuns, type Catalog } from './lib/data'
 import { formatJst } from './lib/format'
-import { ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, PREVIOUS_VERSION, sourceVersion, type Version } from './lib/query'
+import { ARCHIVED_COURSES, ARCHIVE_VERSION, buildQuery, COLLECTION_VERSION, collectionSwitch, courseInfo, DEFAULT_VERSION, isRealScale, parseVersion, PREVIOUS_VERSION, sourceVersion, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import type { Course, Lap, Laps, Run } from './lib/types'
 import { CourseButtons, CourseUnmeasuredNotice, ReplayStage } from './PreviewStage'
@@ -11,12 +11,12 @@ import { APP_VERSION, BUILD_TIME } from './lib/version'
 // 以前は、ここに置いていた。画面のテストや、ほかの画面から使えるよう、lib/data.ts へ移した
 export { pickDefaultRun }
 
-/** その版で計測していないモデルを選んだときの案内（#339）。これまでの走りは、アーカイブ（v7）で見られる */
+/** その版で計測していないモデルを選んだときの案内（#339）。これまでの走りは、アーカイブ（v7）にあるコースでだけ見られる（#688） */
 function UnmeasuredNotice({ runId, courseId }: { runId: string; courseId: string }) {
   return (
     <div className="info" id="unmeasured" role="status">
       このモデルは、今の3コースでは、まだ計測していません（{UNMEASURED}）。
-      <a className="info-link" href={`?${buildQuery(ARCHIVE_VERSION, courseId, runId)}`}>これまでの走り（{ARCHIVE_VERSION}）を見る →</a>
+      {ARCHIVED_COURSES.includes(courseId) && <a className="info-link" href={`?${buildQuery(ARCHIVE_VERSION, courseId, runId)}`}>これまでの走り（{ARCHIVE_VERSION}）を見る →</a>}
     </div>
   )
 }
@@ -75,7 +75,7 @@ function Notices({ fastestActive, reference, missingCourse, courseLabel }: { fas
   )
 }
 
-/** アーカイブ（コース集の画面）と、固定コースの、行き来のリンク。コース選択のすぐ下に出す（#333） */
+/** アーカイブと、固定コースの、行き来のリンク。コース選択のすぐ下に出す（#333） */
 function CollectionLink({ version }: { version: Version }) {
   const other = collectionSwitch(version)
   return <a id="collection-link" className="info-link" href={other.href}>{other.label}</a>

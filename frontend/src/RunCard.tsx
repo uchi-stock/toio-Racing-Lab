@@ -4,7 +4,7 @@ import { UNMEASURED, formatTime, lapTimeText, shortCourseLabel } from './lib/res
 import {
   HYPER_LABELS, actionLabel, baselineFor, compareWithBaseline, comparisonClass, courseConditionText, durationText, formatComparison, kindLabel, reactionLabel, resumeLabel, rewardRows, slowdown,
 } from './lib/runs'
-import { buildQuery, courseVersion, type Version } from './lib/query'
+import { buildQuery, isPlayable, type Version } from './lib/query'
 import type { Run, Validation } from './lib/types'
 
 /** 走行結果の詳細カード（成績・検証・学習のパラメータ・走行の再生への入口）。走行結果の画面（Results）が使う。 */
@@ -60,10 +60,12 @@ export function RunCard({ run, runs, catalog, version, inModal = false }: { run:
                 <td>{shortCourseLabel(c.label)}</td>
                 <td className={t == null && !run.unmeasured && !run.unmeasuredCourses?.includes(c.id) ? 'fail' : ''}>
                   {/* タイムは再生へのリンク。「再生 ›」を付けて、押せることを伝える（#495） */}
-                  <a href={`./?${buildQuery(courseVersion(version, c.id), c.id, run.id)}`} aria-label={`${shortCourseLabel(c.label)}の走行を再生`}>
-                    {lapTimeText(run, c.id)}
-                    {t != null && <span className="replay-cue">再生 ›</span>}
-                  </a>
+                  {isPlayable(version, c.id) ? (
+                    <a href={`./?${buildQuery(version, c.id, run.id)}`} aria-label={`${shortCourseLabel(c.label)}の走行を再生`}>
+                      {lapTimeText(run, c.id)}
+                      {t != null && <span className="replay-cue">再生 ›</span>}
+                    </a>
+                  ) : lapTimeText(run, c.id)}
                 </td>
                 <td>{n == null ? '' : `コースアウト ${n}回`}</td>
               </tr>

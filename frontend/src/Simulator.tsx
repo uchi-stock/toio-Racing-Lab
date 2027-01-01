@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { authConfig, readSession } from './lib/auth'
-import { loadPlayableCatalog, type Catalog } from './lib/data'
-import { isRealScale, parseVersion, type Version } from './lib/query'
+import { loadCatalog, loadPlayableCatalog, type Catalog } from './lib/data'
+import { DEFAULT_VERSION, isRealScale, parseVersion, type Version } from './lib/query'
 import { UNMEASURED } from './lib/results'
 import { ApiError, trainingApi } from './lib/training'
 import type { Course, Lap, Laps } from './lib/types'
@@ -43,7 +43,9 @@ function useSimulatorData(jobId: string, version: Version, initialCourse: string
   useEffect(() => {
     if (!api || !jobId) return
     let alive = true
-    Promise.all([loadPlayableCatalog(version), api.laps(jobId)])
+    // アーカイブの画面（2本だけ。#688）とは別に、過去の学習は、評価した版の全コースを出す
+    const load = version === DEFAULT_VERSION ? loadPlayableCatalog(version) : loadCatalog(version)
+    Promise.all([load, api.laps(jobId)])
       .then(([c, l]) => {
         if (!alive) return
         setCatalog(c)

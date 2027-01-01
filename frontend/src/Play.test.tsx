@@ -11,12 +11,12 @@ const run = (id: string, name: string, extra: Partial<Run> = {}): Run => ({
 const RUNS = [run('pp', 'Pure Pursuit', { kind: 'pure-pursuit' }), run('human', 'PPO（人間並み）', { reaction: 'human' })]
 const LAPS = { dt: 0.1, laps: { box: { completed: true, lap_time: 4.2, frames: [[0, 0, 0], [1, 0, 0]] }, tri: { completed: false, lap_time: null, frames: [[0, 0, 0]] } } }
 
-const mockFetch = (fail = false) =>
+const mockFetch = (fail = false, courses = [course('box', '箱'), course('tri', '三角')]) =>
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (fail) return { ok: false, status: 500, json: async () => ({}) } as Response
     let body: unknown = LAPS
     if (/index_(v7|v9|k2)/.test(url)) body = { runs: RUNS }
-    else if (/benchmark_(v7|v9|k2)/.test(url)) body = { courses: [course('box', '箱'), course('tri', '三角')], vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
+    else if (/benchmark_(v7|v9|k2)/.test(url)) body = { courses, vehicle: { body: 23, wheel_base: 19, max_speed: 250 } }
     return { ok: true, status: 200, json: async () => body } as Response
   }))
 
@@ -98,25 +98,17 @@ describe('Play（手動運転）', () => {
     expect(ready.container.querySelector('#start-signal')).toBeNull()
   })
 
-  it('コース集（?v=k2）では、コース集のデータと走りを読み、固定コースとの行き来のリンクを出す（#63）', async () => {
-    history.replaceState(null, '', '/play.html?v=k2')
-    const { container } = await loaded()
-    expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_k2.json?build='))
-    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringMatching(/laps_k2\.json\?build=/)))
-    expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v9')
-    history.replaceState(null, '', '/')
-  })
-
-  it('アーカイブ（?v=k2）では、オーバル・教習所（v7）も選べ、ゴーストは、v7の走りを読む（#333・#452）', async () => {
+  it.each(['k2', 'v7'])('アーカイブ（?v=%s）では、オーバルと教習所だけを選べ、ゴーストは、v7の走りを読む（#333・#688）', async (v) => {
     const base = vi.mocked(fetch).getMockImplementation() as (url: string) => Promise<Response>
     vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('benchmark_v7')
-      ? { ok: true, status: 200, json: async () => ({ courses: [course('oval', 'オーバル'), course('driving-school', '教習所')] }) } as Response
+      ? { ok: true, status: 200, json: async () => ({ courses: [course('oval', 'オーバル'), course('fuji', '富士'), course('driving-school', '教習所')] }) } as Response
       : base(url)))
-    history.replaceState(null, '', '/play.html?v=k2')
+    history.replaceState(null, '', `/play.html?v=${v}`)
     try {
       const { container } = render(<Play />)
-      await waitFor(() => expect(container.querySelectorAll('#courses button')).toHaveLength(4)) // コース集2本＋オーバル・教習所
-      expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes('laps_v7'))).toBe(false)
+      await waitFor(() => expect([...container.querySelectorAll('#courses button')].map((b) => b.getAttribute('data-id'))).toEqual(['oval', 'driving-school']))
+      expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v7.json?build='))
+      expect(container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v9')
       fireEvent.click(container.querySelector('#courses button[data-id="driving-school"]') as HTMLElement)
       await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/human/laps_v7.json?build=')))
       expect(hook().course()?.id).toBe('driving-school')
@@ -132,6 +124,7 @@ describe('Play（手動運転）', () => {
     expect(container.querySelector('#collection-link')?.textContent).toContain('アーカイブ')
     cleanup()
     history.replaceState(null, '', '/play.html?v=v7')
+    mockFetch(false, [course('oval', 'オーバル'), course('driving-school', '教習所')])
     const old = await loaded()
     expect(vi.mocked(fetch)).toHaveBeenCalledWith(expect.stringContaining('results/index_v7.json?build='))
     expect(old.container.querySelector('#collection-link')?.getAttribute('href')).toBe('play.html?v=v9')
