@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import PrintCheck from './PrintCheck'
 import Shell from './Shell'
+import { copyPageUrl } from './lib/share'
 import {
   POSITION_STALE_MS, ToioLink, createWebBluetoothTransport, toioToPageMm, toioToSim,
   type BleTransport, type IdState, type LinkState, type Pose, type ToioSnapshot,
@@ -105,32 +106,6 @@ function MotorControls({ link, canDrive, connected }: { link: ToioLink; canDrive
       </div>
     </>
   )
-}
-
-/** このページのURLをコピーする。Clipboard APIが使えないときは、一時的な入力欄で試す（#481）。 */
-async function copyPageUrl(): Promise<boolean> {
-  const url = location.href
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(url)
-      return true
-    }
-  } catch {
-    // 下の方法で、もう一度試す
-  }
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = url
-    ta.style.position = 'fixed'
-    ta.style.opacity = '0'
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand('copy')
-    ta.remove()
-    return ok
-  } catch {
-    return false
-  }
 }
 
 /** 非対応ブラウザから、Bluefyへ移る案内（#481）。URLコピーと、移行の手順をその場に出す。 */

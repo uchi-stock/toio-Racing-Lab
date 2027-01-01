@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { AccountMenu } from './LoginButton'
+import ShareButton from './ShareButton'
 import ServiceWorkerRegistration from './pwa/ServiceWorkerRegistration.jsx'
 import UpdateNotifier from './pwa/UpdateNotifier.jsx'
 
@@ -38,6 +39,7 @@ export default function Shell({ active, children }: { active?: TabId; children: 
       <div className="app-head">
         <AccountMenu />
         <h1>toio AI Racing Lab</h1>
+        <ShareButton />
       </div>
       {/* はじめての方向けの説明（#682）。GitHub上の文書を、外のブラウザで開く（ホーム画面のアプリからでも） */}
       <a className="app-guide" href="https://github.com/uchi-stock/toio-Racing-Lab/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">

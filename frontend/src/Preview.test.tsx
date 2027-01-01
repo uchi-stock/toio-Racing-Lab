@@ -76,6 +76,16 @@ describe('Preview', () => {
     await waitFor(() => expect(location.search).toBe('?v=v5&course=oval&model=ppo-a'))
   })
 
+  it('選び直したら、走行の読み込みを待たずに、アドレスが変わる（直後の共有が、前の選択にならない。#681）', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', '/?v=v5&course=fuji&model=pure-pursuit')
+    render(<Preview />)
+    await waitFor(() => expect(document.querySelector('#model [data-run="ppo-a"]')).not.toBeNull())
+    vi.mocked(fetch).mockImplementation(() => new Promise<Response>(() => {})) // 走行の読み込みが、終わらない
+    await user.click(document.querySelector('#model [data-run="ppo-a"]') as HTMLElement)
+    expect(location.search).toBe('?v=v5&course=fuji&model=ppo-a')
+  })
+
   it('アドレスの指定が無いときは、最初のコースと、完走の多いAIを選ぶ', async () => {
     render(<Preview />)
     // オーバルはアーカイブへ移したため、既定のコースは富士（#452）
