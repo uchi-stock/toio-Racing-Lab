@@ -114,6 +114,31 @@ def test_the_published_results_keep_the_best_of_each_kind_and_their_baselines_in
         assert set(kinds) <= {"ppo", "pure_pursuit", "adaptive_pure_pursuit"}, f
         assert main_run_ids(runs) == {r["id"] for r in main}, f  # 印が、規則どおり
 
+
+def test_drop_unmeasured_removes_only_from_that_version_and_keeps_the_run_data(tmp_path, capsys, monkeypatch):
+    """モデルが無く未計測の結果は、指定した版の一覧からだけ除く。他の版と、結果のフォルダは、残す（#633）。"""
+    measured = run("pp", "pure_pursuit", 3, 10.5)
+    unmeasured = {**run("ppo"), "unmeasured": True}
+    for version, entries in (("vOld", [measured, run("ppo", completed=3, total=9.0)]), ("vNow", [measured, unmeasured])):
+        for r in entries:
+            results._register(tmp_path, version, dict(r))
+    (tmp_path / "ppo").mkdir()
+    (tmp_path / "ppo" / "laps_vOld.json").write_text("{}", encoding="utf-8")
+    old = (tmp_path / "index_vOld.json").read_bytes()
+
+    assert results.drop_unmeasured("vNow", tmp_path) == ["ppo"]
+    now = json.loads((tmp_path / "index_vNow.json").read_text(encoding="utf-8"))["runs"]
+    assert [r["id"] for r in now] == ["pp"] and not now[0].get("archived")
+    assert (tmp_path / "index_vOld.json").read_bytes() == old
+    assert (tmp_path / "ppo" / "laps_vOld.json").exists()
+    assert results.drop_unmeasured("vNow", tmp_path) == []  # 除いた後は、何もしない
+
+    called = []
+    monkeypatch.setattr(results, "drop_unmeasured", lambda version: called.append(version) or ["ppo"])
+    results.main(["--drop-unmeasured", "v9,k2"])
+    assert called == ["v9", "k2"] and capsys.readouterr().out == "v9 ppo\nk2 ppo\n"
+
+
 def test_fill_unmeasured_uses_identical_course_measurements(tmp_path):
     """未計測の結果は、同一コース・同一条件の既存計測で埋める。条件が合わなければ止まる（#468）。"""
     vehicle = {"wheel_base": 1.0}

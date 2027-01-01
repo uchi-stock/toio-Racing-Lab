@@ -108,7 +108,7 @@ function ModelButtons({ data, runId, setRunId, courseId, fastestAi, fastestRefer
   data: Catalog | null; runId: string; setRunId: (id: string) => void; courseId: string
   fastestAi: Run | null; fastestReference: boolean; fastestActive: boolean; onFastest: () => void
 }) {
-  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並んでいるため、必ず足す（#628）
+  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並ぶことがあるため、必ず足す（#628）
   const extra = fastestAi && data && (fastestReference || !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id))
     ? <FastestAiButton run={fastestAi} active={fastestActive} courseId={courseId} reference={fastestReference} onPlay={onFastest} />
     : undefined
