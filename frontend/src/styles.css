@@ -78,15 +78,15 @@ button.on { background: var(--app-accent); color: var(--app-bg); font-weight: 70
 #play { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
 input[type=range] { width: 100%; margin: 12px 0 0; }
 /* シークバー（#494）: タップ領域44px・つまみ28pxで、指で正確に合わせられる。報酬スライダー（#486）も同じつまみにする */
-#seek { display: block; height: 44px; margin: 2px 0 0; }
-#seek, .slider input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
-#seek::-webkit-slider-runnable-track, .slider input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #4a5162; }
-#seek::-webkit-slider-thumb, .slider input[type=range]::-webkit-slider-thumb {
+#seek, #urban-seek, #cross-seek { display: block; height: 44px; margin: 2px 0 0; } /* 公道・十字路の再生位置も同じ作り（#625） */
+#seek, #urban-seek, #cross-seek, .slider input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; }
+#seek::-webkit-slider-runnable-track, #urban-seek::-webkit-slider-runnable-track, #cross-seek::-webkit-slider-runnable-track, .slider input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #4a5162; }
+#seek::-webkit-slider-thumb, #urban-seek::-webkit-slider-thumb, #cross-seek::-webkit-slider-thumb, .slider input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 28px; height: 28px; margin-top: -11px;
   border-radius: 50%; background: #8ab4f8; border: 2px solid #ffffff;
 }
-#seek::-moz-range-track, .slider input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #4a5162; }
-#seek::-moz-range-thumb, .slider input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #8ab4f8; border: 2px solid #ffffff; }
+#seek::-moz-range-track, #urban-seek::-moz-range-track, #cross-seek::-moz-range-track, .slider input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #4a5162; }
+#seek::-moz-range-thumb, #urban-seek::-moz-range-thumb, #cross-seek::-moz-range-thumb, .slider input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: #8ab4f8; border: 2px solid #ffffff; }
 .slider input[type=range].changed::-webkit-slider-thumb { background: #ffd479; }
 .slider input[type=range].changed::-moz-range-thumb { background: #ffd479; }
 /* キャンバスタップで再生／一時停止（#494）。切り替えた瞬間、中央にアイコンを一瞬だけ出す */
