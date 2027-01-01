@@ -1,3 +1,16 @@
+# [1.112.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.111.1...v1.112.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **ui:** 公道の再生位置のバーと情報画面のリンクを、高さ44px以上にする ([f916bd6](https://github.com/uchi-stock/toio-Racing-Lab/commit/f916bd62253ce1fcc5be7c69791f2884713a803a)), closes [#seek](https://github.com/uchi-stock/toio-Racing-Lab/issues/seek) [#625](https://github.com/uchi-stock/toio-Racing-Lab/issues/625)
+
+
+### Features
+
+* **login:** ログインした利用者のアカウント名・メールを、UserTableに永続化する ([29f1bcf](https://github.com/uchi-stock/toio-Racing-Lab/commit/29f1bcf283be44900badb2beb48f4e5986883312))
+* **preview:** 古いアドレス（?v=k2&course=鈴鹿南など）を、トップの同じコース・同じモデルへ移す ([5101e1e](https://github.com/uchi-stock/toio-Racing-Lab/commit/5101e1e879766387668e2338bdb5d83a184e7f59)), closes [#631](https://github.com/uchi-stock/toio-Racing-Lab/issues/631) [#631](https://github.com/uchi-stock/toio-Racing-Lab/issues/631)
+
 ## [1.111.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.111.0...v1.111.1) (2027-01-01)
 
 
