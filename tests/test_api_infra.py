@@ -165,3 +165,43 @@ def test_explanation_is_off_until_a_model_is_chosen_and_limits_match_the_decisio
     assert len(statements) == 1 and statements[0]["Action"] == "bedrock:InvokeModel"  # 呼ぶだけ
     resources = [r["Sub"] for r in statements[0]["Resource"]]
     assert all("bedrock" in r and not r.endswith(":*") for r in resources)
+
+
+# ---- 利用者の記録（#686） ----
+def _foundation():
+    return yaml.load((ROOT / "infra" / "foundation.yml").read_text(encoding="utf-8"), Loader=_Loader)
+
+
+def test_user_table_is_retained_recoverable_encrypted_and_never_expires():
+    table = _foundation()["Resources"]["UserTable"]
+    assert table["DeletionPolicy"] == "Retain" and table["UpdateReplacePolicy"] == "Retain"
+    props = table["Properties"]
+    assert props["KeySchema"] == [{"AttributeName": "user_id", "KeyType": "HASH"}]
+    assert props["PointInTimeRecoverySpecification"]["PointInTimeRecoveryEnabled"] is True
+    assert props["SSESpecification"]["SSEEnabled"] is True
+    assert "TimeToLiveSpecification" not in props
+
+
+def test_lambda_can_only_write_the_user_table(template):
+    policies = {p["PolicyName"]: p["PolicyDocument"]["Statement"]
+                for p in template["Resources"]["ApiRole"]["Properties"]["Policies"]}
+    statements = policies["user-table"]
+    assert len(statements) == 1 and statements[0]["Action"] == "dynamodb:UpdateItem"  # 読めない・消せない
+    assert statements[0]["Resource"]["Sub"].endswith(":table/${Prefix}-users")
+    others = [st["Resource"] for name, sts in policies.items() if name != "user-table" for st in sts]
+    assert "UserTable" not in str(others) and "-users" not in str(others)  # ほかの許可で、読めるようにしない
+    env = template["Resources"]["ApiFunction"]["Properties"]["Environment"]["Variables"]
+    name = _foundation()["Resources"]["UserTable"]["Properties"]["TableName"]
+    assert env["USER_TABLE"] == name == {"Sub": "${Prefix}-users"}  # 土台が作る名前と、同じ
+    assert _foundation()["Parameters"]["Prefix"]["Default"] == template["Parameters"]["Prefix"]["Default"]
+
+
+def test_api_log_is_kept_forever_and_the_training_log_is_unchanged(template):
+    assert template["Parameters"]["ApiLogRetentionDays"]["Default"] == 0
+    assert "LogRetentionDays" not in template["Parameters"]  # 同じ名前だと、作成済みのスタックは、前の値（14）のまま
+    assert template["Conditions"]["HasApiLogRetention"] == {"Not": [{"Equals": [{"Ref": "ApiLogRetentionDays"}, 0]}]}
+    retention = template["Resources"]["ApiLogGroup"]["Properties"]["RetentionInDays"]
+    assert retention == {"If": ["HasApiLogRetention", {"Ref": "ApiLogRetentionDays"}, {"Ref": "AWS::NoValue"}]}
+    foundation = _foundation()
+    assert foundation["Parameters"]["LogRetentionDays"]["Default"] == 14
+    assert foundation["Resources"]["LogGroup"]["Properties"]["RetentionInDays"] == {"Ref": "LogRetentionDays"}

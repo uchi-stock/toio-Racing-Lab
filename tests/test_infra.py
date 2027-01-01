@@ -39,7 +39,7 @@ def test_has_the_expected_resources(template):
 
 def test_data_stores_are_retained_and_private(template):
     res = template["Resources"]
-    for name in ("ModelBucket", "JobTable"):
+    for name in ("ModelBucket", "JobTable", "UserTable"):
         assert res[name]["DeletionPolicy"] == "Retain"  # スタックを消しても、データは消さない
     block = res["ModelBucket"]["Properties"]["PublicAccessBlockConfiguration"]
     assert all(block.values()) and len(block) == 4
