@@ -58,6 +58,7 @@ function Stage({ run, course, lapData, loading, error, onRetry, body, real }: St
     <ReplayStage
       course={lapData?.course} lap={lapData?.lap} dt={lapData?.dt ?? 0} body={body} real={real}
       loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={unmeasured}
+      loop // プレビューは、最後まで再生したら、約1秒止めて、繰り返す（#679）
     />
   )
 }
@@ -108,7 +109,7 @@ function ModelButtons({ data, runId, setRunId, courseId, fastestAi, fastestRefer
   data: Catalog | null; runId: string; setRunId: (id: string) => void; courseId: string
   fastestAi: Run | null; fastestReference: boolean; fastestActive: boolean; onFastest: () => void
 }) {
-  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並んでいるため、必ず足す（#628）
+  // 参考（旧い条件）の最速は、同じIDのモデルが、今の版のボタンに「未計測」で並ぶことがあるため、必ず足す（#628）
   const extra = fastestAi && data && (fastestReference || !splitRuns(data.runs).main.some((r) => r.id === fastestAi.id))
     ? <FastestAiButton run={fastestAi} active={fastestActive} courseId={courseId} reference={fastestReference} onPlay={onFastest} />
     : undefined

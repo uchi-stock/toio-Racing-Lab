@@ -188,10 +188,10 @@ def test_v9_same_courses_as_v8_but_vehicle_has_steering_slowdown():
 
 
 # 条件（コース・車両・操作・反応・コースアウトの扱い）を変えたら、同じ変更の中で
-# 全結果を計算し直し、現在の版に未計測を残さない（#602）。例外は下の17件だけ。
-# 理由は、モデルのファイル（model.zip）が無く、計測も再生計測もできないためである。
-# 計測できたら、この一覧から外す。新しい未計測や、外し忘れは、テストで失敗させる。
-KNOWN_UNMEASURED_CURRENT = frozenset({
+# 全結果を計算し直し、現在の版に未計測を残さない（#602）。
+# モデルのファイル（model.zip）が無く計測できない下の17件は、現在の版（v9・k2）から除いた（#633）。
+# 旧い版の記録は、そのまま残す。
+REMOVED_FROM_CURRENT = frozenset({
     "20261222-ppo-200k",
     "20261222-ppo-discrete-200k",
     "20261222-ppo-discrete13-narrow-200k",
@@ -211,22 +211,41 @@ KNOWN_UNMEASURED_CURRENT = frozenset({
     "20261223-ppo-lookahead-speed-residual-200k",
 })
 
-def test_v9_and_k2_results_remeasured_with_steering_slowdown():
-    """現在の版（v9・k2）は、走行制約で測り直した結果だけを出す（#563・#602）。
 
-    未計測は、既知の例外（KNOWN_UNMEASURED_CURRENT）だけを許す。
-    条件を変えたら、同じ変更の中で全結果を計算し直すこと。
+def _index_runs(version):
+    return {r["id"]: r for r in json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]}
+
+
+def _lap_courses(version, run_id):
+    return set(json.loads((benchmark.RESULTS / run_id / f"laps_{version}.json").read_text(encoding="utf-8"))["laps"])
+
+
+def test_v9_and_k2_results_remeasured_with_steering_slowdown():
+    """現在の版（v9・k2）は、走行制約で測り直した結果だけを出す（#563・#602・#633）。
+
+    未計測は、1件も許さない。条件を変えたら、同じ変更の中で全結果を計算し直すこと。
     """
     for version, course_ids in (("v9", {"oval", "fuji", "suzuka-circuit"}),
                                 ("k2", {"suzuka-south", "suzuka-circuit", "tsukuba-circuit", "mobility-resort-motegi"})):
-        runs = json.loads((benchmark.RESULTS / f"index_{version}.json").read_text(encoding="utf-8"))["runs"]
-        assert len(runs) == 22, version
-        unmeasured = {r["id"] for r in runs if r.get("unmeasured")}
-        assert unmeasured == KNOWN_UNMEASURED_CURRENT, (version, sorted(unmeasured ^ KNOWN_UNMEASURED_CURRENT))
-        for r in runs:
-            if r["id"] in KNOWN_UNMEASURED_CURRENT:
-                assert r["summary"]["lap_times"] == {}, (version, r["id"])
-            else:
-                assert set(r["summary"]["lap_times"]) == course_ids, (version, r["id"])
-                laps = json.loads((benchmark.RESULTS / r["id"] / f"laps_{version}.json").read_text(encoding="utf-8"))["laps"]
-                assert set(laps) == course_ids, (version, r["id"])
+        runs = _index_runs(version)
+        assert not [rid for rid, r in runs.items() if r.get("unmeasured")], version
+        assert not REMOVED_FROM_CURRENT & set(runs), version
+        assert sum(r["kind"] != "ppo" for r in runs.values()) == 5, version  # 基準などのPure Pursuit
+        for rid, r in runs.items():
+            assert set(r["summary"]["lap_times"]) == course_ids, (version, rid)
+            assert _lap_courses(version, rid) == course_ids, (version, rid)
+
+
+@pytest.mark.parametrize("version, course_ids", [
+    ("v7", {"oval", "fuji", "driving-school"}),
+    ("v8", {"oval", "fuji", "suzuka-circuit"}),
+    ("k1", {"suzuka-south", "suzuka-circuit"}),  # k1のAIは、後から足した筑波サーキットを計測していない
+])
+def test_old_versions_keep_the_ai_removed_from_the_current_one(version, course_ids):
+    """現在の版から除いた17件は、旧い版に、計測済みのまま、走行データと一緒に残る（#633）。"""
+    runs = _index_runs(version)
+    assert {rid for rid, r in runs.items() if r["kind"] == "ppo"} == REMOVED_FROM_CURRENT
+    for rid in REMOVED_FROM_CURRENT:
+        assert not runs[rid].get("unmeasured"), rid
+        assert set(runs[rid]["summary"]["lap_times"]) == course_ids, rid
+        assert course_ids <= _lap_courses(version, rid), rid

@@ -32,6 +32,17 @@
 - 向きが変わると、`resize` で、キャンバスの大きさと描画が更新される（`ReplayPlayer`）
 - 対象は、プレビューだけ。学習結果のシミュレーターなど、ほかの画面は、変わらない
 
+## 他のアプリの紹介（#669）
+
+全画面の一番下に、「遊び・ゲームのアプリ一覧を見る →」のリンクがある（`src/Shell.tsx`）。
+
+- リンクの先は、ハブページの「遊び・ゲーム」の一覧（`https://bamiyanapp.github.io/dev-standards/#play`）
+- URLは手で書かない。共通部品 `OtherApps` に `category="play"` を渡して作る
+- `src/shared/OtherApps.jsx` は、dev-standards の `shared/ui/OtherApps.jsx` のコピー
+  - `pwa/` と同じ。共通CI・配信が submodule を取得しないため
+  - `OtherApps.d.ts` は、toio の型定義
+- 押せる高さ（44px以上）は、`styles.css` の `.other-apps a` で決める
+
 ## リンク共有（#681）
 
 全画面の見出しの行の右端に、共有のボタンがある。押すと、モーダルに、今の画面のアドレス・「コピー」・QRコードが出る。
@@ -67,6 +78,7 @@ frontend/
     ├── TrainSimilar.tsx  似た過去の結果と、同じ設定の注意（#335）。近さの計算は lib/similarRuns.ts
     ├── ReplayPlayer.tsx  走行の再生（キャンバス・再生位置・速さ・再生ボタン）。プレビューと学習画面で共用する
     ├── Shell.tsx         見出しとタブ（画面共通）
+    ├── shared/           dev-standards の共通部品のコピー（`OtherApps.jsx`。#669）
     ├── ShareButton.tsx   見出しの行の共有のボタンとモーダル（#681）。QrCode.tsx がQRコードを描く。lib/share.ts に、共有するアドレスとコピー
     ├── lib/data.ts       結果とコースの読み込み、アドレスから選択を決める
     ├── lib/format.ts     日時を日本時間（JST）に固定して表す
@@ -100,6 +112,10 @@ frontend/
   - 実装は、`lib/query.ts` の `legacyCourseRedirect`・`redirectLegacyCourse`
   - 情報の画面の `?v=k2` は、移さない。コース集の走行データと印刷用PDFの置き場だから
 - 学習結果のシミュレーターは、v7で評価した過去の学習を、富士を含む3コースのまま出す
+- プレビューの再生は、ループする（#679）
+  - 最後まで再生すると、約1秒（`LOOP_PAUSE_MS`）ゴールの位置で止め、スタートへ戻って繰り返す
+  - 一時停止中、シークバーで最後まで送ったときは、止まったまま（ループしない）
+  - ループは、`ReplayPlayer` の `loop` で決まる。渡すのはプレビューだけで、シミュレーターは、最後で止まる
 
 ## 開発・確認
 

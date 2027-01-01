@@ -1,3 +1,17 @@
+# [1.114.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.113.0...v1.114.0) (2027-01-01)
+
+
+### Features
+
+* **results:** モデルが無い未計測のAI17件を現在の版（v9・k2）から削除する ([#729](https://github.com/uchi-stock/toio-Racing-Lab/issues/729)) ([a7d03da](https://github.com/uchi-stock/toio-Racing-Lab/commit/a7d03daab9c8eb53c7aff2e6e6428f663e9988ca))
+
+# [1.113.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.112.0...v1.113.0) (2027-01-01)
+
+
+### Features
+
+* **vehicle:** 車両に慣性を持たせる（前進速度の加速・減速に上限。初期設定は無効） ([#727](https://github.com/uchi-stock/toio-Racing-Lab/issues/727)) ([5f3e53e](https://github.com/uchi-stock/toio-Racing-Lab/commit/5f3e53eae9b333a7f94700df29c537312fa8129c)), closes [#627](https://github.com/uchi-stock/toio-Racing-Lab/issues/627)
+
 # [1.112.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.111.1...v1.112.0) (2027-01-01)
 
 

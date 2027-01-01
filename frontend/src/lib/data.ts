@@ -29,7 +29,7 @@ export interface Catalog {
   vehicle?: Vehicle // 手動運転の計算に使う、車両の数値（結果のデータに無いときは、実寸の既定値）
 }
 
-/** 版ごとの、コースと結果の一覧を読む。筑波サーキットも含む（#538。PPO17件は未計測と表示する）。 */
+/** 版ごとの、コースと結果の一覧を読む。筑波サーキットも含む（#538）。 */
 export async function loadCatalog(version: Version): Promise<Catalog> {
   const [idx, b] = await Promise.all([getJson<{ runs: Run[] }>(`results/index_${version}.json`), getJson<Benchmark>(`results/benchmark_${version}.json`)])
   const v = b.vehicle

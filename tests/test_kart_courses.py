@@ -105,10 +105,7 @@ def test_collection_is_a_benchmark_version_the_app_reads():
     index = json.loads((K.PATH.parent / "index_k2.json").read_text(encoding="utf-8"))
     assert index["benchmark_version"] == "k2" and index["runs"]
     for run in index["runs"]:
-        if run["kind"] == "ppo":
-            # PPOは、モデルのファイルが無いため未計測（モデルがある環境で計り直すと、埋まる。#563）
-            assert run.get("unmeasured") and run["summary"]["lap_times"] == {}
-            continue
+        assert not run.get("unmeasured")  # モデルが無く計測できないAIは、現在の版に載せない（#633）
         laps = json.loads((K.PATH.parent / run["id"] / "laps_k2.json").read_text(encoding="utf-8"))
         assert set(laps["laps"]) == set(COURSES) and all(v["frames"] for v in laps["laps"].values())
         assert set(run["summary"]["lap_times"]) == set(COURSES)
