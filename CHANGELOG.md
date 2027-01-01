@@ -1,3 +1,10 @@
+# [1.114.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.113.0...v1.114.0) (2027-01-01)
+
+
+### Features
+
+* **results:** モデルが無い未計測のAI17件を現在の版（v9・k2）から削除する ([#729](https://github.com/uchi-stock/toio-Racing-Lab/issues/729)) ([a7d03da](https://github.com/uchi-stock/toio-Racing-Lab/commit/a7d03daab9c8eb53c7aff2e6e6428f663e9988ca))
+
 # [1.113.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.112.0...v1.113.0) (2027-01-01)
 
 
