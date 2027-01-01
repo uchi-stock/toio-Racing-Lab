@@ -1,3 +1,10 @@
+# [1.109.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.108.1...v1.109.0) (2027-01-01)
+
+
+### Features
+
+* **preview:** アーカイブのコースを、オーバルと教習所だけにする ([#705](https://github.com/uchi-stock/toio-Racing-Lab/issues/705)) ([fcdf07b](https://github.com/uchi-stock/toio-Racing-Lab/commit/fcdf07b0462a7122f95e84a943fad67f49a5c6e0))
+
 ## [1.108.1](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.108.0...v1.108.1) (2026-12-31)
 
 
