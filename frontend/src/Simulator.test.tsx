@@ -13,7 +13,8 @@ const lap = (t: number) => ({ completed: true, lap_time: t, frames })
 function mockFetch(laps: Record<string, unknown>) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     let body: unknown = {}
-    if (url.includes('benchmark_v9')) body = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
+    if (url.includes('benchmark_v7')) body = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('driving-school', '教習所')], vehicle: { body: 23 } }
+    else if (url.includes('benchmark_v9')) body = { courses: [course('oval', 'オーバル'), course('fuji', '富士スピードウェイ'), course('suzuka-circuit', '鈴鹿サーキット')], vehicle: { body: 23 } }
     else if (url.includes('benchmark_k2')) body = { courses: [course('suzuka-south', '鈴鹿南コース'), course('suzuka-circuit', '鈴鹿サーキット'), course('tsukuba-circuit', '筑波サーキット'), course('mobility-resort-motegi', 'モビリティリゾートもてぎ')], vehicle: { body: 23 } }
     else if (url.includes('index_')) body = { runs: [] }
     else if (url.endsWith('/laps')) body = { dt: 0.05, laps }
@@ -42,6 +43,14 @@ it('プレビューと同じ5本のコース選択で、走行データが無い
   await userEvent.setup().click(document.querySelector('[data-id="suzuka-south"]') as HTMLElement)
   expect(document.querySelector('#sub')?.textContent).toContain('鈴鹿南コース: 3.00 秒')
   expect(screen.getByRole('link', { name: /学習の結果へ戻る/ }).getAttribute('href')).toBe('train.html')
+})
+
+it('v7で評価した過去の学習は、富士も含む3本のまま（アーカイブの画面とは別。#688）', async () => {
+  mockFetch({ fuji: lap(1) })
+  history.replaceState(null, '', '/simulator.html?job=t1&v=v7')
+  render(<Simulator />)
+  await waitFor(() => expect(document.querySelectorAll('#courses [data-id]')).toHaveLength(3))
+  expect(document.querySelector('#sub')?.textContent).toContain('富士スピードウェイ: 1.00 秒')
 })
 
 it('走行データを読めなかったときは、理由と再試行を出す', async () => {

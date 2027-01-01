@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Results, { tableColumnWidths } from './Results'
-import { courseVersion, isPlayable, parseVersion } from './lib/query'
+import { isPlayable, parseVersion } from './lib/query'
 import type { Run } from './lib/types'
 
 const course = (id: string, label: string) => ({
@@ -91,7 +91,7 @@ describe('走行履歴の表のリンク（#626）', () => {
         const courseId = q.get('course') as string
         expect(q.get('model')).toBe(row.getAttribute('data-run-row'))
         expect(isPlayable(version, courseId), `${v}|${courseId} は、プレビューに無い`).toBe(true)
-        expect(q.get('v')).toBe(courseVersion(version, courseId)) // 版が、置き換わらない
+        expect(q.get('v')).toBe(version) // 表の版の画面で開く（コース集のコースも、メインで選ぶ。#688）
         expect(heads[i]).toContain(HEAD_OF[courseId]) // 押したセルの列と、開くコースが同じ
       })
     }
@@ -109,5 +109,30 @@ describe('走行履歴の表のリンク（#626）', () => {
     expect(span.getAttribute('title')).toContain('再生できません')
     expect(row.querySelectorAll('a.time').length).toBeGreaterThan(0) // 富士などは、押せる
     expect(row.querySelector('a.time[href*="course=oval"]')).toBeNull()
+  })
+
+  it('v7の富士は、アーカイブの画面に無いため、押せない（#688）', async () => {
+    stubAll()
+    history.replaceState(null, '', '/results.html?v=v7')
+    const { container } = render(<Results />)
+    await waitFor(() => expect(container.querySelectorAll('#table tr[data-run-row]')).toHaveLength(2))
+    const row = container.querySelector('[data-run-row="pp"]') as HTMLElement
+    expect(row.querySelector('a.time[href*="course=fuji"]')).toBeNull()
+    expect(row.querySelector('span.time')?.getAttribute('title')).toContain('オーバルと教習所だけ')
+    expect(row.querySelector('a.time[href*="course=oval"]')).not.toBeNull()
+  })
+
+  it('v7の詳細でも、富士は再生のリンクを出さず、タイムは残す（#688）', async () => {
+    stubAll()
+    history.replaceState(null, '', '/results.html?v=v7&run=pp')
+    render(<Results />)
+    const table = await waitFor(() => {
+      const el = document.querySelector('#run-pp .run-courses')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    expect(table.querySelector('a[href*="course=fuji"]')).toBeNull()
+    expect(table.textContent).toContain('3.65')
+    expect(table.querySelector('a[href="./?v=v7&course=oval&model=pp"]')).not.toBeNull()
   })
 })

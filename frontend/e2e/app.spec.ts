@@ -53,10 +53,10 @@ test('プレビュー: コースとモデルを選んで再生できる', async 
   await captureScreenshot(page, testInfo, 'preview', 'プレビュー（富士スピードウェイを再生中）')
 })
 
-test('コース（鈴鹿南コース）: プレビューで再生でき、A3の印刷リンクが出て、固定コースへ戻れる', async ({ page }, testInfo) => {
-  await page.goto('/?v=k2&course=suzuka-south')
+test('コース（鈴鹿南コース）: メインのプレビューで再生でき、A3の印刷リンクが出る。アーカイブから固定コースへ戻れる', async ({ page }, testInfo) => {
+  await page.goto('/?course=suzuka-south')
   await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)
-  expect(await page.locator('#courses button').count(), 'コース集の4コース（筑波サーキット・モビリティリゾートもてぎ含む）と、オーバル・教習所が出る（#333・#452・#538・#80）').toBe(6)
+  expect(await page.locator('#courses button').count(), 'メインは5コース（#452・#538・#614）').toBe(5)
   await expect(page.locator('#courses button[data-id="mobility-resort-motegi"]'), 'モビリティリゾートもてぎも出る（#80）').toHaveCount(1)
   await loaded(page)
   const timeBefore = await page.textContent('#time')
@@ -72,9 +72,12 @@ test('コース（鈴鹿南コース）: プレビューで再生でき、A3の�
   await page.goto('/info.html?v=k2&course=mobility-resort-motegi&model=pure-pursuit')
   await page.waitForFunction(() => document.querySelector('#info')?.textContent?.includes('登録日時'))
   await expect(page.locator("#info a[href='print/collection/mobility-resort-motegi-a3.pdf']"), 'モビリティリゾートもてぎのA3の印刷用PDFのリンクがある').toHaveCount(1)
-  await page.goto('/?v=k2&course=suzuka-south')
+  await page.goto('/?v=k2')
+  await loaded(page)
+  await page.waitForLoadState('networkidle')
   await page.click('#collection-link')
   await page.waitForURL(/v=v9/)
+  await expect(page.locator('#courses button'), 'メインの5本に戻る').toHaveCount(5)
   await expect(page.locator('#courses button[data-id="oval"]'), 'メインにオーバルは無い（#452）').toHaveCount(0)
   await expect(page.locator('#courses button[data-id="suzuka-south"]'), '固定コースへ戻れる').toHaveCount(1)
 })
@@ -140,7 +143,7 @@ test('プレビュー: v9で未計測のAIはメインのボタンに出ず、�
   await page.waitForLoadState('networkidle')
 })
 
-test('アーカイブ: コース選択の下のリンクから、コース集の画面に移り、オーバル・教習所を選んで再生できる（#333・#452）', async ({ page }, testInfo) => {
+test('アーカイブ: コース選択の下のリンクから移り、オーバル・教習所だけを選んで再生できる（#333・#688）', async ({ page }, testInfo) => {
   await page.goto('/')
   await loaded(page)
   await page.waitForLoadState('networkidle') // アイコンなどの読み込み中に移ると、打ち切られて、取得失敗になる
@@ -148,8 +151,8 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await expect(link, 'コース選択のすぐ下に出る').toContainText('アーカイブ')
   await link.click()
   await page.waitForURL(/v=k2/)
-  await expect(page.locator('#courses button')).toHaveCount(6)
-  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi', 'oval', 'driving-school'])
+  await expect(page.locator('#courses button')).toHaveCount(2)
+  expect(await page.locator('#courses button').evaluateAll((els) => els.map((e) => e.getAttribute('data-id')))).toEqual(['oval', 'driving-school'])
   for (const [id, label] of [['driving-school', '教習所'], ['oval', 'オーバル']]) {
     await page.click(`#courses button[data-id="${id}"]`)
     await expect(page.locator('#sub')).toHaveText(new RegExp(`${label}: \\d+\\.\\d\\d 秒`))
@@ -163,6 +166,12 @@ test('アーカイブ: コース選択の下のリンクから、コース集の
   await page.waitForLoadState('networkidle')
   await page.click('#info-link')
   await expect(page.locator("#info a[href='print/v6/driving-school-a3.pdf']")).toHaveCount(1)
+  await page.waitForLoadState('networkidle')
+  // ?v=v7 も、同じ2本（#688）
+  await page.goto('/?v=v7')
+  await loaded(page)
+  await expect(page.locator('#courses button')).toHaveCount(2)
+  await expect(page.locator('#courses button[data-id="fuji"]'), '富士は、アーカイブに無い').toHaveCount(0)
   await page.waitForLoadState('networkidle')
 })
 

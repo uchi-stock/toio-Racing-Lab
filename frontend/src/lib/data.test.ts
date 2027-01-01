@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, resolveSelection, resultsUrl, type Catalog } from './data'
+import { loadCatalog, loadPlayableCatalog, mergeCatalogs, pickDefaultRun, pickFastestAiRun, previewCourses, resolveSelection, resultsUrl, type Catalog } from './data'
 import type { Run } from './types'
 
 const run = (id: string, kind: string, completed: number, total: number | null): Run => ({
@@ -86,7 +86,8 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
   afterEach(() => vi.unstubAllGlobals())
   const benchOf = (ids: string[]) => ({ courses: ids.map((id) => ({ id, label: id, width: 1, length: 1, min_radius_ratio: 1, centerline: [] })), vehicle: { body: 23 } })
   const mockFetch = () => vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    let body: unknown = { runs: [] }
+    const version = /_(v7|v9|k2)\.json/.exec(url)?.[1]
+    let body: unknown = { runs: [{ id: `run-${version}` }] }
     if (url.includes('benchmark_v9')) body = benchOf(['oval', 'fuji', 'suzuka-circuit'])
     else if (url.includes('benchmark_k2')) body = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi'])
     else if (url.includes('benchmark_v7')) body = benchOf(['oval', 'fuji', 'driving-school'])
@@ -97,10 +98,19 @@ describe('loadPlayableCatalog（プレビューのコース。#452）', () => {
     const c = await loadPlayableCatalog('v9')
     expect(c.bench.map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'])
   })
-  it('アーカイブ（k2）は、コース集にオーバル・教習所を足す', async () => {
+  it.each(['k2', 'v7'] as const)('アーカイブ（%s）は、オーバルと教習所だけ。結果の一覧とコースは、v7のデータを読む（#688）', async (v) => {
     mockFetch()
-    const c = await loadPlayableCatalog('k2')
-    expect(c.bench.map((x) => x.id)).toEqual(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi', 'oval', 'driving-school'])
+    const c = await loadPlayableCatalog(v)
+    expect(c.bench.map((x) => x.id)).toEqual(['oval', 'driving-school'])
+    expect(c.runs.map((r) => r.id)).toEqual(['run-v7'])
+  })
+  it('コース一覧は、メイン・アーカイブとも、previewCourses が決める（#688）', () => {
+    const main = benchOf(['oval', 'fuji', 'suzuka-circuit']).courses
+    const collection = benchOf(['suzuka-south', 'suzuka-circuit', 'tsukuba-circuit', 'mobility-resort-motegi']).courses
+    expect(previewCourses('v9', main, collection).map((x) => x.id)).toEqual(['fuji', 'suzuka-circuit', 'suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'])
+    const old = benchOf(['oval', 'fuji', 'driving-school']).courses
+    for (const v of ['k2', 'v7'] as const) expect(previewCourses(v, old).map((x) => x.id)).toEqual(['oval', 'driving-school'])
+    expect(previewCourses('v8', old).map((x) => x.id), '旧版は、その版のコースのまま').toEqual(['oval', 'fuji', 'driving-school'])
   })
 })
 

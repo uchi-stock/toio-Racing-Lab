@@ -8,41 +8,47 @@ export const COLLECTION_VERSION: Version = 'k2'
 export const ARCHIVE_VERSION: Version = 'v7'
 /** 1つ前の固定コース。現在の版で未計測の結果は、こちらの計測を使う（#335・#563） */
 export const PREVIOUS_VERSION: Version = 'v8'
-/** アーカイブの画面（?v=k2）に、コース集と並べて出す、以前の固定コース（#333・#452）。データは、ARCHIVE_VERSION のものを読む */
+/** アーカイブの画面（?v=k2・?v=v7）に出す、以前の固定コース。この2本だけを出し、データは、ARCHIVE_VERSION のものを読む（#333・#688） */
 export const ARCHIVED_COURSES = ['oval', 'driving-school']
 
 /** 走行履歴の過去コースの版の並び。現在の表はv9とコース集（k2）を統合した1つの表で、版のボタンは最下部に置く（#431・#439） */
 export const ARCHIVE_VERSIONS: Version[] = ['v8', 'v7', 'v6', 'v5', 'v4', 'v3', 'v2', 'v1']
 export const isArchiveVersion = (v: Version): boolean => ARCHIVE_VERSIONS.includes(v)
-/** コース集（k2）にだけあるコース。統合した表からプレビューを開くときは、k2のデータを読む（#431） */
-const COLLECTION_ONLY_COURSES = ['suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'] // 鈴鹿南はメインのプレビューにも出す。いずれも走行データはコース集（k2）、印刷PDFはコース集のものを使う（#452・#527・#603）
+/** コース集（k2）にだけあるコース。メイン（v9）のプレビューに足し、走行はk2のデータを読む（#431・#452） */
+export const COLLECTION_ONLY_COURSES = ['suzuka-south', 'tsukuba-circuit', 'mobility-resort-motegi'] // 鈴鹿南はメインのプレビューにも出す。いずれも走行データはコース集（k2）、印刷PDFはコース集のものを使う（#452・#527・#603）
 /** メイン（v9）のプレビューに出さないコース。オーバルは、アーカイブ（?v=k2）にある（#452）。プレビューの読み込み・走行履歴のリンクが、この決まりを共有する（#626） */
 export const MAIN_EXCLUDED_COURSES = ['oval']
-/** その「版×コース」の走行を、プレビューで再生できるか。できない組み合わせへのリンクは、黙って別のコースへ置き換わるため、作らない（#626） */
-export const isPlayable = (version: Version, courseId: string): boolean => !(version === DEFAULT_VERSION && MAIN_EXCLUDED_COURSES.includes(courseId))
-export const courseVersion = (version: Version, courseId: string): Version =>
-  version === DEFAULT_VERSION && COLLECTION_ONLY_COURSES.includes(courseId) ? COLLECTION_VERSION : version
+/** アーカイブの画面か（?v=k2 と ?v=v7。走行履歴の版のボタンで開く、ほかの旧版は含まない。#688） */
+export const isArchiveScreen = (version: Version): boolean => version === COLLECTION_VERSION || version === ARCHIVE_VERSION
+/** その「版×コース」の走行を、プレビューで再生できるか。できない組み合わせへのリンクは、黙って別のコースへ置き換わるため、作らない（#626・#688） */
+export const isPlayable = (version: Version, courseId: string): boolean => {
+  if (isArchiveScreen(version)) return ARCHIVED_COURSES.includes(courseId)
+  return !(version === DEFAULT_VERSION && MAIN_EXCLUDED_COURSES.includes(courseId))
+}
 
-/** 固定コースとアーカイブ（コース集の画面。#333）の、行き来のリンク（プレビュー・手動運転に出す）。v7からも、固定コースに戻る */
+/** 固定コースとアーカイブ（#333・#688）の、行き来のリンク（プレビュー・手動運転に出す）。v7からも、固定コースに戻る */
 export function collectionSwitch(version: Version): { href: string; label: string } {
-  return version === COLLECTION_VERSION || version === ARCHIVE_VERSION
+  return isArchiveScreen(version)
     ? { href: `?v=${DEFAULT_VERSION}`, label: '← 固定コースに戻る' }
     : { href: `?v=${COLLECTION_VERSION}`, label: 'アーカイブを見る →' }
 }
 
 /** アーカイブの画面で、以前の固定コース（オーバル・教習所）を選んでいるか */
-const isArchivedCourse = (version: Version, courseId: string) => version === COLLECTION_VERSION && ARCHIVED_COURSES.includes(courseId)
+const isArchivedCourse = (version: Version, courseId: string) => isArchiveScreen(version) && ARCHIVED_COURSES.includes(courseId)
 
-/** 走行のデータ・コースの情報を読む版。アーカイブのオーバル・教習所はv7、メインの鈴鹿南コースはk2のデータを読む（#333・#452） */
-export const sourceVersion = (version: Version, courseId: string): Version => (isArchivedCourse(version, courseId) ? ARCHIVE_VERSION : courseVersion(version, courseId))
+/** 走行のデータ・コースの情報を読む版。アーカイブのオーバル・教習所はv7、メインの鈴鹿南コースなどはk2のデータを読む（#333・#452） */
+export const sourceVersion = (version: Version, courseId: string): Version => {
+  if (isArchivedCourse(version, courseId)) return ARCHIVE_VERSION
+  return version === DEFAULT_VERSION && COLLECTION_ONLY_COURSES.includes(courseId) ? COLLECTION_VERSION : version
+}
 
 export const MM_PER_UNIT = 1.38 // 1ユニットあたりのmm（公式プレイマットの座標から導いた値）
 
 export const VERSION_INFO: Record<Version, string> = {
   v9: '',
   v8: '旧版（v8）を表示中です。今のコース（v9）と同じ形ですが、走行制約（直進が最も速く、カーブでは遅くなる）が無い条件で計測しました。印刷用PDFがあります。',
-  v7: 'アーカイブ（v7）を表示中です。オーバル・富士スピードウェイ・教習所の3コースです。富士は、今のコース（v9）と同じです。オーバルは、アーカイブへ移しました。印刷用PDFがあります。',
-  k2: '国内のカートコースを、A3に収まる形にしたものです。実際の全長・幅員は、コースの情報に出ます。道幅は、実際より広くなっています。印刷用PDFがあります。',
+  v7: 'アーカイブを表示中です。以前の標準のコース（v7）の、オーバルと教習所です。印刷用PDFがあります。',
+  k2: 'アーカイブを表示中です。以前の標準のコース（v7）の、オーバルと教習所です。印刷用PDFがあります。',
   k1: '国内のカートコースを、A3に収まる形にしたものです。実際の全長・幅員は、コースの情報に出ます。道幅は、実際より広くなっています。印刷用PDFがあります。',
   v6: '旧版（v6）を表示中です。v7と同じコースですが、車に旋回の限界が無い条件で計測しました（速いまま急カーブに入っても、曲がれます）。印刷用PDFがあります。',
   v5: '旧コース（v5）を表示中です。v6と同じ形で、A4に収まる大きさです（道幅は、オーバル約36mm・富士約22mm・教習所約19mm）。印刷用PDFがあります。',

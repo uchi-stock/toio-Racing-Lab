@@ -3,7 +3,7 @@ import Modal from './Modal'
 import { ResultsHelp } from './ResultsHelp'
 import { RunCard } from './RunCard'
 import { loadCatalog, loadMergedCatalog, type Catalog } from './lib/data'
-import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, courseVersion, isArchiveVersion, isPlayable, parseVersion, type Version } from './lib/query'
+import { ARCHIVE_VERSIONS, DEFAULT_VERSION, buildQuery, isArchiveVersion, isPlayable, parseVersion, type Version } from './lib/query'
 import { formatJstShort } from './lib/format'
 import { UNMEASURED, bestTimes, courseHeaderLines, lapTimeText } from './lib/results'
 import {
@@ -286,6 +286,12 @@ export function tableColumnWidths(courseCount: number): { model: number; course:
   return { model, course, total, created }
 }
 
+/** 押せないセルの理由。現在の版はオーバル、アーカイブ（v7）はオーバル・教習所のほかが、プレビューに無い（#626・#688） */
+function unplayableTitle(version: Version): string {
+  const reason = version === DEFAULT_VERSION ? 'オーバルは、アーカイブにあります' : 'アーカイブは、オーバルと教習所だけです'
+  return `このコースの走行は、プレビューで再生できません（${reason}）`
+}
+
 /** モデルごとの、固定コースのタイム表 */
 function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, runHref, onOpen }: TableProps) {
   const widths = tableColumnWidths(courses.length)
@@ -333,8 +339,8 @@ function ResultsTable({ catalog, courses, shown, best, version, sort, onSort, ru
                       return (
                         <td key={c.id} className={cls}>
                           {isPlayable(version, c.id)
-                            ? <a className="time" href={`./?${buildQuery(courseVersion(version, c.id), c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
-                            : <span className="time" title="このコースの走行は、プレビューで再生できません（オーバルは、アーカイブにあります）">{lapTimeText(r, c.id)}</span>}
+                            ? <a className="time" href={`./?${buildQuery(version, c.id, r.id)}`}>{lapTimeText(r, c.id)}</a>
+                            : <span className="time" title={unplayableTitle(version)}>{lapTimeText(r, c.id)}</span>}
                         </td>
                       )
                     })}

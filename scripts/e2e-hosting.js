@@ -56,17 +56,20 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   await go(`${base}/?v=v7&course=driving-school`);
   await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "1つ前の版（v7）: 教習所を再生できる"), () => ok(false, "1つ前の版（v7）: 教習所を再生できる"));
 
-  // 0b) アーカイブ（コース集の画面。k2。#63・#333）: 鈴鹿の2つと、オーバル・教習所を選べる。筑波サーキットも選べる（#538）。 プレビューで開け、固定コースとの行き来のリンクがあり、情報の画面に、印刷用PDF（A3）のリンクがある
-  await go(`${base}/?v=k2&course=suzuka-south`);
+  // 0b) アーカイブ（?v=k2。#63・#333・#688）: オーバルと教習所だけを選べる。固定コースとの行き来のリンクがある。コース集のコースは、メインで再生する。情報の画面に、印刷用PDF（A3）のリンクがある
+  const waitLoaded = () => pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
+  await go(`${base}/?v=k2&course=driving-school`);
   await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
-  ok((await pg.locator("#courses button").count()) === 6, "アーカイブ: 鈴鹿南コース・鈴鹿サーキット・筑波サーキット・モビリティリゾートもてぎ・オーバル・教習所が出る");
-  ok((await pg.locator('#courses button[data-id="mobility-resort-motegi"]').count()) === 1, "アーカイブ: モビリティリゾートもてぎも出る（#80）");
-  ok((await pg.locator('#courses button[data-id="tsukuba-circuit"]').count()) === 1, "アーカイブ: 筑波サーキットも出る（#538）");
-  await pg.waitForFunction(() => !/読み込み中/.test(document.querySelector("#sub")?.textContent ?? "読み込み中"), null, { timeout: 20000 });
-  ok(/鈴鹿南コース: \d+\.\d\d 秒/.test((await pg.textContent("#sub")) ?? ""), "アーカイブ: 鈴鹿南コースを再生できる");
-  ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v9", "アーカイブ: 固定コースに戻るリンクがある");
-  await pg.click('#courses button[data-id="driving-school"]');
+  const archiveIds = await pg.locator("#courses button").evaluateAll((els) => els.map((e) => e.getAttribute("data-id")).join(","));
+  ok(archiveIds === "oval,driving-school", "アーカイブ: オーバルと教習所だけが並ぶ（" + archiveIds + "）");
   await pg.waitForFunction(() => /教習所: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "アーカイブ: 教習所を再生できる"), () => ok(false, "アーカイブ: 教習所を再生できる"));
+  ok((await pg.locator("#collection-link").getAttribute("href")) === "?v=v9", "アーカイブ: 固定コースに戻るリンクがある");
+  await pg.click('#courses button[data-id="oval"]');
+  await pg.waitForFunction(() => /オーバル.*: \d/.test(document.querySelector("#sub")?.textContent ?? ""), null, { timeout: 20000 }).then(() => ok(true, "アーカイブ: オーバルを再生できる"), () => ok(false, "アーカイブ: オーバルを再生できる"));
+  await go(`${base}/?course=suzuka-south`);
+  await pg.waitForFunction(() => document.querySelector("#courses button") && document.querySelectorAll("#model button").length > 1, null, { timeout: 20000 });
+  await waitLoaded();
+  ok(/鈴鹿南コース: \d+\.\d\d 秒/.test((await pg.textContent("#sub")) ?? ""), "現在の版: 鈴鹿南コースを再生できる");
   await go(`${base}/info.html?v=k2&course=suzuka-south&model=pure-pursuit`);
   await pg.waitForSelector('#info a[href="print/collection/suzuka-south-a3.pdf"]', { timeout: 20000 }).then(() => ok(true, "コース集: A3の印刷用PDFのリンクがある"), () => ok(false, "コース集: A3の印刷用PDFのリンクがある"));
   await go(`${base}/info.html?v=k2&course=suzuka-circuit&model=pure-pursuit`);
