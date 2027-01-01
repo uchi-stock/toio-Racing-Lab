@@ -21,7 +21,7 @@ from toio_racer.jobs.store import LocalJobStore
 ROOT = Path(__file__).resolve().parents[1]
 SECRET = "test-secret-not-real"
 USER_ID = "google:1234567890"
-CLAIMS = {"sub": "1234567890", "email": "someone@example.invalid", "name": "テスト 太郎"}
+CLAIMS = {"sub": "1234567890", "email": "someone@example.com", "name": "テスト 太郎"}
 
 
 class FakeUserDynamo:
@@ -87,51 +87,51 @@ def _store():
 
 def test_first_login_records_the_account():
     store, db, _ = _store()
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     assert db.plain() == {
-        "user_id": USER_ID, "name": "テスト 太郎", "email": "someone@example.invalid",
+        "user_id": USER_ID, "name": "テスト 太郎", "email": "someone@example.com",
         "first_login_at": "2027-01-01T00:00:00Z", "last_login_at": "2027-01-01T00:00:00Z", "login_count": "1",
     }
 
 
 def test_second_login_keeps_the_first_time_and_updates_the_rest():
     store, db, clock = _store()
-    store.record_login(USER_ID, name="テスト 太郎", email="old@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="old@example.com")
     clock.value = "2027-01-02T00:00:00Z"
-    store.record_login(USER_ID, name="テスト 花子", email="new@example.invalid")
+    store.record_login(USER_ID, name="テスト 花子", email="new@example.com")
     rec = db.plain()
     assert rec["first_login_at"] == "2027-01-01T00:00:00Z" and rec["last_login_at"] == "2027-01-02T00:00:00Z"
-    assert rec["login_count"] == "2" and rec["name"] == "テスト 花子" and rec["email"] == "new@example.invalid"
+    assert rec["login_count"] == "2" and rec["name"] == "テスト 花子" and rec["email"] == "new@example.com"
     assert len(db.items) == 1  # メールが変わっても、同じ利用者
 
 
 def test_values_are_cleaned_before_they_are_stored():
     store, db, _ = _store()
-    store.record_login(USER_ID, name="A\nB\r\nC\x00\x1bD" + "x" * 500, email=" a@example.invalid\n")
+    store.record_login(USER_ID, name="A\nB\r\nC\x00\x1bD" + "x" * 500, email=" a@example.com\n")
     rec = db.plain()
     assert rec["name"].startswith("A B CD") and len(rec["name"]) == 200
-    assert rec["email"] == "a@example.invalid"
+    assert rec["email"] == "a@example.com"
 
 
 def test_missing_values_do_not_overwrite_what_is_already_stored():
     store, db, _ = _store()
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     store.record_login(USER_ID, name=None, email="")
-    assert db.plain()["name"] == "テスト 太郎" and db.plain()["email"] == "someone@example.invalid"
+    assert db.plain()["name"] == "テスト 太郎" and db.plain()["email"] == "someone@example.com"
     store.record_login("google:2")
     assert "name" not in db.plain("google:2") and "email" not in db.plain("google:2")
 
 
 def test_logical_delete_keeps_the_account_and_the_next_login_restores_it():
     store, db, clock = _store()
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     clock.value = "2027-01-03T00:00:00Z"
     assert store.logical_delete(USER_ID) is True
     rec = db.plain()
     assert rec["deleted_at"] == "2027-01-03T00:00:00Z"
-    assert rec["name"] == "テスト 太郎" and rec["email"] == "someone@example.invalid"
+    assert rec["name"] == "テスト 太郎" and rec["email"] == "someone@example.com"
     assert display_name(rec) == "テスト 太郎"  # 論理削除では、名前は出る
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     assert "deleted_at" not in db.plain() and db.plain()["login_count"] == "2"
 
 
@@ -140,7 +140,7 @@ def test_anonymize_removes_name_and_email_but_keeps_the_user_and_the_trainings(t
     jobs = LocalJobStore(tmp_path / "jobs")
     jobs.put(TrainingJob(training_id="t1", user_id=USER_ID, reward_config={}, training_config={}, track_set={},
                          created_at="2026-12-31T00:00:00Z"))
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     clock.value = "2027-01-04T00:00:00Z"
     assert store.anonymize(USER_ID) is True
     rec = db.plain()
@@ -149,9 +149,9 @@ def test_anonymize_removes_name_and_email_but_keeps_the_user_and_the_trainings(t
     assert [j.training_id for j in jobs.list(user_id=USER_ID)] == ["t1"]  # 学習の記録は、残る
     assert display_name(rec) == "退会した利用者"
 
-    store.record_login(USER_ID, name="テスト 花子", email="new@example.invalid")  # 再ログインは、あらためて保存する
+    store.record_login(USER_ID, name="テスト 花子", email="new@example.com")  # 再ログインは、あらためて保存する
     rec = db.plain()
-    assert rec["name"] == "テスト 花子" and rec["email"] == "new@example.invalid" and "anonymized_at" not in rec
+    assert rec["name"] == "テスト 花子" and rec["email"] == "new@example.com" and "anonymized_at" not in rec
     assert display_name(rec) == "テスト 花子"
 
 
@@ -220,13 +220,13 @@ def test_login_writes_the_user_table():
     res = handle(_event("POST", "/auth/session", "google-token"), _config(store))
     assert res["statusCode"] == 200
     rec = db.plain()
-    assert rec["name"] == "テスト 太郎" and rec["email"] == "someone@example.invalid" and rec["login_count"] == "1"
+    assert rec["name"] == "テスト 太郎" and rec["email"] == "someone@example.com" and rec["login_count"] == "1"
 
 
 def test_login_succeeds_even_when_the_user_table_fails():
     class Broken:
         def update_item(self, **_):
-            raise RuntimeError("テスト 太郎 someone@example.invalid")  # 例外の文は、ログへ出さない
+            raise RuntimeError("テスト 太郎 someone@example.com")  # 例外の文は、ログへ出さない
 
     logs = []
     res = handle(_event("POST", "/auth/session", "google-token"), _config(UserStore("users", Broken()), logs))
@@ -248,7 +248,7 @@ def test_no_api_response_contains_the_email(tmp_path):
         res = handle(_event("GET", path, token), config)
         assert res["statusCode"] == 200, path
         bodies.append(res["body"])
-    assert not any("someone@example.invalid" in b or "テスト 太郎" in b for b in bodies)
+    assert not any("someone@example.com" in b or "テスト 太郎" in b for b in bodies)
 
 
 # ---- 削除・匿名化を実行するスクリプト ----
@@ -262,7 +262,7 @@ def _script():
 @pytest.mark.parametrize("action, field", [("delete", "deleted_at"), ("anonymize", "anonymized_at")])
 def test_script_updates_the_record_without_printing_any_value(action, field, capsys):
     store, db, _ = _store()
-    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.invalid")
+    store.record_login(USER_ID, name="テスト 太郎", email="someone@example.com")
     assert _script().main(["user_record.py", action, "--table", "users", "--user-id", USER_ID], client=db) == 0
     assert field in db.plain()
     out = "".join(capsys.readouterr())
