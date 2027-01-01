@@ -88,6 +88,22 @@ describe('スマホで指で正確に操作できる寸法（#486・#494）', ()
   })
 })
 
+// アカウントのメニュー（ログアウト・ログイン）は、盤面の固定枠より前に出し、下部のタブ・固定バー・モーダルよりは後ろ（#680）
+describe('重なり順（#680）', () => {
+  const zIndex = (selector: string) => {
+    const found = styles.match(new RegExp(`^\\${selector} \\{[^}]*?z-index: (\\d+);`, 'm'))
+    if (!found) throw new Error(`${selector} の z-index が、見つからない`)
+    return Number(found[1])
+  }
+
+  it('盤面 < アカウントのメニュー < タブ・固定バー < モーダル', () => {
+    expect(zIndex('.account-menu')).toBeGreaterThan(zIndex('.preview-sticky'))
+    expect(zIndex('.account-menu')).toBeLessThan(zIndex('.tabs'))
+    expect(zIndex('.account-menu')).toBeLessThan(zIndex('.bottom-bar'))
+    expect(zIndex('.sheet-backdrop')).toBeGreaterThan(zIndex('.tabs'))
+  })
+})
+
 // タップ領域は44px以上、リンクは枠付きで区別する（#495）。
 // 情報画面のアンカーチップと印刷カードの折りたたみ開閉部も44px（#496）。
 describe('タップ領域44px（#495・#496）', () => {
