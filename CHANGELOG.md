@@ -1,3 +1,10 @@
+# [1.116.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.115.0...v1.116.0) (2027-01-01)
+
+
+### Features
+
+* **preview:** 横向きにしたとき、プレビューの盤面を画面全体に広げる ([aaf0385](https://github.com/uchi-stock/toio-Racing-Lab/commit/aaf0385598025bb8eff31a3511125e971a0dfcf5)), closes [#play](https://github.com/uchi-stock/toio-Racing-Lab/issues/play) [#664](https://github.com/uchi-stock/toio-Racing-Lab/issues/664)
+
 # [1.115.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.114.0...v1.115.0) (2027-01-01)
 
 
