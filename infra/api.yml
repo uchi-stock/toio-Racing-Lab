@@ -175,7 +175,7 @@ Resources:
                 Action: s3:GetObject
                 Resource: !Sub "arn:aws:s3:::${CodeBucket}/results/*"
         # 解説（#168）: Bedrockのモデル呼び出しだけ。モデルIDが空の間は、コードが呼ばない。
-        # 推論プロファイルを使う場合は、宛先リージョンの基盤モデルへの権限も要ることがある（有効化のときに確認する）
+        # 東京からは、推論プロファイル（jp.）で呼ぶ。振り分け先の大阪の基盤モデルは、jp.経由に限って許可する
         - PolicyName: explanation-bedrock
           PolicyDocument:
             Version: "2012-10-17"
@@ -185,6 +185,13 @@ Resources:
                 Resource:
                   - !Sub "arn:aws:bedrock:${AWS::Region}::foundation-model/*"
                   - !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/*"
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:aws:bedrock:ap-northeast-3::foundation-model/anthropic.*"
+                Condition:
+                  StringLike:
+                    bedrock:InferenceProfileArn: !Sub "arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/jp.anthropic.*"
 
   ApiFunction:
     Type: AWS::Lambda::Function
