@@ -1,7 +1,7 @@
 // 公開URLで、3画面が動くことを確かめる（#50）。使い方: node scripts/e2e-hosting.js <URL>
 // 画面の中身を変えない移行（#51 など）の、「今と同じに動く」確認にも使う。
 const { chromium } = require("playwright");
-const { isAbortedFont } = require("./hosting-failures");
+const { isAbortedFont, responseError } = require("./hosting-failures");
 
 const base = (process.argv[2] || "").replace(/\/$/, "");
 if (!base) { console.error("URLを指定してください"); process.exit(2); }
@@ -23,9 +23,9 @@ const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!
   // 403などの応答（許可されていないURLなど）と、コンソールのエラーは、今までどおり失敗として数える
   // csp.withgoogle.com も、同じ部品（ボタンのiframe）が、自分で出す通信で、同じ理由で打ち切られる（#424）。許すのは、取得失敗だけ
   const GOOGLE_SIGNIN_PARTS = ["https://accounts.google.com/gsi/", "https://csp.withgoogle.com/"];
-  // 画面の移動で中断されたフォントの取得は、数えない（#622）。404などのHTTPエラーは、下の response で数える
+  // 画面の移動で中断されたフォントの取得は、数えない（#622）。404などのHTTPエラーは、下の response で、フォントも含めて数える
   pg.on("requestfailed", (r) => { if (!GOOGLE_SIGNIN_PARTS.some((part) => r.url().startsWith(part)) && !isAbortedFont(r.url(), r.failure()?.errorText)) errs.push("取得失敗 " + r.url().split("?")[0]); }); // 問い合わせの値（?以降）は、ログに出さない
-  pg.on("response", (r) => { if (r.status() >= 400) errs.push(r.status() + " " + r.url()); });
+  pg.on("response", (r) => { const err = responseError(r.status(), r.url()); if (err) errs.push(err); });
 
   // 0) 現在の版（v8。A3。#339）: アドレスに版が無いときは、現在の版（v9）の5コース（富士・鈴鹿サーキット・鈴鹿南コース・筑波サーキット・もてぎ）が出る。オーバルはアーカイブへ移した（#452）。情報の画面に、A3の入稿用PDFのリンクがある
   await go(`${base}/?course=suzuka-circuit`);
