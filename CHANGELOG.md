@@ -1,3 +1,10 @@
+# [1.110.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.109.0...v1.110.0) (2027-01-01)
+
+
+### Features
+
+* **guide:** 全画面の見出しの下に「はじめての方へ」のリンクを足す ([#708](https://github.com/uchi-stock/toio-Racing-Lab/issues/708)) ([f00165e](https://github.com/uchi-stock/toio-Racing-Lab/commit/f00165e9713bba4d638f09785dbb3de16d617d20)), closes [#691](https://github.com/uchi-stock/toio-Racing-Lab/issues/691) [#691](https://github.com/uchi-stock/toio-Racing-Lab/issues/691)
+
 # [1.109.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.108.1...v1.109.0) (2027-01-01)
 
 
