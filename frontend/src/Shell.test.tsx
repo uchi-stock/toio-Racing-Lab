@@ -8,6 +8,25 @@ vi.mock('./pwa/UpdateNotifier.jsx', () => ({ default: () => null }))
 
 afterEach(cleanup)
 
+describe('Shell（「はじめての方へ」の入口 #682）', () => {
+  it('どの画面でも、見出しの行のすぐ下に、説明の文書を新しいタブで開くリンクがある', () => {
+    // active なしは、情報・toioとの接続の画面
+    for (const active of ['preview', 'train', 'results', 'play', 'urban', 'maze', undefined] as const) {
+      const { container } = render(
+        <Shell active={active}>
+          <p>中身</p>
+        </Shell>,
+      )
+      const link = container.querySelector('.app-head + a.app-guide')
+      expect(link?.textContent, String(active)).toBe('はじめての方へ')
+      expect(link?.getAttribute('href')).toBe('https://github.com/uchi-stock/toio-Racing-Lab/blob/main/docs/getting-started.md')
+      expect(link?.getAttribute('target')).toBe('_blank')
+      expect(link?.getAttribute('rel')).toBe('noopener noreferrer')
+      cleanup()
+    }
+  })
+})
+
 describe('Shell（下部のモード切り替え #558）', () => {
   it('タブはプレビュー・学習・走行履歴・手動運転・公道・迷路の順で、先頭4件が初期表示、公道・迷路は横スクロールの先にある', () => {
     const { container } = render(

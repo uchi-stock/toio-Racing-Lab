@@ -39,6 +39,10 @@ export default function Shell({ active, children }: { active?: TabId; children: 
         <AccountMenu />
         <h1>toio AI Racing Lab</h1>
       </div>
+      {/* はじめての方向けの説明（#682）。GitHub上の文書を、外のブラウザで開く（ホーム画面のアプリからでも） */}
+      <a className="app-guide" href="https://github.com/uchi-stock/toio-Racing-Lab/blob/main/docs/getting-started.md" target="_blank" rel="noopener noreferrer">
+        はじめての方へ
+      </a>
       <nav className="tabs" aria-label="モード切り替え" ref={tabsRef}>
         {TABS.map((tab) => (
           <a key={tab.id} href={tab.href} className={active === tab.id ? 'on' : ''} aria-current={active === tab.id ? 'page' : undefined}>
