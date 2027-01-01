@@ -1,7 +1,7 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ReplayPlayer from './ReplayPlayer'
+import ReplayPlayer, { LOOP_PAUSE_MS } from './ReplayPlayer'
 import type { Course, Lap } from './lib/types'
 
 const course: Course = {
@@ -70,5 +70,80 @@ describe('シークと再生切替のスマホ操作（#494）', () => {
     expect(playButton().textContent).toContain('一時停止')
     expect(time()).toContain('0.0 / 20.0 秒')
     expect(screen.queryByText(/もう一度/)).toBeNull()
+  })
+})
+
+describe('ループ再生（#679）', () => {
+  // requestAnimationFrame を、手で進める時計に置き換える（performance.now も合わせる）
+  let now = 0
+  let queue: Array<(t: number) => void> = []
+  beforeEach(() => {
+    now = 0
+    queue = []
+    vi.spyOn(performance, 'now').mockImplementation(() => now)
+    vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => { queue.push(cb); return queue.length })
+    vi.stubGlobal('cancelAnimationFrame', () => { queue = [] })
+  })
+  afterEach(() => { vi.unstubAllGlobals() })
+  const tick = (ms: number) => {
+    now += ms
+    const cbs = queue
+    queue = []
+    act(() => { cbs.forEach((cb) => cb(now)) })
+  }
+  // 1秒/フレーム・21コマ（最後は20コマ目 = 20秒）。最後まで送る
+  const runToEnd = () => { for (let i = 0; i < 25 && time() !== '20.0 / 20.0 秒'; i += 1) tick(1000) }
+  const showLoop = (loop: boolean) => render(<ReplayPlayer course={course} lap={lap} dt={1} body={18} loop={loop} />)
+
+  it('loop有り: 最後で、約1秒止まり（位置・時間・「一時停止」のまま）、スタートへ戻って、繰り返す', () => {
+    showLoop(true)
+    runToEnd()
+    expect(time()).toBe('20.0 / 20.0 秒')
+    tick(LOOP_PAUSE_MS - 100)
+    expect(time(), '止めている間は、ゴールの位置のまま').toBe('20.0 / 20.0 秒')
+    expect(playButton().textContent, '止めている間も、再生中の扱い').toContain('一時停止')
+    tick(200)
+    expect(time(), '約1秒たったら、スタートへ戻る').toBe('0.0 / 20.0 秒')
+    tick(3000)
+    expect(time(), '戻ったあとも、再生が続く').not.toBe('0.0 / 20.0 秒')
+    runToEnd()
+    expect(time(), '何周でも').toBe('20.0 / 20.0 秒')
+    tick(LOOP_PAUSE_MS + 50)
+    expect(time()).toBe('0.0 / 20.0 秒')
+  })
+
+  it('loop無し（既定。シミュレーター）: 最後で止まり、「もう一度」が出る。頭へは戻らない', () => {
+    showLoop(false)
+    runToEnd()
+    expect(time()).toBe('20.0 / 20.0 秒')
+    tick(5000)
+    expect(time()).toBe('20.0 / 20.0 秒')
+    expect(playButton().textContent).toContain('もう一度')
+  })
+
+  it('一時停止中は、頭へ戻らない。止めている間に一時停止しても、戻らない', () => {
+    showLoop(true)
+    tick(3000)
+    fireEvent.click(playButton()) // 一時停止
+    const paused = time()
+    tick(5000)
+    expect(time(), '一時停止中は動かない').toBe(paused)
+    fireEvent.click(playButton()) // 再開
+    runToEnd()
+    fireEvent.click(playButton()) // ゴールで止めている間に、一時停止
+    tick(LOOP_PAUSE_MS * 3)
+    expect(time(), 'ゴールで一時停止したら、戻らない').toBe('20.0 / 20.0 秒')
+    expect(playButton().textContent).toContain('もう一度')
+  })
+
+  it('シークバーで最後まで送ったときは、止まったまま（ループしない）', () => {
+    showLoop(true)
+    tick(1000)
+    fireEvent.pointerDown(seek())
+    fireEvent.change(seek(), { target: { value: '20' } })
+    fireEvent.pointerUp(seek())
+    tick(LOOP_PAUSE_MS * 3)
+    expect(time()).toBe('20.0 / 20.0 秒')
+    expect(playButton().textContent).toContain('もう一度')
   })
 })
