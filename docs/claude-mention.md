@@ -36,6 +36,15 @@ Issue・PRのコメントの先頭に`@claude`と書くと、Claudeが応答す�
 - Claudeは、PRの前に、`pytest`と、画面のlint・テスト・ビルドを動かす。学習（PPO）は、動かさない
 - 止めたいときは、ラベルを外す
 
+### コメントで再開する（#655）
+
+この動きは、`.github/pending-workflow-patches/655.patch`を適用したあとから始まる。
+
+- `needs-human`が付いたイシューに、「回答」か「再開」で始まるコメントを付ける。例は、`回答 2`である
+- 使えるのは、リポジトリの管理者か、イシューの起票者だけである
+- 「回答を受け取りました。再開します。」とコメントが付き、ラベルが`ready-for-auto`に変わる
+- すぐには着手しない。毎時の拾い直し（日本時間の9時台〜21時台）を待つ
+
 仕組みと手順は、[dev-standardsの説明](https://github.com/bamiyanapp/dev-standards/blob/main/docs/claude-auto-pickup-setup.md)を参照する。
 
 ## 守ること
