@@ -146,13 +146,23 @@ def test_bedrock_explainer_uses_converse_and_hides_failures():
     client = FakeBedrock()
     assert BedrockExplainer("model-x", client)("材料") == "解説です。"
     assert client.calls[0]["modelId"] == "model-x"
-    assert client.calls[0]["inferenceConfig"]["maxTokens"] == 1000
+    # 今のモデルは、temperatureなどの指定を400で断る。出力の上限（考える分も含む）だけを渡す
+    assert client.calls[0]["inferenceConfig"] == {"maxTokens": 2000}
     with pytest.raises(ExplanationUnavailable):
         BedrockExplainer("", client)("材料")  # モデル未設定は、呼ばずに準備中
     assert len(client.calls) == 1
     with pytest.raises(ExplanationUnavailable) as e:
         BedrockExplainer("model-x", FakeBedrock(fail=True))("材料")
     assert "内部の詳細" not in str(e.value)
+
+
+def test_bedrock_explainer_returns_only_the_answer_not_the_thinking():
+    class Thinking(FakeBedrock):
+        def converse(self, **kw):
+            content = [{"reasoningContent": {"reasoningText": {"text": "考え中"}}}, {"text": "解説です。"}]
+            return {"output": {"message": {"content": content}}}
+
+    assert BedrockExplainer("model-x", Thinking())("材料") == "解説です。"
 
 
 def test_explanation_api_requires_login_and_works_through_the_handler(store):
