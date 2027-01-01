@@ -1,6 +1,6 @@
 {
   "name": "toio-racing-lab",
-  "version": "1.116.0",
+  "version": "1.117.0",
   "private": true,
   "description": "CIのpackage-testジョブからPythonのテストを実行するための入口",
   "scripts": {

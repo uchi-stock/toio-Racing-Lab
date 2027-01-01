@@ -1,3 +1,10 @@
+# [1.117.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.116.0...v1.117.0) (2027-01-01)
+
+
+### Features
+
+* **results:** 走行履歴からオーバルの列を削除し、合計と順位を5コースで計算する ([#731](https://github.com/uchi-stock/toio-Racing-Lab/issues/731)) ([f6bf780](https://github.com/uchi-stock/toio-Racing-Lab/commit/f6bf780ab386e9381ebc2e6a720aea7896c1be0c))
+
 # [1.116.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.115.0...v1.116.0) (2027-01-01)
 
 
