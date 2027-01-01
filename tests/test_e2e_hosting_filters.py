@@ -37,7 +37,8 @@ def test_only_google_sign_in_parts_are_allowed():
 def test_our_own_failures_are_still_counted():
     line = _requestfailed_line()
     assert "errs.push" in line and "取得失敗" in line  # それ以外の取得の失敗は、失敗として数える
-    assert re.search(r'pg\.on\("response".*r\.status\(\) >= 400', TEXT)  # 403などの応答も、今までどおり
+    # 403などの応答も、今までどおり。400以上の判定そのものは、frontend/hostingFailures.test.ts が確かめる
+    assert re.search(r'pg\.on\("response".*responseError\(r\.status\(\), r\.url\(\)\).*errs\.push', TEXT)
     assert 'm.type() === "error"' in TEXT  # コンソールのエラーも、今までどおり
 
 
