@@ -75,6 +75,26 @@ Resources:
       PointInTimeRecoverySpecification:
         PointInTimeRecoveryEnabled: true
 
+  # ---- DynamoDB: 利用者の記録（名前・メール。#686） ----
+  # 期限（TTL）は付けない（無期限。利用者の決定・2026-12-30）。書くのは、APIのLambda（infra/api.yml）だけ
+  UserTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "${Prefix}-users"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: user_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: user_id
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      SSESpecification:
+        SSEEnabled: true
+
   # ---- ECR: 学習イメージ ----
   TrainRepository:
     Type: AWS::ECR::Repository
@@ -183,6 +203,8 @@ Outputs:
     Value: !Ref ModelBucket
   JobTableName:
     Value: !Ref JobTable
+  UserTableName:
+    Value: !Ref UserTable
   TrainRepositoryName:
     Value: !Ref TrainRepository
   ClusterName:

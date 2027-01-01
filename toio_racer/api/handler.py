@@ -8,6 +8,7 @@
 - 学習の依頼API（#141）: ``JOB_TABLE``（ジョブのテーブル）・``CLUSTER_NAME``・``TASK_FAMILY``・``SUBNET_IDS``・``SECURITY_GROUP_IDS``
   （カンマ区切り）・``MODEL_BUCKET``（結果のバケット）・``DAILY_LIMIT_PER_USER``・``DAILY_LIMIT_ALL``。``JOB_TABLE`` が無ければ、学習のAPIは使えない。
   ``TRAINING_START=on`` のときだけ、学習のコンテナを起動する（学習の実行基盤ができるまでは、オフ。#142）
+- ``USER_TABLE``: 利用者の記録（名前・メール）のテーブル名（#686）。無ければ、テーブルへは残さない
 - 解説（#168）: ``EXPLANATION_MODEL_ID``（Amazon BedrockのモデルID。空なら解説は「準備中」）・
   ``EXPLANATION_DAILY_LIMIT_PER_USER``（既定10）・``EXPLANATION_DAILY_LIMIT_ALL``（既定50）。新しいAPI鍵は使わない
 """
@@ -27,6 +28,7 @@ from toio_racer.api.usage_log import UsageLog, log_usage
 from toio_racer.api.secret_store import get_or_create_secret
 from toio_racer.api.explanation import BedrockExplainer, ExplanationLimits
 from toio_racer.api.trainings import Limits, TrainingService
+from toio_racer.api.users import UserStore
 
 
 @dataclass
@@ -35,6 +37,7 @@ class Config:
     verify_google: Callable[[str], dict]
     trainings: TrainingService | None = None
     usage_log: UsageLog = log_usage  # 利用記録（#273）。テストでは、差し替える
+    users: UserStore | None = None  # 利用者の記録（#686）
 
 
 def _trainings_from_env(env) -> TrainingService | None:
@@ -65,8 +68,9 @@ def config_from_env(env: dict | None = None, fetch_secret: Callable[[str], str] 
     env = os.environ if env is None else env
     table = env.get("SESSION_SECRET_TABLE", "")
     secret = fetch_secret(table) if table else env.get("SESSION_SECRET", "")
+    user_table = env.get("USER_TABLE", "")
     return Config(session_secret=secret, verify_google=google_verifier(env.get("GOOGLE_CLIENT_ID", "")),
-                  trainings=_trainings_from_env(env))
+                  trainings=_trainings_from_env(env), users=UserStore(user_table) if user_table else None)
 
 
 def _response(status: int, body: dict) -> dict:
@@ -81,9 +85,15 @@ def _bearer(event: dict) -> str:
 
 
 def _login_recorder(config: Config):
-    """ログインのたびに、識別子・アカウント名・メールアドレスを、サーバー側の利用記録へ残す（#273）。"""
+    """ログインのたびに、識別子・アカウント名・メールアドレスを、利用記録（#273）と ``UserTable``（#686）へ残す。"""
     def record(user_id: str, claims: dict) -> None:
         config.usage_log("login", user_id, name=claims.get("name"), email=claims.get("email"))
+        if config.users is None:
+            return
+        try:
+            config.users.record_login(user_id, name=claims.get("name"), email=claims.get("email"))
+        except Exception as e:  # noqa: BLE001 書けなくても、ログインは成功させる。例外の文は、値を含みうるので、出さない
+            config.usage_log("user_record_failed", user_id, error=type(e).__name__)
     return record
 
 

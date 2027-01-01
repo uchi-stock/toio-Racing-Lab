@@ -26,9 +26,12 @@ Parameters:
   CodeKey:
     Type: String
     Description: 配布物のS3キー（版ごとに変える。変えないと、Lambdaのコードが更新されない）
-  LogRetentionDays:
+  # 名前を LogRetentionDays から変えた（#686）。deploy は、指定の無いパラメータに、前の値を使うため、
+  # 同じ名前のままでは、作成済みのスタックが14日のままになる
+  ApiLogRetentionDays:
     Type: Number
-    Default: 14
+    Default: 0
+    Description: APIのログを残す日数。0＝無期限（名前・メールの記録を、消さない）
   # ---- 学習の依頼（#141）。土台のスタック（foundation）の出力と、既定のVPCを、デプロイのときに渡す ----
   JobTable:
     Type: String
@@ -82,6 +85,9 @@ Parameters:
     Default: 50
     Description: 全体の、1日の解説の作成回数の上限（費用の上限として）
 
+Conditions:
+  HasApiLogRetention: !Not [!Equals [!Ref ApiLogRetentionDays, 0]]
+
 Resources:
   # セッションの署名鍵を入れる、専用の小さなテーブル。鍵は、Lambdaが初回にランダムに作る（値は、誰も知らない）。
   # 名前は付けない（スタックを作り直しても、名前が重ならない）。消さない（鍵が変わると、全員がログアウトになる）
@@ -109,7 +115,7 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub "/aws/lambda/${Prefix}-api"
-      RetentionInDays: !Ref LogRetentionDays
+      RetentionInDays: !If [HasApiLogRetention, !Ref ApiLogRetentionDays, !Ref "AWS::NoValue"]
 
   ApiRole:
     Type: AWS::IAM::Role
@@ -134,6 +140,15 @@ Resources:
                   - dynamodb:GetItem
                   - dynamodb:PutItem
                 Resource: !GetAtt SecretTable.Arn
+        # 利用者の記録（#686）: 書き込み（UpdateItem）だけ。APIから、名前・メールを読めないようにする。
+        # テーブルは土台（foundation.yml）が作る。確認専用の系統には無く、書き込みは失敗する（ログインは成功する）
+        - PolicyName: user-table
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${Prefix}-users"
         # 学習の依頼（#141）: ジョブの読み書き・学習タスクの起動・結果の読み出し。それぞれ、必要なものだけ
         - PolicyName: training-api
           PolicyDocument:
@@ -189,6 +204,7 @@ Resources:
           GOOGLE_CLIENT_ID: !Ref GoogleClientId
           SESSION_SECRET_TABLE: !Ref SecretTable
           JOB_TABLE: !Ref JobTable
+          USER_TABLE: !Sub "${Prefix}-users"
           CLUSTER_NAME: !Ref ClusterName
           TASK_FAMILY: !Ref TaskFamily
           SUBNET_IDS: !Join [",", !Ref SubnetIds]
