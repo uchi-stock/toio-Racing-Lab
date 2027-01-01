@@ -6,10 +6,14 @@ import StageFrame from './StageFrame'
 
 const RATES = [0.5, 1, 2, 4]
 
+/** ループ再生（#679）で、ゴールの位置に止めておく時間（ミリ秒）。再生ループの時刻で数える */
+export const LOOP_PAUSE_MS = 1000
+
 /**
  * 走行の再生（キャンバス・再生位置・速さ・再生ボタン）。トップページ（プレビュー）と、学習画面（シミュレーター）で共用する。
  * ``lap`` か ``course`` が変わったら、頭から再生し直す。
  * ``overlayPlay``（プレビュー。#487）では、キャンバスを上部に固定する。
+ * ``loop``（プレビュー。#679）では、最後のコマで約1秒止めてから、頭へ戻して、繰り返す。既定は、最後で止まる。
  * 再生／一時停止はコースに重ねず、再生スピード調整ボタンの並びの左端に置く（#526・#554）。
  * 再生位置・速さは固定の外に置き、スクロールで流れる。
  */
@@ -120,7 +124,52 @@ function SeekBar({ fi, max, playing, frameRef, moveTo, setPlaying }: SeekArgs) {
   )
 }
 
-export default function ReplayPlayer({ course, lap, dt, body, real = true, overlayPlay = false }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean; overlayPlay?: boolean }) {
+interface LoopArgs {
+  playing: boolean
+  rate: number
+  max: number
+  dt: number
+  loop: boolean
+  frameRef: RefObject<number>
+  moveTo: (f: number) => void
+  setPlaying: Dispatch<SetStateAction<boolean>>
+}
+
+/**
+ * 再生（requestAnimationFrame）。最後のコマに着いたら、止める。
+ * ``loop``（#679）のときは、止めずに、約1秒（LOOP_PAUSE_MS）ゴールの位置にとどめてから、0コマ目へ戻して続ける。
+ * とどめる時間は、rAFの時刻で数える（setTimeoutを使わないので、後始末の漏れが無い）。
+ */
+function useReplayLoop({ playing, rate, max, dt, loop, frameRef, moveTo, setPlaying }: LoopArgs) {
+  useEffect(() => {
+    if (!playing) return
+    let last = performance.now()
+    let raf = 0
+    let holdStart: number | null = null // ループ再生で、ゴールの位置に止めはじめた時刻
+    const step = (now: number) => {
+      if (holdStart !== null) {
+        if (now - holdStart >= LOOP_PAUSE_MS) { // 約1秒止めたら、スタートへ戻して、続ける
+          holdStart = null
+          last = now
+          moveTo(0)
+        }
+        raf = requestAnimationFrame(step)
+        return
+      }
+      // rAFの時刻は、記録した時刻より少し前になることがあるため、0以上に丸める
+      const next = Math.min(max, frameRef.current + (Math.max(0, now - last) / 1000) * rate / dt)
+      last = now
+      moveTo(next)
+      if (next < max) raf = requestAnimationFrame(step)
+      else if (loop) { holdStart = now; raf = requestAnimationFrame(step) }
+      else setPlaying(false)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, rate, max, dt, loop, frameRef, moveTo, setPlaying])
+}
+
+export default function ReplayPlayer({ course, lap, dt, body, real = true, overlayPlay = false, loop = false }: { course: Course; lap: Lap; dt: number; body: number; real?: boolean; overlayPlay?: boolean; loop?: boolean }) {
   const [frame, setFrame] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [rate, setRate] = useState(1)
@@ -145,22 +194,7 @@ export default function ReplayPlayer({ course, lap, dt, body, real = true, overl
     frameRef.current = 0 // 再生ループが動く前（rAFより前）に、位置の記録も、頭に戻す
   }, [shown])
 
-  // 再生
-  useEffect(() => {
-    if (!playing) return
-    let last = performance.now()
-    let raf = 0
-    const step = (now: number) => {
-      // rAFの時刻は、記録した時刻より少し前になることがあるため、0以上に丸める
-      const next = Math.min(max, frameRef.current + (Math.max(0, now - last) / 1000) * rate / dt)
-      last = now
-      moveTo(next)
-      if (next >= max) setPlaying(false)
-      else raf = requestAnimationFrame(step)
-    }
-    raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
-  }, [playing, rate, max, dt, moveTo])
+  useReplayLoop({ playing, rate, max, dt, loop, frameRef, moveTo, setPlaying })
 
   useDrawFrame({ canvasRef, course, edges, view, frames, frame, body, max, resized })
 

@@ -58,6 +58,7 @@ function Stage({ run, course, lapData, loading, error, onRetry, body, real }: St
     <ReplayStage
       course={lapData?.course} lap={lapData?.lap} dt={lapData?.dt ?? 0} body={body} real={real}
       loading={loading || !lapData} error={error} onRetry={onRetry} unmeasured={unmeasured}
+      loop // プレビューは、最後まで再生したら、約1秒止めて、繰り返す（#679）
     />
   )
 }

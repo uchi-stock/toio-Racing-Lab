@@ -59,11 +59,13 @@ export interface ReplayStageProps {
   onRetry: () => void
   /** 走行データが無いときの案内。指定があれば、読み込み状態より先に出す */
   unmeasured?: ReactNode
+  /** 最後まで再生したら、約1秒止めて、頭から繰り返す（プレビュー。#679）。既定は、最後で止まる */
+  loop?: boolean
 }
 
 /** 走行の盤面（プレビューと学習結果のシミュレーターで共用。#607）。未計測・読み込み中・失敗も同じ見た目にする */
-export function ReplayStage({ course, lap, dt, body, real, loading, error, onRetry, unmeasured }: ReplayStageProps) {
+export function ReplayStage({ course, lap, dt, body, real, loading, error, onRetry, unmeasured, loop = false }: ReplayStageProps) {
   if (unmeasured) return <StageFrame>{unmeasured}</StageFrame>
   if (error || loading || !course || !lap) return <StagePlaceholder error={error} onRetry={onRetry} />
-  return <ReplayPlayer course={course} lap={lap} dt={dt} body={body} real={real} overlayPlay />
+  return <ReplayPlayer course={course} lap={lap} dt={dt} body={body} real={real} overlayPlay loop={loop} />
 }
