@@ -220,10 +220,12 @@ function useLap({ version, run, course, runId, courseId, shownRunId, shownCourse
   const cache = useRef<Record<string, Laps>>({})
   useEffect(() => {
     if (!run || !course) return
-    if (run.unmeasured && !fastestActive) { // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
-      history.replaceState(null, '', `?${buildQuery(version, courseId, runId)}`)
-      return
-    }
+    // アドレスは、走行の読み込みを待たずに、直す。選び直した直後の「共有」（#681）が、前の選択のアドレスにならないようにする
+    // 最速AIの再生中も版は変えず、この画面のアドレスに fastest=1 を付ける（#464）
+    const q = new URLSearchParams(buildQuery(version, shownCourseId, shownRunId))
+    if (fastestActive) q.set('fastest', '1')
+    history.replaceState(null, '', `?${q.toString()}`)
+    if (run.unmeasured && !fastestActive) return // 走行のデータが無い（#339）。読みに行かず、「未計測」と出す
     let alive = true
     const key = `${shownRunId}:${source}`
     const load = cache.current[key] ? Promise.resolve(cache.current[key])
@@ -231,10 +233,6 @@ function useLap({ version, run, course, runId, courseId, shownRunId, shownCourse
     load.then((l) => {
       if (!alive) return
       setLapData({ runId: shownRunId, course, source, dt: l.dt, lap: l.laps[shownCourseId] })
-      // 最速AIの再生中も版は変えず、この画面のアドレスに fastest=1 を付ける（#464）
-      const q = new URLSearchParams(buildQuery(version, shownCourseId, shownRunId))
-      if (fastestActive) q.set('fastest', '1')
-      history.replaceState(null, '', `?${q.toString()}`)
     }).catch((e) => { console.error(e); if (alive) onError() })
     return () => { alive = false }
   }, [run, runId, course, courseId, version, source, fastestActive, shownRunId, shownCourseId, reloadKey, onError])

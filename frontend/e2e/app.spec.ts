@@ -65,6 +65,30 @@ test('はじめての方へ: 見出しの下にリンクがあり、押せる高
   await page.waitForLoadState('networkidle')
 })
 
+test('リンク共有: 見出しの行のボタンで、今のアドレス・コピー・QRコードが出る。外への要求は出さない（#681）', async ({ page }, testInfo) => {
+  await page.goto('/?v=v5&course=fuji')
+  await page.waitForFunction(() => document.querySelector('#courses button'))
+  await loaded(page)
+  await page.waitForLoadState('networkidle')
+  const button = page.locator('.app-head #share-button')
+  const box = await button.boundingBox()
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44)
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+  const requests: string[] = []
+  page.on('request', (r) => requests.push(r.url()))
+  await button.click()
+  const dialog = page.locator('.sheet[role=dialog]')
+  await expect(dialog.locator('#share-url')).toHaveValue(page.url())
+  await expect(dialog.locator('.share-qr svg')).toBeVisible()
+  await captureScreenshot(page, testInfo, 'share', 'リンク共有（URLのコピーとQRコード）', { fullPage: false })
+  // 文字のフォントなど、同じ配信元からの読み込みは、あってもよい
+  const origin = new URL(page.url()).origin
+  expect(requests.filter((u) => !u.startsWith(`${origin}/`) && !u.startsWith('data:')), '外部への要求が無い').toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await page.waitForLoadState('networkidle')
+})
+
 test('コース（鈴鹿南コース）: メインのプレビューで再生でき、A3の印刷リンクが出る。アーカイブから固定コースへ戻れる', async ({ page }, testInfo) => {
   await page.goto('/?course=suzuka-south')
   await page.waitForFunction(() => document.querySelector('#courses button') && document.querySelectorAll('#model button').length > 0)

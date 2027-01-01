@@ -32,6 +32,13 @@ body {
 }
 h1 { font-size: 1.05rem; font-weight: 700; margin: 0; }
 .app-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; } /* 見出しと、アカウントのアイコンを、同じ行に（#169） */
+/* 見出しの行の右端の「共有」（#681）。押せる範囲は44px。モーダルは、アドレスの欄・コピー・QRコードを縦に並べる */
+.share-button { flex: none; width: 44px; min-height: 44px; margin-left: auto; padding: 0; display: flex; align-items: center; justify-content: center; }
+.share { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.share-url { width: 100%; min-height: 44px; padding: 8px; border: 1px solid #3d4455; border-radius: 8px; background: var(--app-bg); color: var(--app-fg); font-size: 1rem; } /* 16px未満だと、iOS Safariが、欄を選んだときに拡大する */
+.share-copy { flex: none; }
+.share-qr { display: flex; justify-content: center; }
+.share-qr svg { max-width: 100%; height: auto; border-radius: 8px; }
 /* 見出しの下の「はじめての方へ」（#682）。見出しより小さく、押せる高さは44px。横幅は文字の分だけ（余白の誤タップを防ぐ） */
 .app-guide { display: flex; align-items: center; width: fit-content; min-height: 44px; font-size: .8rem; color: #8ab4f8; }
 h2 { font-size: .95rem; font-weight: 700; margin: 22px 0 6px; }

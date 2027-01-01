@@ -27,6 +27,21 @@ describe('Shell（「はじめての方へ」の入口 #682）', () => {
   })
 })
 
+describe('Shell（リンク共有の入口 #681）', () => {
+  it('どの画面でも、見出しの行のタイトルの右に、共有のボタンがある', () => {
+    for (const active of ['preview', 'train', 'results', 'play', 'urban', 'maze', undefined] as const) {
+      const { container } = render(
+        <Shell active={active}>
+          <p>中身</p>
+        </Shell>,
+      )
+      const button = container.querySelector('.app-head h1 + button')
+      expect(button?.getAttribute('aria-label'), String(active)).toBe('このページを共有')
+      cleanup()
+    }
+  })
+})
+
 describe('Shell（下部のモード切り替え #558）', () => {
   it('タブはプレビュー・学習・走行履歴・手動運転・公道・迷路の順で、先頭4件が初期表示、公道・迷路は横スクロールの先にある', () => {
     const { container } = render(
