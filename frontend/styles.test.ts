@@ -69,10 +69,18 @@ describe('プレビューの盤面とタブ（#477・#487）', () => {
 
 describe('スマホで指で正確に操作できる寸法（#486・#494）', () => {
   it('シークバーのタップ領域は44px以上で、つまみが大きい', () => {
-    expect(styles).toContain('#seek { display: block; height: 44px;')
+    expect(styles).toContain('#seek, #urban-seek, #cross-seek { display: block; height: 44px;')
     expect(styles).toContain('#seek::-webkit-slider-thumb')
     expect(styles).toMatch(/#seek::-webkit-slider-thumb[^{]*\{[^}]*width: 28px; height: 28px;/)
     expect(styles).toContain('#seek::-moz-range-thumb')
+  })
+
+  it('公道・十字路の再生位置のバーも、プレビューと同じ作りにそろえる（#625）', () => {
+    for (const id of ['#urban-seek', '#cross-seek']) {
+      for (const pseudo of ['-webkit-slider-runnable-track', '-webkit-slider-thumb', '-moz-range-track', '-moz-range-thumb']) {
+        expect(styles, `${id}::${pseudo}`).toContain(`${id}::${pseudo}`)
+      }
+    }
   })
 
   it('選択ボタンとℹ️は間隔を空け、ℹ️は44pxの丸い枠で見分けられる', () => {

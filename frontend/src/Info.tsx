@@ -163,23 +163,27 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
       <details className="print-note">
         <summary>購入・入稿・印刷の条件</summary>
       {isA3Only(version) ? (
+        <>
         <p>
           印刷サービスへの入稿用です（A3横1枚・実寸・公式プレイマットの座標どおり。塗り足し3mm込みの426×303mm）。
           位置情報（Position ID）のパターンは、PDFに入っていません。印刷サービス（グラフィック社の「toio用プレイマット」）が、印刷するときに付けます。
-          入稿の条件は、<a id="print-template" href="https://www.graphic.jp/download/templates/224" target="_blank" rel="noopener noreferrer">入稿テンプレート（グラフィック社）</a>を見てください。
+          入稿の条件は、下の入稿テンプレートを見てください。
+        </p>
+        <a id="print-template" className="info-link" href="https://www.graphic.jp/download/templates/224" target="_blank" rel="noopener noreferrer">入稿テンプレート（グラフィック社） →</a>
+        <p>
           「開発用マット用PDF」は、パターンが印刷済みのtoio開発用プレイマットへ、家庭用プリンターでコースだけを追加印刷する用です（現在の版とコース集のコースだけ）。
           A3横・実寸420×297mmで、色はCMYのみです。100%で印刷し、黒インクを使わない設定にしてください。まず普通紙で試し印刷し、位置と大きさを確かめてください。
         </p>
+        </>
       ) : (
         <p>自宅のプリンター用（A4横1枚・実寸。100%で印刷）と、印刷サービスへの入稿用（A3横1枚）です。位置情報のパターンは入っていません（A3マット用は、印刷サービスが付けます）。</p>
       )}
         <p>
-          用紙を買って自分で印刷する場合は、位置情報のパターンが印刷済みの
-          <a id="print-paper-shop" href="https://www.switch-science.com/products/6650" target="_blank" rel="noopener noreferrer">toio開発用A3プレイマット（スイッチサイエンス）</a>
-          が購入先です。データを送って印刷してもらう場合は、
-          <a id="print-service" href="https://www.graphic.jp/lineup/toio_playmat" target="_blank" rel="noopener noreferrer">toio用プレイマット・カード印刷（グラフィック社）</a>
-          から注文できます。
+          用紙を買って自分で印刷する場合は、位置情報のパターンが印刷済みのtoio開発用A3プレイマットが購入先です。
+          データを送って印刷してもらう場合は、toio用プレイマット・カード印刷から注文できます。
         </p>
+        <a id="print-paper-shop" className="info-link" href="https://www.switch-science.com/products/6650" target="_blank" rel="noopener noreferrer">購入先: toio開発用A3プレイマット（スイッチサイエンス） →</a>
+        <a id="print-service" className="info-link" href="https://www.graphic.jp/lineup/toio_playmat" target="_blank" rel="noopener noreferrer">注文先: toio用プレイマット・カード印刷（グラフィック社） →</a>
       </details>
       <div className="print-cards">
         {ordered.map((c) => {
@@ -205,7 +209,8 @@ function PrintSection({ selected, courses, version }: { selected: Course; course
           )
         })}
       </div>
-      <p>印刷物が届いたら、<a href={`toio.html?v=${sourceVersion(version, selected.id)}&course=${encodeURIComponent(selected.id)}`}>toioとの接続の確認</a>で、選んでいるコース（{selected.label}）の座標が取れることを確かめられます。</p>
+      <p>印刷物が届いたら、toioとの接続の確認で、選んでいるコース（{selected.label}）の座標が取れることを確かめられます。</p>
+      <a className="info-link" href={`toio.html?v=${sourceVersion(version, selected.id)}&course=${encodeURIComponent(selected.id)}`}>toioとの接続の確認を開く →</a>
     </Section>
   )
 }
