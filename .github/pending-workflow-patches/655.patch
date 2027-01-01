@@ -1,0 +1,62 @@
+diff --git a/.github/workflows/claude-resume.yml b/.github/workflows/claude-resume.yml
+new file mode 100644
+index 0000000..dcf1870
+--- /dev/null
++++ b/.github/workflows/claude-resume.yml
+@@ -0,0 +1,56 @@
++# 要判断（needs-human）のイシューに、「回答」か「再開」で始まるコメントを付けると、自動着手を再開する（#655）。
++# 元は、dev-standardsの claude-resume.yml である。ラベルの付け替えは、共通workflow（reusable-claude-resume.yml）が行う。
++# 再開できるのは、リポジトリの管理者（admin）か、イシューの起票者だけである。Botのコメントでは、動かない。
++name: Claude Resume
++
++on:
++  issue_comment: # zizmor: ignore[dangerous-triggers] 再開できる人を、check ジョブで、管理者（admin）か起票者に絞っている
++    types: [created]
++
++permissions: {}
++
++jobs:
++  check:
++    permissions:
++      contents: read
++    if: >
++      !github.event.issue.pull_request &&
++      (startsWith(github.event.comment.body, '回答') || startsWith(github.event.comment.body, '再開')) &&
++      contains(github.event.issue.labels.*.name, 'needs-human') &&
++      github.event.comment.user.type != 'Bot'
++    runs-on: ubuntu-latest
++    outputs:
++      authorized: ${{ steps.check.outputs.authorized }}
++    steps:
++      # 判定のスクリプトは、このリポジトリには無いため、submodule（dev-standards）から読む。版は、submoduleの更新でそろう
++      - uses: actions/checkout@v7
++        with:
++          persist-credentials: false
++          submodules: true
++      - id: check
++        env:
++          GH_TOKEN: ${{ github.token }}
++          AUTHOR: ${{ github.event.comment.user.login }}
++          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
++        run: |
++          PERMISSION=$(gh api "repos/${{ github.repository }}/collaborators/$AUTHOR/permission" --jq .permission)
++          AUTHORIZED=$(node -e "
++            const { isAuthorized } = require('./dev-standards/.github/actions/lib/resumeCommand.js');
++            console.log(isAuthorized({
++              author: process.env.AUTHOR,
++              issueAuthor: process.env.ISSUE_AUTHOR,
++              permission: '$PERMISSION',
++              isBot: false,
++              labels: ['needs-human'],
++            }));
++          ")
++          echo "authorized=$AUTHORIZED" >> "$GITHUB_OUTPUT"
++  resume:
++    needs: check
++    if: needs.check.outputs.authorized == 'true'
++    permissions:
++      issues: write
++    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-resume.yml@v2.317.0
++    with:
++      issue_number: ${{ github.event.issue.number }}
++      answer: ${{ github.event.comment.body }}
