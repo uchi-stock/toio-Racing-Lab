@@ -285,7 +285,8 @@ td.created { padding: 9px 4px; }
 .login-required .login-button { margin-top: 10px; }
 /* 十字路の再生ボタン（#489）: 初期状態が一時停止なので、目立つ色にする */
 #cross-play.play-primary { flex: 2; background: #3c7bff; color: #fff; font-weight: 700; }
-.account-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 150px; padding: 6px; border-radius: 12px; background: #262b36; border: 1px solid #3d4455; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+/* 重なり順（#680）: プレビューの盤面の固定枠（30）より前に出す。下部のタブ・固定バー（40）とモーダル（50）よりは後ろ */
+.account-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 35; min-width: 150px; padding: 6px; border-radius: 12px; background: #262b36; border: 1px solid #3d4455; box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
 .account-menu button { width: 100%; }
 .login-button { margin: 0; min-height: 44px; }
 .login-error { color: #e57373; font-size: 13px; margin-top: 6px; }
