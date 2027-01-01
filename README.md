@@ -72,7 +72,7 @@ python -m toio_racer.learning.evaluate --split test --n 50 --model models/my_rac
 |  | [ディレクトリ構成](docs/directory-structure.md) | リポジトリのディレクトリ構成 |
 | シミュレーターと学習 | [コース設計](docs/course-design.md) | コースデータ・コース生成・未知コースへの対応 |
 |  | [シミュレーターの設計](docs/simulator-design.md) | 技術構成・車両の物理モデル・画面と操作 |
-|  | [シミュレーターと学習環境](docs/simulator.md) | 座標・単位・操作・観測・報酬・結果の保存 |
+|  | [シミュレーターと学習環境](docs/simulator.md)・[車両の慣性](docs/simulator-inertia.md) | 座標・単位・操作・観測・報酬・結果の保存・慣性 |
 |  | [強化学習の設計](docs/reinforcement-learning-design.md) | アルゴリズム・観測・行動・報酬 |
 |  | [先読みを動的に変えるPure Pursuit](docs/adaptive-pure-pursuit.md) | Adaptive Pure Pursuitの段階と結果 |
 |  | [固定コース v4〜v8](docs/simulator-fixed-courses.md) | 比較用の固定コースの定義 |
