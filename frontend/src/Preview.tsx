@@ -291,7 +291,7 @@ export default function Preview() {
   }
 
   return (
-    <>
+    <div className="preview-screen">
       <div className="sub" id="sub">{subtitle(run, course, shownLap, courseUnmeasured, error)}</div>
       <Notices fastestActive={fastest.active} reference={fastest.reference} missingCourse={missingCourse} courseLabel={course?.label} />
       <Stage run={run} course={course} lapData={lapData} loading={loading} error={error} onRetry={retry} body={data?.body ?? 18} real={isRealScale(version)} />
@@ -302,6 +302,6 @@ export default function Preview() {
       <a id="info-link" className="info-link" href={`info.html?${buildQuery(source, shownCourseId, shownRunId)}`}>コースとモデルの情報 →</a>
       <div className="info version" id="version">{`バージョン ${APP_VERSION} ／ 更新 ${BUILD_TIME ? formatJst(BUILD_TIME, false) : '-'}`}</div>
       <div id="msg" />
-    </>
+    </div>
   )
 }
