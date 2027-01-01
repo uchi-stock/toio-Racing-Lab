@@ -1,3 +1,10 @@
+# [1.111.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.110.0...v1.111.0) (2027-01-01)
+
+
+### Features
+
+* **share:** リンク共有（URLのコピーとQRコード）を全画面の見出しの行に足す ([#711](https://github.com/uchi-stock/toio-Racing-Lab/issues/711)) ([da1369d](https://github.com/uchi-stock/toio-Racing-Lab/commit/da1369d821df7a67010b8f21206d818ff4cb1163))
+
 # [1.110.0](https://github.com/uchi-stock/toio-Racing-Lab/compare/v1.109.0...v1.110.0) (2027-01-01)
 
 
