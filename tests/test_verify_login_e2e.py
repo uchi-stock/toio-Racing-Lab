@@ -4,6 +4,7 @@
 スクリプトと、workflowの組み立て（順序・鍵を捨てる・券を出さない）が崩れないことを守る。
 """
 
+import json
 import re
 import shutil
 import subprocess
@@ -104,3 +105,34 @@ def test_cd_runs_the_login_check_after_publishing_only_for_a_new_release():
     assert "verify-login" not in cd[: cd.index("  verify-login:")]  # 公開（deploy）は、確認を待たない
     login = (ROOT / ".github" / "workflows" / "aws-verify-login.yml").read_text(encoding="utf-8")
     assert "workflow_call:" in login and "workflow_dispatch:" in login  # 手動でも、動かせる
+
+
+TRAINING_WAIT = ROOT / "scripts" / "training-wait.js"
+
+
+def _training_wait(expr):
+    code = f"const t = require({json.dumps(str(TRAINING_WAIT))}); console.log(JSON.stringify({expr}));"
+    r = subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="nodeが無い")
+def test_retry_only_when_the_time_limit_is_hit_and_only_once():
+    # 実行環境が遅くて、実行時間の上限に達したときだけ、もう1回、依頼し直す（#737）
+    assert _training_wait("[t.shouldRetry('BUDGET_EXCEEDED', 1), t.shouldRetry('BUDGET_EXCEEDED', 2)]") == [True, False]
+    assert _training_wait("t.MAX_ATTEMPTS") == 2
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="nodeが無い")
+def test_real_failures_are_not_retried_and_still_stop_the_wait():
+    # 失敗・中止は、本当の失敗の可能性がある。やり直さず、待つのもやめる
+    assert _training_wait("['FAILED', 'CANCELLED', 'COMPLETED', 'RUNNING', 'QUEUED'].map((s) => t.shouldRetry(s, 1))") == [False] * 5
+    assert _training_wait("t.FAILED") == ["FAILED", "CANCELLED", "BUDGET_EXCEEDED"]
+
+
+def test_script_retries_through_the_helper_and_reports_the_attempt():
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert 'require("./training-wait")' in text
+    assert "shouldRetry(card.status, attempt)" in text
+    assert "before.add(card.id)" in text  # 止まったカードを、次の「新しいカード」から除く
+    assert "依頼 ${attempt}回目" in text  # 再依頼したことが、結果の行に出る
