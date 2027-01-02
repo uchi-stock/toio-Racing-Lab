@@ -14,11 +14,11 @@ permissions:
 
 jobs:
   repick:
-    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.321.4
+    uses: bamiyanapp/dev-standards/.github/workflows/reusable-claude-repick.yml@v2.322.0
     with:
       # 1日（日本時間）に着手する件数の上限。claude-pickup.yml の daily_limit と、同じ値にする（#644）
       daily_limit: "10"
       # サーキットブレーカー（#646）。基盤の失敗が連続したら、翌月まで止める。uses: の版と同じ値にする（Renovateが揃える）
-      self_ref: v2.321.4
+      self_ref: v2.322.0
     secrets:
       BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
