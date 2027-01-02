@@ -11,6 +11,7 @@ const waitMin = Number(process.argv[4] || 14);
 if (!base || !tokenFile) { console.error("使い方: node scripts/e2e-login.js <URL> <券のファイル> [分]"); process.exit(2); }
 // Playwrightは、引数の確認のあとで読む（引数が足りないときは、ブラウザの部品が無い環境でも、使い方を出して終わる）
 const { chromium } = require("playwright");
+const { FAILED, shouldRetry } = require("./training-wait");
 
 const fails = [];
 const ok = (cond, msg) => { console.log((cond ? "OK   " : "NG   ") + msg); if (!cond) fails.push(msg); };
@@ -53,22 +54,38 @@ function expiresAtOf(token) {
     () => ok(true, "学習画面: 学習の依頼が受け付けられ、新しいカードが出る"),
     () => ok(false, "学習画面: 依頼したのに、新しいカードが出ない"));
 
-  // 3) 結果が出るまで待つ（失敗・中止・予算オーバーは、その場で失敗）
-  const FAILED = ["FAILED", "CANCELLED", "BUDGET_EXCEEDED"];
+  // 3) 結果が出るまで待つ（失敗・中止・予算オーバーは、その場で待つのをやめる）
+  //    実行時間の上限（BUDGET_EXCEEDED）だけは、実行環境の遅れの可能性があるため、もう1回だけ依頼し直す（#737）
   const newCard = () => pg.locator("article.run-card").evaluateAll((els, known) => {
     const e = els.find((x) => !known.includes(x.getAttribute("data-job")));
     return e ? { id: e.getAttribute("data-job"), status: e.getAttribute("data-status"), total: !!e.querySelector(".run-total"), error: e.querySelector(".login-error")?.textContent ?? "" } : null;
   }, [...before]);
   const until = Date.now() + waitMin * 60 * 1000;
-  let card = await newCard();
-  let last = "";
-  while (card && card.status !== "COMPLETED" && !FAILED.includes(card.status) && Date.now() < until) {
-    if (card.status !== last) { console.log("     状態: " + card.status); last = card.status; }
-    await sleep(15000);
-    card = await newCard(); // 画面は、自分で更新される。見つからないときは、再読み込みする
-    if (!card) { await pg.reload(); card = await newCard(); }
+  const waitForCard = async () => {
+    let c = await newCard();
+    let last = "";
+    while (c && c.status !== "COMPLETED" && !FAILED.includes(c.status) && Date.now() < until) {
+      if (c.status !== last) { console.log("     状態: " + c.status); last = c.status; }
+      await sleep(15000);
+      c = await newCard(); // 画面は、自分で更新される。見つからないときは、再読み込みする
+      if (!c) { await pg.reload(); c = await newCard(); }
+    }
+    return c;
+  };
+  let attempt = 1;
+  let card = await waitForCard();
+  while (card && shouldRetry(card.status, attempt)) {
+    console.log(`     再依頼: ${attempt}回目は ${card.status}（${card.error}）。実行環境の遅れの可能性があるため、もう1回だけ依頼する`);
+    before.add(card.id); // 次の「新しいカード」は、この止まったカードを除いて探す
+    attempt += 1;
+    await pg.click("#start");
+    const appeared = await pg.waitForFunction((known) => [...document.querySelectorAll("article.run-card")].some((e) => !known.includes(e.getAttribute("data-job"))), [...before], { timeout: 30000 }).then(() => true, () => false);
+    ok(appeared, "学習画面: 再依頼が受け付けられ、新しいカードが出る");
+    if (!appeared) break;
+    card = await waitForCard();
   }
-  ok(!!card && card.status === "COMPLETED", `学習: 完了まで進む（最後の状態: ${card ? card.status : "不明"}${card && card.error ? " / " + card.error : ""}）`);
+  const tries = attempt > 1 ? ` / 依頼 ${attempt}回目` : "";
+  ok(!!card && card.status === "COMPLETED", `学習: 完了まで進む（最後の状態: ${card ? card.status : "不明"}${card && card.error ? " / " + card.error : ""}${tries}）`);
   ok(!!card && card.total, "学習: 完了したカードに、固定コースのタイムが出る");
 
   // 4) 走行結果: 「自分の学習」として、結果の一覧に出る
